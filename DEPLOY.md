@@ -13,7 +13,7 @@ Cấu trúc: trang tĩnh ở gốc + `api/ai.js` (Vercel Function) + `lib/` (lõ
 - `ADMIN_TOKEN` = chuỗi ngẫu nhiên ≥ 20 ký tự do bạn tự đặt (chìa khóa quản trị, KHÔNG phải khóa Gemini).
 - `GEMINI_API_KEY` = khóa Gemini (lấy ở aistudio.google.com/apikey). Có thể bỏ qua và dán ở trang Quản trị (cần Bước 3).
 
-**Bước 3 — nơi lưu mã truy cập (khuyên dùng):** Project → **Storage → Create → Upstash Redis** (Marketplace, gói free) → Connect to Project. Vercel tự thêm `KV_REST_API_URL` và `KV_REST_API_TOKEN`. Sau đó **Redeploy** (biến môi trường chỉ có hiệu lực ở lần deploy sau).
+**Bước 3 — nơi lưu mã truy cập (khuyên dùng):** Project → **Storage → Create → Upstash Redis** (Marketplace, gói free) → Connect to Project. Vercel tự thêm `KV_REST_API_URL` + `KV_REST_API_TOKEN` (Upstash) hoặc `REDIS_URL` (Redis thường); code dùng được cả hai. Sau đó **Redeploy** (biến môi trường chỉ có hiệu lực ở lần deploy sau).
 - Có Redis: vào web → **Quản trị → AI** → nhập `ADMIN_TOKEN` → dán khóa Gemini (lưu ở Redis, không hiện lại) → tạo mã cho từng người (hạn mức lượt/ngày, thu hồi được, đếm lượt nguyên tử). Mã chỉ hiện MỘT lần.
 - **Cách nhanh, không cần Redis:** đặt `GEMINI_API_KEY` và `ACCESS_CODES` = `LOP12A-2026,MINH-ABC123` (các mã tự đặt, cách nhau dấu phẩy, mỗi mã ≥ 6 ký tự), Redeploy. Người dùng mở **Gia sư AI** → nhập mã. Không có trang quản trị/hạn mức theo mã trong chế độ này.
 - Tùy chọn: `GEMINI_MODEL`, `AI_OPEN=1` (bỏ yêu cầu mã — chỉ để thử), `DEFAULT_CODE_DAILY_LIMIT`, `ALLOWED_ORIGINS`.
