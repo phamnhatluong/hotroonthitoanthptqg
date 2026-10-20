@@ -1,6 +1,5 @@
 // Vercel Function: cổng AI /ai và quản trị /ai/admin/* (xem vercel.json để biết các rewrite).
-import { handleAi } from '../lib/ai-core.mjs';
-import { redisFromEnv } from '../lib/redis-kv.mjs';
+// Các module được nạp trong try/catch để nếu file lib/* bị hỏng, lỗi thật hiện ra dạng JSON thay vì 500 FUNCTION_INVOCATION_FAILED.
 
 async function readBody(req) {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return undefined;
@@ -13,6 +12,8 @@ async function readBody(req) {
 
 export default async function handler(req, res) {
   try {
+    const { handleAi } = await import('../lib/ai-core.mjs');
+    const { redisFromEnv } = await import('../lib/redis-kv.mjs');
     const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost').split(',')[0].trim();
     const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
     const q = new URL(req.url, 'https://x').searchParams;
