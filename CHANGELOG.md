@@ -3,7 +3,8 @@
 ## Đợt 6 — chuyển cổng AI sang Vercel (2026-10-20)
 - Bỏ `_worker.js` (chỉ chạy trên Cloudflare). Lõi chuyển thành `lib/ai-core.mjs`; thêm `api/ai.js` (Vercel Function), `lib/redis-kv.mjs` (Upstash Redis qua REST, không cần thư viện), `vercel.json` (rewrite `/ai`, `/ai/admin/*`, maxDuration 60s), `.vercelignore`.
 - Hạn mức theo mã dùng Redis `INCR` (nguyên tử) thay vì đọc-rồi-ghi. IP lấy từ `x-forwarded-for`. Giới hạn thân yêu cầu hạ xuống 4,4MB (Vercel cho 4,5MB); ảnh đính kèm tối đa 2,5MB.
-- `lib/redis-kv.mjs` hỗ trợ thêm `REDIS_URL` (Redis TCP, gói `redis@4.7.0` trong package.json) khi không có `KV_REST_API_*`. Test: `tests/redis-tcp.js` (6 PASS, redis-server thật).
+- `lib/redis-kv.mjs` hỗ trợ thêm `REDIS_URL` (Redis TCP/TLS, tự cài RESP bằng node:net/tls — không cần gói npm) khi không có `KV_REST_API_*`. Test: `tests/redis-tcp.js` (6 PASS, redis-server thật).
+- Gemini 500/503: thử lại 1 lần rồi dùng model dự phòng (`GEMINI_FALLBACK_MODEL`, mặc định `gemini-3.5-flash-lite`); lỗi hiện kèm lý do của Google; model dự phòng 404 không che lỗi gốc. Mới: `GET /ai/admin/models` + nút "Xem model dùng được" ở Quản trị → AI (tên model thay đổi theo thời gian; `gemini-2.5-flash` là model cũ, khóa mới có thể bị 404).
 - Chế độ nhanh không cần Redis: `GEMINI_API_KEY` + `ACCESS_CODES`.
 - Sửa thông báo lỗi/hướng dẫn trong giao diện (Cloudflare → Vercel). Test: `ai-gemini.js` 60 PASS, `vercel-api.js` 15 PASS.
 
