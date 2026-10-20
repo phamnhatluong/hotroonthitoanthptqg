@@ -1,0 +1,5 @@
+1) Mở _worker.js bằng Notepad, điền khóa OpenAI MỚI vào dòng:   OPENAI_API_KEY: '',   -> OPENAI_API_KEY: 'sk-...',
+   (đổi AI_MODEL nếu tài khoản bạn dùng model khác). Lưu.
+2) cloudflare.com -> Workers & Pages -> Create -> Pages -> Upload assets -> kéo CẢ THƯ MỤC này vào -> Deploy.
+3) Đặt hạn mức chi tiêu tại platform.openai.com (Billing > Limits).
+Không đăng thư mục này (đã điền khóa) lên GitHub.

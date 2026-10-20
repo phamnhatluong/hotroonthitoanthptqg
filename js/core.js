@@ -1,0 +1,318 @@
+(function () {
+  'use strict';
+  var App = window.App = { state: { user: null, status: null }, routes: [], leaveHooks: [] };
+
+  // ---------- DOM ----------
+  App.h = function (tag, attrs) {
+    var el = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k]; if (v === null || v === undefined || v === false) return;
+      if (k === 'class') el.className = v;
+      else if (k === 'html') el.innerHTML = v;
+      else if (k.slice(0, 2) === 'on' && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (v === true) el.setAttribute(k, '');
+      else el.setAttribute(k, v);
+    });
+    for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+    return el;
+  };
+  function add(el, c) {
+    if (c === null || c === undefined || c === false) return;
+    if (Array.isArray(c)) c.forEach(function (x) { add(el, x); });
+    else if (c instanceof Node) el.appendChild(c);
+    else el.appendChild(document.createTextNode(String(c)));
+  }
+  var h = App.h;
+  App.md = function (text, cls) { return h('div', { class: 'md ' + (cls || ''), html: window.MDRender(text) }); };
+  App.mdInline = function (text) { return h('span', { class: 'md', html: window.MDRender(text).replace(/^<p>|<\/p>$/g, '') }); };
+  App.tex = function (t) { return h('span', { html: window.MDRender('$' + t + '$').replace(/^<p>|<\/p>$/g, '') }); };
+  App.clear = function (el) { while (el.firstChild) el.removeChild(el.firstChild); return el; };
+  App.pct = function (x) { return x === null || x === undefined ? '–' : Math.round(x * 100) + '%'; };
+  App.dt = function (ms) { return ms ? new Date(ms).toLocaleString('vi-VN') : ''; };
+  App.mmss = function (s) { s = Math.max(0, Math.floor(s)); var hh = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60; return (hh ? hh + ':' : '') + String(m).padStart(hh ? 2 : 1, '0') + ':' + String(ss).padStart(2, '0'); };
+  App.LEVELS = { 1: 'Nhận biết', 2: 'Thông hiểu', 3: 'Vận dụng', 4: 'Vận dụng cao' };
+  App.TYPES = { mcq: 'Trắc nghiệm', tf: 'Đúng/Sai', short: 'Trả lời ngắn', essay: 'Tự luận' };
+  // ---------- Icons (đường vẽ kiểu Lucide, ISC) ----------
+  var IC = {
+    home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    book: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
+    target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+    file: '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+    chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/>',
+    calc: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>',
+    chart: '<path d="M3 3v18h18M8 17V9M13 17V5M18 17v-6"/>',
+    cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+    moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    more: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+    left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+    play: '<path d="m6 3 14 9-14 9z"/>',
+    flag: '<path d="M4 22V4M4 4h13l-2 4 2 4H4"/>',
+    send: '<path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/>',
+    clip: '<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    panel: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>',
+    bulb: '<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/>',
+    alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',
+    refresh: '<path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/>',
+    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    eyeoff: '<path d="M9.9 4.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 5.4-1.6M2 2l20 20"/>',
+    trend: '<path d="m22 7-8.5 8.5-5-5L2 17M16 7h6v6"/>',
+    cap: '<path d="M22 10 12 5 2 10l10 5zM6 12v5c3 2.5 9 2.5 12 0v-5"/>',
+    flask: '<path d="M10 2v7.3L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.3V2M8.5 2h7M7 16h10"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>', print: '<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/>'
+  };
+  App.icon = function (name, cls) { var s = document.createElement('span'); s.className = 'ico' + (cls ? ' ' + cls : ''); s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<svg viewBox="0 0 24 24" focusable="false">' + (IC[name] || '') + '</svg>'; return s; };
+  App.ic = App.icon;
+
+  App.loading = function (n) { var d = h('div', { class: 'sk-wrap', role: 'status', 'aria-busy': 'true', 'aria-label': 'Đang tải' }); for (var i = 0; i < (n || 3); i++) d.appendChild(h('div', { class: 'skeleton' })); return d; };
+  /** Khung chờ cho một trang: tiêu đề + lưới thẻ, tránh nhảy bố cục. */
+  App.pageSkeleton = function () { var d = h('div', { class: 'sk-wrap', role: 'status', 'aria-busy': 'true', 'aria-label': 'Đang tải' }); d.appendChild(h('div', { class: 'skeleton line', style: { width: '40%', height: '28px' } })); d.appendChild(h('div', { class: 'skeleton', style: { height: '150px' } })); var g = h('div', { class: 'grid g3' }); for (var i = 0; i < 3; i++) g.appendChild(h('div', { class: 'skeleton' })); d.appendChild(g); return d; };
+  App.empty = function (icon, title, text, action) { return h('div', { class: 'empty' }, App.icon(icon || 'inbox'), h('h3', null, title), text ? h('p', null, text) : null, action || null); };
+  App.errorBox = function (e, retry) { return h('div', { class: 'alert bad', role: 'alert' }, h('b', null, 'Có lỗi: '), (e && e.message) || String(e), retry ? h('div', { style: { marginTop: '10px' } }, h('button', { class: 'btn sm', onclick: retry }, App.icon('refresh'), 'Thử lại')) : null); };
+
+  // ---------- Toast ----------
+  App.toast = function (msg, kind) {
+    var t = h('div', { class: 'toast ' + (kind || ''), role: kind === 'err' ? 'alert' : 'status' }, App.icon(kind === 'err' ? 'alert' : kind === 'ok' ? 'check' : 'bulb'), h('span', { style: { flex: 1 } }, msg));
+    var box = document.getElementById('toasts'); while (box.children.length > 3) box.firstChild.remove();
+    box.appendChild(t);
+    function gone() { t.classList.add('out'); setTimeout(function () { t.remove(); }, 220); }
+    t.addEventListener('click', gone);
+    setTimeout(gone, kind === 'err' ? 7000 : 3500);
+  };
+
+  // ---------- API ----------
+  App.api = function (method, path, body) {
+    var opt = { method: method, credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } };
+    if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+    return fetch(path, opt).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (j) {
+        if (!r.ok) {
+          if (r.status === 401 && App.state.user) { App.state.user = null; App.renderHeader(); }
+          var e = new Error((j && j.error) || 'Đã có lỗi (' + r.status + ')'); e.status = r.status; e.code = j && j.code; throw e;
+        }
+        return j;
+      });
+    }, function () { var e = new Error('Không kết nối được máy chủ. Hãy kiểm tra mạng rồi thử lại.'); e.status = 0; throw e; });
+  };
+  App.get = function (p) { return App.api('GET', p); };
+  App.post = function (p, b) { return App.api('POST', p, b === undefined ? {} : b); };
+
+  // ---------- Theme ----------
+  App.initTheme = function () {
+    var t = null; try { t = localStorage.getItem('theme'); } catch (_) {}
+    if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t); App.syncThemeColor(t);
+  };
+  App.syncThemeColor = function (t) { var m = document.getElementById('tc'); if (m) m.content = t === 'dark' ? '#0b1020' : '#f6f7fb'; };
+  App.toggleTheme = function () {
+    var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('theme', t); } catch (_) {}
+    App.syncThemeColor(t); App.renderHeader();
+  };
+
+  // ---------- Router ----------
+  App.route = function (pattern, view, opts) {
+    var keys = []; var re = new RegExp('^' + pattern.replace(/:([a-zA-Z]+)/g, function (_, k) { keys.push(k); return '([^/]+)'; }) + '$');
+    App.routes.push({ re: re, keys: keys, view: view, opts: opts || {} });
+  };
+  App.onLeave = function (fn) { App.leaveHooks.push(fn); };
+  App.go = function (hash) { if (location.hash === hash) App.render(); else location.hash = hash; };
+  App.parseHash = function () {
+    var raw = location.hash.replace(/^#/, '') || '/'; var q = raw.indexOf('?');
+    var path = q >= 0 ? raw.slice(0, q) : raw; var query = {};
+    if (q >= 0) new URLSearchParams(raw.slice(q + 1)).forEach(function (v, k) { query[k] = v; });
+    return { path: path, query: query };
+  };
+  var renderToken = 0;
+  App.render = function () {
+    var my = ++renderToken; var main = document.getElementById('main');
+    App.leaveHooks.splice(0).forEach(function (f) { try { f(); } catch (_) {} });
+    document.body.classList.remove('focus'); App.closeSheet && App.closeSheet(true);
+    var p = App.parseHash(); var route = null; var params = {};
+    for (var i = 0; i < App.routes.length; i++) { var m = App.routes[i].re.exec(p.path); if (m) { route = App.routes[i]; App.routes[i].keys.forEach(function (k, j) { params[k] = decodeURIComponent(m[j + 1]); }); break; } }
+    App.renderHeader();
+    if (!route) { App.clear(main).appendChild(h('div', { class: 'card' }, App.empty('search', 'Không tìm thấy trang', 'Đường dẫn này không tồn tại hoặc đã được di chuyển.', h('a', { class: 'btn pri', href: '#/' }, 'Về trang chủ')))); return; }
+    if (route.opts.auth && !App.state.user) { App.go('#/login?next=' + encodeURIComponent(location.hash.slice(1))); return; }
+    if (route.opts.admin && (!App.state.user || App.state.user.role !== 'admin')) { App.clear(main).appendChild(h('div', { class: 'alert bad' }, 'Bạn không có quyền truy cập trang này.')); return; }
+    App.clear(main).appendChild(App.pageSkeleton());
+    document.title = 'MathTutor – Học Toán từ con số 0';
+    Promise.resolve().then(function () { return route.view(params, p.query); }).then(function (node) {
+      if (my !== renderToken) return; App.clear(main); if (node) main.appendChild(node);
+      main.classList.remove('pg-in'); void main.offsetWidth; main.classList.add('pg-in');
+      window.scrollTo(0, 0);
+      var hd = main.querySelector('h1'); if (hd && hd.textContent) document.title = hd.textContent + ' – MathTutor';
+    }).catch(function (e) {
+      if (my !== renderToken) return;
+      if (e && e.status === 401) { App.go('#/login?next=' + encodeURIComponent(location.hash.slice(1))); return; }
+      App.clear(main).appendChild(App.errorBox(e, function () { App.render(); }));
+    });
+  };
+
+  // ---------- Sheet (menu phụ / danh sách câu) ----------
+  var openSheet = null;
+  App.closeSheet = function (instant) {
+    if (!openSheet) return; var o = openSheet; openSheet = null;
+    if (instant) { o.bg.remove(); o.el.remove(); } else { o.bg.classList.add('closing'); o.el.classList.add('closing'); setTimeout(function () { o.bg.remove(); o.el.remove(); }, 220); }
+    document.removeEventListener('keydown', o.key); if (o.prev && o.prev.focus) try { o.prev.focus(); } catch (_) {}
+  };
+  App.sheet = function (title, body) {
+    App.closeSheet(true);
+    var bg = h('div', { class: 'sheet-bg', onclick: function () { App.closeSheet(); } });
+    var el = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, h('h3', null, title), body);
+    var key = function (e) { if (e.key === 'Escape') App.closeSheet(); };
+    openSheet = { bg: bg, el: el, key: key, prev: document.activeElement };
+    document.addEventListener('keydown', key); document.body.appendChild(bg); document.body.appendChild(el);
+    var f = el.querySelector('a,button'); if (f) f.focus({ preventScroll: true });
+  };
+
+  // ---------- Header / Sidebar / Bottom nav ----------
+  var NAV = [
+    ['#/', 'Trang chủ', 'home'], ['#/learn', 'Học theo chương', 'book'], ['#/practice', 'Luyện tập', 'target'], ['#/exams', 'Đề thi', 'file'], ['#/tutor', 'Gia sư AI', 'chat']
+  ];
+  var NAV2 = [['#/formulas', 'Kho công thức', 'bulb'], ['#/assess', 'Đánh giá năng lực', 'target'], ['#/shared', 'Thư viện đề', 'inbox'], ['#/casio', 'Casio', 'calc'], ['#/casio-sim', 'Mô phỏng Casio', 'calc'], ['#/stats', 'Thống kê', 'chart'], ['#/plan', 'Lộ trình', 'cal']];
+  function isOn(href, p) { return href === '#/' ? p === '/' : ('#' + p).indexOf(href) === 0 && (href !== '#/casio' || p === '/casio'); }
+  function setSbc(on) { document.body.classList.toggle('sbc', on); try { localStorage.setItem('sbc', on ? '1' : '0'); } catch (_) {} }
+  try { if (localStorage.getItem('sbc') === '1') document.body.classList.add('sbc'); } catch (_) {}
+  function themeBtn(cls) {
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    return h('button', { class: cls, type: 'button', onclick: App.toggleTheme, 'aria-label': dark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối', 'data-tip': dark ? 'Giao diện sáng' : 'Giao diện tối' }, App.icon(dark ? 'sun' : 'moon'));
+  }
+  App.renderHeader = function () {
+    var p = App.parseHash().path; var u = App.state.user; var isAdmin = u && u.role === 'admin'; var st = App.state.status;
+    var logo = function () { return h('a', { class: 'logo', href: '#/', 'aria-label': 'MathTutor – trang chủ' }, h('b', null, 'π'), h('span', null, 'MathTutor')); };
+
+    // Sidebar (desktop)
+    var sb = App.clear(document.getElementById('sb'));
+    sb.appendChild(logo());
+    var nav = h('nav', { 'aria-label': 'Điều hướng chính' });
+    NAV.forEach(function (n) { var on = isOn(n[0], p); nav.appendChild(h('a', { href: n[0], class: on ? 'on' : '', 'aria-current': on ? 'page' : null, 'data-tip': n[1] }, App.icon(n[2]), h('span', { class: 'lbl' }, n[1]))); });
+    nav.appendChild(h('div', { class: 'sect' }, 'Công cụ'));
+    NAV2.forEach(function (n) { var on = isOn(n[0], p); nav.appendChild(h('a', { href: n[0], class: on ? 'on' : '', 'aria-current': on ? 'page' : null, 'data-tip': n[1] }, App.icon(n[2]), h('span', { class: 'lbl' }, n[1]))); });
+    if (isAdmin) { var on = p.indexOf('/admin') === 0; nav.appendChild(h('a', { href: '#/admin', class: on ? 'on' : '', 'aria-current': on ? 'page' : null, 'data-tip': 'Quản trị' }, App.icon('shield'), h('span', { class: 'lbl' }, 'Quản trị'))); }
+    sb.appendChild(nav);
+    var foot = h('div', { class: 'sb-foot' });
+    if (window.MTStatic) foot.appendChild(h('a', { href: '#/settings', class: p === '/settings' ? 'on' : '', 'data-tip': 'Cài đặt' }, App.icon('gear'), h('span', { class: 'lbl' }, 'Cài đặt')));
+    var collapsed = document.body.classList.contains('sbc');
+    foot.appendChild(h('button', { type: 'button', class: 'sbtn', 'aria-label': collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên', 'aria-expanded': String(!collapsed), 'data-tip': collapsed ? 'Mở rộng' : 'Thu gọn', onclick: function () { setSbc(!document.body.classList.contains('sbc')); App.renderHeader(); } }, App.icon('panel'), h('span', { class: 'lbl' }, 'Thu gọn')));
+    sb.appendChild(foot);
+
+    // Top bar
+    var hd = App.clear(document.getElementById('hdr'));
+    hd.appendChild(logo()); hd.appendChild(App.searchBox()); hd.appendChild(h('div', { class: 'hdr-sp' }));
+    hd.appendChild(themeBtn('hbtn'));
+    if (u) {
+      hd.appendChild(h('a', { class: 'hbtn', href: '#/account', 'aria-label': 'Tài khoản: ' + u.name, 'data-tip': u.name }, h('span', { class: 'avatar' }, (u.name || '?').trim().charAt(0).toUpperCase())));
+      hd.appendChild(h('button', { class: 'hbtn d-only', type: 'button', 'aria-label': 'Đăng xuất', 'data-tip': 'Đăng xuất', onclick: function () { App.post('/api/auth/logout').then(function () { App.state.user = null; App.go('#/'); }); } }, App.icon('out')));
+    } else hd.appendChild(h('a', { class: 'btn sm pri', href: '#/login' }, 'Đăng nhập'));
+
+    // Bottom nav (mobile)
+    var bn = App.clear(document.getElementById('bnav'));
+    NAV.forEach(function (n) { var on = isOn(n[0], p); bn.appendChild(h('a', { href: n[0], class: on ? 'on' : '', 'aria-current': on ? 'page' : null }, App.icon(n[2]), h('span', null, n[1] === 'Học theo chương' ? 'Học' : n[1]))); });
+    var moreOn = ['/casio', '/casio-sim', '/stats', '/plan', '/account', '/settings', '/status'].some(function (x) { return p.indexOf(x) === 0; }) || p.indexOf('/admin') === 0;
+    bn.appendChild(h('button', { type: 'button', class: moreOn ? 'on' : '', 'aria-haspopup': 'dialog', onclick: function () { App.moreMenu(); } }, App.icon('more'), h('span', null, 'Thêm')));
+
+    // Footer
+    var f = App.clear(document.getElementById('ftr'));
+    f.appendChild(document.createTextNode('MathTutor – nội dung câu hỏi do bộ sinh tham số hóa, có kiểm chứng tự động. '));
+    if (st) f.appendChild(h('span', { class: 'tag ' + (st.ai.ready ? (st.ai.mock ? 'warn' : 'ok') : 'warn') }, st.ai.ready ? (st.ai.mock ? 'AI: MOCK (không phải AI thật)' : 'AI: đã kết nối') : 'AI: chưa kết nối'));
+    f.appendChild(document.createTextNode(' '));
+    f.appendChild(h('a', { href: '#/status' }, 'Trạng thái chức năng'));
+  };
+  App.moreMenu = function () {
+    var u = App.state.user; var m = h('div', { class: 'more' });
+    NAV2.forEach(function (n) { m.appendChild(h('a', { href: n[0], onclick: function () { App.closeSheet(true); } }, App.icon(n[2]), n[1])); });
+    if (u && u.role === 'admin') m.appendChild(h('a', { href: '#/admin', onclick: function () { App.closeSheet(true); } }, App.icon('shield'), 'Quản trị'));
+    if (u) m.appendChild(h('a', { href: '#/account', onclick: function () { App.closeSheet(true); } }, App.icon('user'), 'Tài khoản'));
+    if (window.MTStatic) m.appendChild(h('a', { href: '#/settings', onclick: function () { App.closeSheet(true); } }, App.icon('gear'), 'Cài đặt AI và dữ liệu'));
+    m.appendChild(h('a', { href: '#/status', onclick: function () { App.closeSheet(true); } }, App.icon('check'), 'Trạng thái chức năng'));
+    if (u) m.appendChild(h('button', { type: 'button', onclick: function () { App.closeSheet(true); App.post('/api/auth/logout').then(function () { App.state.user = null; App.go('#/'); }); } }, App.icon('out'), 'Đăng xuất'));
+    else m.appendChild(h('a', { href: '#/login', onclick: function () { App.closeSheet(true); } }, App.icon('user'), 'Đăng nhập'));
+    App.sheet('Menu', m);
+  };
+  App.searchBox = function () {
+    var box = h('div', { class: 'search', role: 'search' }); var res = null; var timer = null; var seq = 0;
+    var inp = h('input', { type: 'search', placeholder: 'Tìm bài, công thức…', 'aria-label': 'Tìm kiếm bài học, công thức, dạng toán', autocomplete: 'off', enterkeyhint: 'search' });
+    function close() { if (res) { res.remove(); res = null; } }
+    inp.addEventListener('input', function () {
+      clearTimeout(timer); var q = inp.value.trim(); if (q.length < 2) return close();
+      var my = ++seq;
+      timer = setTimeout(function () {
+        App.get('/api/search?q=' + encodeURIComponent(q)).then(function (r) {
+          if (my !== seq) return;
+          close(); res = h('div', { class: 'search-res' });
+          if (!r.results.length) res.appendChild(h('div', { class: 'muted', style: { padding: '12px 14px' } }, 'Không thấy kết quả.'));
+          r.results.forEach(function (x) {
+            var href = x.kind === 'casio' ? '#/casio?code=' + x.code : x.kind === 'type' ? '#/practice/' + x.code + '?problemType=' + x.problemType : '#/lesson/' + x.code;
+            res.appendChild(h('a', { href: href, onclick: function () { close(); inp.blur(); } }, x.tex ? App.tex(x.tex) : null, h('div', null, x.title), h('small', null, ({ lesson: 'Bài học', formula: 'Công thức', type: 'Dạng bài', casio: 'Casio' })[x.kind] + ' · ' + x.sub)));
+          });
+          box.appendChild(res);
+        }).catch(function () { close(); });
+      }, 250);
+    });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); inp.blur(); } });
+    document.addEventListener('click', function (e) { if (!box.contains(e.target)) close(); });
+    box.appendChild(App.icon('search')); box.appendChild(inp); return box;
+  };
+
+  // Liên kết 'bỏ qua điều hướng' không được đổi hash (router dùng hash)
+  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a.skip'); if (a) { e.preventDefault(); var m = document.getElementById('main'); if (m) { m.focus(); m.scrollIntoView(); } } });
+
+  // Bàn phím ảo: ẩn thanh điều hướng dưới khi đang nhập (tránh che nút / nhảy vị trí trên iOS)
+  document.addEventListener('focusin', function (e) { var t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && t.type !== 'checkbox' && t.type !== 'file') document.body.classList.add('kb'); });
+  document.addEventListener('focusout', function () { setTimeout(function () { var a = document.activeElement; if (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) document.body.classList.remove('kb'); }, 60); });
+
+  // ---------- Modal ----------
+  App.modal = function (title, body, buttons) {
+    var prev = document.activeElement; var closed = false;
+    var bg = h('div', { class: 'modal-bg', role: 'dialog', 'aria-modal': 'true', 'aria-label': title });
+    function close() { if (closed) return; closed = true; bg.classList.add('closing'); setTimeout(function () { bg.remove(); }, 210); document.removeEventListener('keydown', onKey); if (prev && prev.focus) try { prev.focus({ preventScroll: true }); } catch (_) {} }
+    function onKey(e) {
+      if (e.key === 'Escape') { close(); return; }
+      if (e.key === 'Tab') { var f = bg.querySelectorAll('button:not(:disabled),input:not(:disabled),select,textarea,a[href]'); if (!f.length) return; var first = f[0], last = f[f.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
+    }
+    var m = h('div', { class: 'modal' }, h('h3', null, title), body, h('div', { class: 'acts' }, (buttons || []).map(function (b) { return h('button', { class: 'btn ' + (b.cls || ''), type: 'button', onclick: function () { if (b.onclick) b.onclick(close); else close(); } }, b.label); })));
+    bg.appendChild(m); bg.addEventListener('mousedown', function (e) { if (e.target === bg) close(); });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(bg);
+    var f0 = m.querySelector('input,textarea,select') || m.querySelector('.acts .btn.pri') || m.querySelector('button'); if (f0) f0.focus({ preventScroll: true });
+    return close;
+  };
+  var fid = 0;
+  App.field = function (label, input, hint) {
+    if (input && input.tagName && !input.id) input.id = 'f' + (++fid);
+    var lab = h('label', { for: input && input.id }, label);
+    return h('div', { class: 'fld' }, lab, input, hint ? h('div', { class: 'small muted', style: { marginTop: '4px' } }, hint) : null);
+  };
+  App.btnBusy = function (btn, promiseFn) {
+    var old = Array.prototype.slice.call(btn.childNodes); var w = btn.offsetWidth;
+    btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.style.minWidth = w + 'px';
+    App.clear(btn).appendChild(h('span', { class: 'spin', 'aria-hidden': 'true' })); btn.appendChild(document.createTextNode(' Đang xử lý…'));
+    function restore() { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.style.minWidth = ''; App.clear(btn); old.forEach(function (n) { btn.appendChild(n); }); }
+    return promiseFn().then(function (r) { restore(); return r; }, function (e) { restore(); throw e; });
+  };
+
+  /** Nhóm nút chọn có chỉ báo trượt. items: [[value,label],...]; onChange(value). */
+  App.seg = function (items, value, onChange, label) {
+    var wrap = h('div', { class: 'seg slide scroll', role: 'group', 'aria-label': label || null }); var ind = h('span', { class: 'ind', 'aria-hidden': 'true' }); wrap.appendChild(ind); var btns = [];
+    function place() { var b = btns.filter(function (x) { return x.getAttribute('aria-pressed') === 'true'; })[0]; if (!b || !b.offsetWidth) return; ind.style.width = b.offsetWidth + 'px'; ind.style.transform = 'translateX(' + b.offsetLeft + 'px)'; }
+    items.forEach(function (it) {
+      var b = h('button', { type: 'button', 'aria-pressed': String(it[0] === value), onclick: function () { value = it[0]; btns.forEach(function (x, i) { x.setAttribute('aria-pressed', String(items[i][0] === value)); }); place(); onChange(value); } }, it[1]);
+      btns.push(b); wrap.appendChild(b);
+    });
+    var tries = 0; (function wait() { if (wrap.isConnected && wrap.offsetWidth) place(); else if (tries++ < 30) requestAnimationFrame(wait); })();
+    window.addEventListener('resize', place); App.onLeave(function () { window.removeEventListener('resize', place); });
+    return wrap;
+  };
+  /** So khớp không dấu, không phân biệt hoa thường. */
+  App.fold = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase(); };
+})();
