@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": false,
+  "rewrites": [
+    { "source": "/ai/admin/:path*", "destination": "/api/ai?sub=:path*" },
+    { "source": "/ai", "destination": "/api/ai" },
+    { "source": "/ai/", "destination": "/api/ai" }
+  ],
+  "functions": { "api/ai.js": { "maxDuration": 60 } },
+  "headers": [
+    { "source": "/(.*)\\.wasm", "headers": [{ "key": "Content-Type", "value": "application/wasm" }] },
+    { "source": "/(config\\.js|index\\.html)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+  ]
+}

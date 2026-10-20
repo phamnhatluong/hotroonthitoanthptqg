@@ -35,8 +35,8 @@
     PROXY = null; NEEDS_CODE = false; CODE_OK = false; CODE_LABEL = ''; PROBE = '';
     try {
       var code = getCode(); var pr = await origFetch(proxyUrl(), { cache: 'no-store', headers: code ? { 'x-access-code': code } : {} }); var pj = null; if (pr.ok) { try { pj = await pr.json(); } catch (_) { pj = null; } }
-      if (!pj || !pj.ok) PROBE = 'Không tìm thấy cổng AI tại ' + proxyUrl() + ' (mã trả về ' + pr.status + '). Trang web phải chạy trên Cloudflare Pages có tệp _worker.js; GitHub Pages hoặc máy chủ tĩnh không có cổng này.';
-      else if (!pj.ready) PROBE = 'Cổng AI đã chạy nhưng máy chủ chưa có khóa Gemini (hãy kiểm tra GEMINI_API_KEY ở _worker.js hoặc Secret, rồi deploy lại).';
+      if (!pj || !pj.ok) PROBE = 'Không tìm thấy cổng AI tại ' + proxyUrl() + ' (mã trả về ' + pr.status + '). Trang phải chạy trên Vercel với thư mục api/ và vercel.json (xem DEPLOY.md); máy chủ tĩnh thuần không có cổng này.';
+      else if (!pj.ready) PROBE = 'Cổng AI đã chạy nhưng máy chủ chưa có khóa Gemini (hãy đặt biến GEMINI_API_KEY trên Vercel (hoặc dán khóa ở Quản trị → AI), rồi Redeploy).';
       if (pj && pj.ok && pj.ready) { PROXY = proxyUrl(); NEEDS_CODE = !!pj.requireCode; CODE_OK = !pj.requireCode || !!pj.valid; CODE_LABEL = pj.label || ''; }
     } catch (e) { PROBE = 'Không gọi được cổng AI (' + String((e && e.message) || e).slice(0, 60) + '). Kiểm tra mạng, tiện ích chặn quảng cáo hoặc địa chỉ aiProxyUrl trong config.js.'; }
     applyAi(); return { ready: !!PROXY, needsCode: NEEDS_CODE, valid: CODE_OK, label: CODE_LABEL };

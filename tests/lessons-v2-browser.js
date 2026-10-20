@@ -10,7 +10,7 @@ const shots = process.env.SHOTS;
   for (const w of [390, 1280]) {
     const ctx = await br.newContext({ viewport: { width: w, height: 900 } });
     const pg = await ctx.newPage(); const errs = [];
-    // 404 của /ai là bình thường khi chạy bằng http.server (cổng AI chỉ có trên Cloudflare Pages)
+    // 404 của /ai là bình thường khi chạy bằng http.server (cổng AI chỉ có trên Vercel)
     pg.on('pageerror', e => errs.push(String(e))); pg.on('console', m => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(m.text()); });
     for (const c of codes) {
       await pg.goto(base + '#/lesson/' + c); await pg.waitForSelector('h1', { timeout: 15000 }); await pg.waitForTimeout(800);

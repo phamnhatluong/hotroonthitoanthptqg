@@ -1,7 +1,7 @@
 /*
  * MTExt — phần mở rộng backend (migration, kho công thức, đánh giá năng lực, lộ trình, giám sát thi, đề chia sẻ, nhật ký quản trị).
  * Viết độc lập với trình duyệt: chỉ cần một bộ điều hợp CSDL có get/all/run/exec/tx (như src/static/db.js) → chạy được trong
- * trình duyệt (sql.js), trong Node (kiểm thử) hoặc di chuyển sang Cloudflare Worker + D1 khi cần lưu trữ dùng chung.
+ * trình duyệt (sql.js), trong Node (kiểm thử) hoặc di chuyển sang Vercel Function + CSDL (Postgres/Turso) khi cần lưu trữ dùng chung.
  *
  * LƯU Ý TRUNG THỰC: ở bản tĩnh dữ liệu nằm trong IndexedDB của MỘT trình duyệt, chỉ có 1 người dùng cục bộ.
  * Vì vậy phân quyền/nhật ký ở đây đúng về LOGIC nhưng KHÔNG chống được người tự sửa dữ liệu trong trình duyệt của họ.

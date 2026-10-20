@@ -1,9 +1,9 @@
-// Kiểm thử cổng Gemini (_worker.js) và nhà cung cấp 'gemini' trong backend bằng fetch GIẢ LẬP (không gọi Google thật, không cần khóa).
+// Kiểm thử cổng Gemini (lib/ai-core.mjs) và nhà cung cấp 'gemini' trong backend bằng fetch GIẢ LẬP (không gọi Google thật, không cần khóa).
 // Chứng minh: định dạng yêu cầu/giải mã phản hồi đúng theo tài liệu generateContent, khóa chỉ ở header, tự sửa khi máy tính lại thấy sai.
 const fs = require('fs'), os = require('os'), path = require('path');
 let pass = 0, fail = 0; const ok = (c, n, x) => { c ? (pass++, console.log('PASS', n)) : (fail++, console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x).slice(0, 300))); };
 (async () => {
-  const tmp = path.join(os.tmpdir(), 'worker-test-' + process.pid + '.mjs'); fs.writeFileSync(tmp, fs.readFileSync(path.join(__dirname, '..', '_worker.js'), 'utf8'));
+  const tmp = path.join(os.tmpdir(), 'worker-test-' + process.pid + '.mjs'); fs.writeFileSync(tmp, fs.readFileSync(path.join(__dirname, '..', 'lib', 'ai-core.mjs'), 'utf8'));
   const W = await import(tmp);
   const mk = (body, extra) => new Request('https://site.example/ai', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '1.2.3.' + Math.floor(Math.random() * 250), ...(extra || {}) }, body: JSON.stringify(body) });
   const gem = (text, extra) => async (url, init) => { gem.calls.push({ url: String(url), init }); return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] }, finishReason: 'STOP', ...(extra || {}) }] }), { status: 200 }); };

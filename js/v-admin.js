@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  // ---- Quản lý AI: admin dán khóa Gemini + cấp mã truy cập (gọi cổng /ai/admin của Cloudflare, xác thực bằng ADMIN_TOKEN) ----
+  // ---- Quản lý AI: admin dán khóa Gemini + cấp mã truy cập (gọi cổng /ai/admin trên Vercel, xác thực bằng ADMIN_TOKEN) ----
   function aiPanel() {
     var base = (window.MTAi ? window.MTAi.url() : 'ai').replace(/\/+$/, '');
     var tok = ''; try { tok = sessionStorage.getItem('mt_admin_token') || ''; } catch (_) {}
@@ -16,12 +16,12 @@
       out.appendChild(App.loading(1));
       call('GET', 'status').then(function (s) {
         App.clear(out);
-        out.appendChild(h('div', { class: 'alert ' + (s.hasKey ? 'good' : 'warn') }, s.hasKey ? 'Khóa Gemini: đã có (' + s.keyHint + ', nguồn ' + (s.keySource === 'kv' ? 'dán ở đây' : 'Secret') + '), model ' + s.model + '.' : 'Chưa có khóa Gemini: người dùng chưa dùng được AI.'));
+        out.appendChild(h('div', { class: 'alert ' + (s.hasKey ? 'good' : 'warn') }, s.hasKey ? 'Khóa Gemini: đã có (' + s.keyHint + ', nguồn ' + (s.keySource === 'kv' ? 'dán ở đây' : 'biến môi trường') + '), model ' + s.model + '.' : 'Chưa có khóa Gemini: người dùng chưa dùng được AI.'));
         var key = h('input', { type: 'password', placeholder: 'Dán khóa Gemini mới (không hiển thị lại)', autocomplete: 'off' });
         var model = h('input', { type: 'text', value: s.model || '', placeholder: 'gemini-flash-latest' });
         var kmsg = h('div', { class: 'small', role: 'status' });
         out.appendChild(h('div', { class: 'card col', style: { marginTop: '12px' } }, h('h3', null, 'Khóa và model Gemini'),
-          h('p', { class: 'small muted' }, 'Khóa được lưu ở máy chủ Cloudflare (KV), không gửi xuống người dùng và không hiển thị lại sau khi lưu.'),
+          h('p', { class: 'small muted' }, 'Khóa được lưu ở máy chủ (Upstash Redis trên Vercel), không gửi xuống người dùng và không hiển thị lại sau khi lưu.'),
           App.field('Khóa Gemini', key), App.field('Model', model),
           h('div', { class: 'row' }, h('button', { class: 'btn pri', type: 'button', onclick: function () { var b = { model: model.value.trim() }; if (key.value.trim()) b.key = key.value.trim(); call('POST', 'key', b).then(function () { key.value = ''; App.toast('Đã lưu.', 'ok'); draw(); }).catch(function (e) { kmsg.textContent = e.message; }); } }, 'Lưu'),
             s.keySource === 'kv' ? h('button', { class: 'btn bad', type: 'button', onclick: function () { if (confirm('Xóa khóa Gemini khỏi máy chủ? Người dùng sẽ không dùng được AI cho tới khi dán khóa mới.')) call('DELETE', 'key').then(draw).catch(function (e) { kmsg.textContent = e.message; }); } }, 'Xóa khóa') : null), kmsg));
@@ -44,9 +44,9 @@
               App.modal('Mã truy cập cho ' + r.label, h('div', { class: 'col' }, h('p', null, 'Gửi mã này cho người dùng. Mã sẽ KHÔNG hiện lại.'), h('pre', { style: { fontSize: '1.3em', padding: '12px', background: 'var(--surface2)', borderRadius: '8px', userSelect: 'all' } }, r.code), h('button', { class: 'btn', type: 'button', onclick: function () { try { navigator.clipboard.writeText(r.code); App.toast('Đã chép.', 'ok'); } catch (_) {} } }, 'Chép mã')), [{ label: 'Đã lưu mã' }]); label.value = ''; draw();
             }).catch(function (e) { cmsg.textContent = e.message; });
           } }, 'Tạo mã')), cmsg, list));
-      }).catch(function (e) { App.clear(out); out.appendChild(h('div', { class: 'alert bad', role: 'alert' }, e.message + (e.code === 'KV_MISSING' ? ' (Cloudflare: Settings → Bindings → KV namespace, tên biến MT_KV.)' : e.code === 'ADMIN_NOT_CONFIGURED' ? ' (Cloudflare: Settings → Variables and Secrets → thêm Secret ADMIN_TOKEN.)' : ''))); });
+      }).catch(function (e) { App.clear(out); out.appendChild(h('div', { class: 'alert bad', role: 'alert' }, e.message + (e.code === 'KV_MISSING' ? ' (Vercel: Project → Storage → Create → Upstash Redis, rồi Redeploy.)' : e.code === 'ADMIN_NOT_CONFIGURED' ? ' (Vercel: Settings → Environment Variables → thêm ADMIN_TOKEN, rồi Redeploy.)' : ''))); });
     }
-    var tin = h('input', { type: 'password', placeholder: 'ADMIN_TOKEN (Secret bạn đặt trên Cloudflare)', autocomplete: 'off', value: tok });
+    var tin = h('input', { type: 'password', placeholder: 'ADMIN_TOKEN (biến môi trường bạn đặt trên Vercel)', autocomplete: 'off', value: tok });
     box.appendChild(h('div', { class: 'card col' }, h('h3', null, 'Quản lý AI (Gemini)'),
       h('p', { class: 'small muted' }, 'Chỉ chủ website có ADMIN_TOKEN mới thay được khóa và cấp mã. Token chỉ giữ trong phiên trình duyệt này (đóng tab là mất).'),
       h('div', { class: 'row' }, tin, h('button', { class: 'btn pri', type: 'button', onclick: function () { tok = tin.value.trim(); try { sessionStorage.setItem('mt_admin_token', tok); } catch (_) {} draw(); } }, 'Mở khóa quản lý AI'))));

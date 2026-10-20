@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Đợt 6 — chuyển cổng AI sang Vercel (2026-10-20)
+- Bỏ `_worker.js` (chỉ chạy trên Cloudflare). Lõi chuyển thành `lib/ai-core.mjs`; thêm `api/ai.js` (Vercel Function), `lib/redis-kv.mjs` (Upstash Redis qua REST, không cần thư viện), `vercel.json` (rewrite `/ai`, `/ai/admin/*`, maxDuration 60s), `.vercelignore`.
+- Hạn mức theo mã dùng Redis `INCR` (nguyên tử) thay vì đọc-rồi-ghi. IP lấy từ `x-forwarded-for`. Giới hạn thân yêu cầu hạ xuống 4,4MB (Vercel cho 4,5MB); ảnh đính kèm tối đa 2,5MB.
+- Chế độ nhanh không cần Redis: `GEMINI_API_KEY` + `ACCESS_CODES`.
+- Sửa thông báo lỗi/hướng dẫn trong giao diện (Cloudflare → Vercel). Test: `ai-gemini.js` 60 PASS, `vercel-api.js` 15 PASS.
+
 ## Đợt 5 — AI do admin cấp quyền (2026-10-20)
 - **Bỏ** mục "Gia sư AI / khóa API / nhà cung cấp" ở trang Cài đặt và mọi luồng người dùng tự nhập khóa. Khóa cũ trong trình duyệt bị xóa tự động.
 - `_worker.js`: khóa Gemini lưu ở KV (`MT_KV`), admin xác thực bằng Secret `ADMIN_TOKEN` (so sánh băm, khóa tạm khi dò sai); API `/ai/admin/*`: status, dán/xóa khóa, tạo/thu hồi/xóa mã, đặt hạn mức. Mã truy cập chỉ lưu dạng băm SHA-256. Người dùng không có mã hợp lệ → 403.

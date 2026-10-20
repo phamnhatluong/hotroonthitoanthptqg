@@ -57,7 +57,7 @@
       var file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', 'aria-label': 'Đính kèm ảnh đề', tabindex: '-1' });
       file.addEventListener('change', function () {
         var f = file.files[0]; state.images = []; imgInfo.textContent = ''; if (!f) return;
-        if (f.size > 3.5 * 1024 * 1024) { App.toast('Ảnh quá lớn (tối đa 3,5MB).', 'err'); file.value = ''; return; }
+        if (f.size > 2.5 * 1024 * 1024) { App.toast('Ảnh quá lớn (tối đa 2,5MB).', 'err'); file.value = ''; return; }
         var rd = new FileReader(); rd.onload = function () { var s = String(rd.result); state.images = [{ mime: f.type, base64: s.slice(s.indexOf(',') + 1) }]; imgInfo.textContent = 'Đã đính kèm: ' + f.name; }; rd.readAsDataURL(f);
       });
       var buttons = [];

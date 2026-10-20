@@ -1,0 +1,6 @@
+tests
+tools
+*.md
+DOC-TOI-DAY.txt
+.vscode
+node_modules
