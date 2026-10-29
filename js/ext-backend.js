@@ -274,8 +274,10 @@
   }
 
   // ================= GIÁM SÁT PHIÊN THI =================
-  var EVENT_TYPES = { session_start: 'info', session_end: 'info', consent: 'info', fullscreen_enter: 'info', fullscreen_exit: 'warning', tab_hidden: 'warning', tab_visible: 'info', reload: 'warning', offline: 'notice', online: 'info', pause: 'info', resume: 'info', autosave_failed: 'notice', copy_attempt: 'notice' };
-  var POLICY = { requireFullscreen: true, onFullscreenExit: 'warn', maxWarnings: 3, note: 'Các sự kiện chỉ để giáo viên/quản trị xem xét; không có kết luận gian lận tự động.' };
+  var EVENT_TYPES = { session_start: 'info', session_end: 'info', consent: 'info', fullscreen_enter: 'info', fullscreen_exit: 'warning', tab_hidden: 'warning', tab_visible: 'info', reload: 'warning', offline: 'notice', online: 'info', pause: 'info', resume: 'info', autosave_failed: 'notice', copy_attempt: 'notice',
+    // Camera tư thế (tùy chọn, chạy trên máy học sinh — tích hợp từ alert2.0). Đều ở mức 'notice': KHÔNG tính vào số cảnh báo của quy chế.
+    camera_start: 'info', camera_stop: 'info', camera_denied: 'notice', camera_error: 'notice', pose_glance: 'notice', pose_bow: 'notice', pose_turn_back: 'notice' };
+  var POLICY = { requireFullscreen: true, onFullscreenExit: 'warn', maxWarnings: 3, camera: { optional: true, recordsVideo: false, uploadsFrames: false, note: 'Camera tư thế chạy trên máy học sinh, tùy chọn; không ghi hình, không gửi ảnh; chỉ ghi tên sự kiện và thời điểm.' }, note: 'Các sự kiện chỉ để giáo viên/quản trị xem xét; không có kết luận gian lận tự động.' };
 
   // ================= ĐỀ CHIA SẺ =================
   var SHARED_FLOW = { draft: ['pending'], pending: ['approved', 'rejected', 'draft'], approved: ['draft'], rejected: ['draft'] };
@@ -316,7 +318,7 @@
     add('POST', '/api/plan2/task', function (c) { need(c.user, 'user'); var r = db.get('SELECT id,plan_json FROM study_plans WHERE user_id=? ORDER BY id DESC LIMIT 1', c.user.id); if (!r) throw HttpErr(404, 'Chưa có lộ trình'); var plan = J(r.plan_json, null), hit = false; (plan.days || []).forEach(function (d) { d.tasks.forEach(function (t) { if (t.id === c.body.taskId && d.date === c.body.date) { t.done = !!c.body.done; hit = true; } }); }); if (!hit) throw HttpErr(404, 'Không thấy nhiệm vụ'); db.run('UPDATE study_plans SET plan_json=? WHERE id=?', JSON.stringify(plan), r.id); return { ok: true }; });
 
     // --- Giám sát thi
-    add('GET', '/api/proctor/policy', function () { return { policy: POLICY, eventTypes: Object.keys(EVENT_TYPES), limits: ['Trình duyệt thông thường không cho website khóa thiết bị: người dùng vẫn có thể thoát toàn màn hình, đổi ứng dụng hoặc dùng phím hệ thống.', 'Nhật ký ghi nhận những gì trình duyệt cho phép; một sự kiện đơn lẻ (ví dụ mất mạng, bấm nhầm) không phải bằng chứng gian lận.', 'Ở bản chạy hoàn toàn trên trình duyệt, nhật ký lưu cục bộ và không chống được việc tự sửa; cần máy chủ để bảo vệ đáng tin cậy.'] }; });
+    add('GET', '/api/proctor/policy', function () { return { policy: POLICY, eventTypes: Object.keys(EVENT_TYPES), limits: ['Trình duyệt thông thường không cho website khóa thiết bị: người dùng vẫn có thể thoát toàn màn hình, đổi ứng dụng hoặc dùng phím hệ thống.', 'Nhật ký ghi nhận những gì trình duyệt cho phép; một sự kiện đơn lẻ (ví dụ mất mạng, bấm nhầm) không phải bằng chứng gian lận.', 'Ở bản chạy hoàn toàn trên trình duyệt, nhật ký lưu cục bộ và không chống được việc tự sửa; cần máy chủ để bảo vệ đáng tin cậy.', 'Camera nhận diện tư thế (nếu học sinh bật) chỉ đoán từ vị trí đầu/vai nên dễ nhầm (ánh sáng, góc đặt máy, thói quen cúi nhìn nháp). Sự kiện tư thế chỉ là gợi ý để người xem xét, không phải bằng chứng.'] }; });
     add('POST', '/api/proctor/start', function (c) {
       need(c.user, 'user'); var aid = int(c.body.attemptId, 'attemptId'); var at = db.get('SELECT id,user_id,status FROM exam_attempts WHERE id=?', aid); if (!at || at.user_id !== c.user.id) throw HttpErr(404, 'Không tìm thấy lượt thi');
       if (c.body.consent !== true) throw HttpErr(400, 'Cần xác nhận đã đọc quy chế trước khi thi có giám sát');

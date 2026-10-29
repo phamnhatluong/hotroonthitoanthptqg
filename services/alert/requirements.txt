@@ -1,0 +1,16 @@
+flask
+werkzeug
+opencv-python-headless
+mediapipe
+numpy
+cloudinary
+gunicorn
+python-dotenv
+
+# Lưu ý: nhẹ hơn RẤT nhiều so với bản YOLOv7 trước (không cần torch/CUDA,
+# không cần thư mục yolov7-main ~300MB). Model MediaPipe (~5.8MB) sẽ được
+# tự động tải về khi chạy app.py lần đầu.
+#
+# opencv-python-headless (thay vì opencv-python): không cần thư viện GUI/X11
+# của hệ điều hành, phù hợp để chạy trên server/container - vẫn đủ mọi hàm
+# cv2 mà dự án này dùng (imread/imwrite/imencode/resize/vẽ hình...).

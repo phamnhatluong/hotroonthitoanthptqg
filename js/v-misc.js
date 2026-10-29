@@ -128,6 +128,7 @@
     root.appendChild(h('div', { class: 'card', style: { maxWidth: '520px' } }, h('p', { class: 'muted' }, u.email), App.field('Tên hiển thị', name), App.field('Lớp', grade), App.field('Máy Casio', calc), h('label', null, hist, ' Lưu lịch sử trò chuyện với gia sư AI (đồng ý lưu)'), h('div', { style: { marginTop: '12px' } }, save)));
     var cur = h('input', { type: 'password', autocomplete: 'current-password' }); var nw = h('input', { type: 'password', autocomplete: 'new-password' });
     var pb = h('button', { class: 'btn', onclick: function () { App.btnBusy(pb, function () { return App.post('/api/me/password', { current: cur.value, password: nw.value }); }).then(function () { cur.value = nw.value = ''; App.toast('Đã đổi mật khẩu', 'ok'); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Đổi mật khẩu');
+    if (window.MTCloudUI) root.appendChild(h('div', { style: { maxWidth: '520px', marginTop: '14px' } }, MTCloudUI.accountCard()));
     root.appendChild(h('div', { class: 'card', style: { maxWidth: '520px', marginTop: '14px' } }, h('h3', null, 'Đổi mật khẩu'), App.field('Mật khẩu hiện tại', cur), App.field('Mật khẩu mới', nw), pb));
     return root;
   }, { auth: true });

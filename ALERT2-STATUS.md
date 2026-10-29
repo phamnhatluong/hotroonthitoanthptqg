@@ -1,16 +1,17 @@
 # ALERT2-STATUS — tích hợp repository alert2.0
 
-Ngày: 2026-10-18. **Trạng thái: CHƯA ĐỌC ĐƯỢC repository, nên CHƯA tích hợp gì.**
+Ngày: 2026-10-24. **Trạng thái: ĐÃ tích hợp thẳng vào website (không cần máy chủ Python).**
 
-- `git clone https://github.com/phamnhatluong/alert2.0.git` -> `fatal: could not read Username` (cần xác thực: repo riêng tư hoặc không công khai).
-- Kết nối GitHub của phiên: `link your GitHub account to let Claude access repositories` (tài khoản GitHub chưa liên kết).
-- Đọc trang web công khai bằng công cụ fetch: lỗi.
+| Thành phần của alert2.0 | Đã làm gì | Ở đâu |
+|---|---|---|
+| Luật nhận diện (`pose_engine.analyze_person_pose`) | Port sang JS; kết quả giống hệt hàm Python trên 900 bộ landmark | `js/pose-proctor.js`, `tests/pose-proctor.js` |
+| Model `pose_landmarker_lite.task` | Kèm theo, chạy CPU trên trình duyệt | `vendor/mediapipe/` |
+| Giám sát trực tiếp bằng camera | Camera học sinh khi thi (tùy chọn, tự đồng ý, không ghi hình/không gửi ảnh) | `js/pose-proctor.js`, `js/v-ext.js` |
+| Phân tích video tải lên (`video_analyzer.py`) | Port sang JS; báo cáo giống hệt `analyze_video` Python trên video tổng hợp | `js/video-analysis.js`, tab Quản trị → Phân tích video, `tests/video-analysis.js` |
+| Công cụ riêng cho người dùng | Trang Công cụ → "Phát hiện gian lận" (camera trực tiếp + video quay sẵn), không ghi nhật ký thi | `js/v-cheat.js`, `tests/cheat-ui.js` |
+| Lưu theo từng tài khoản | Firebase Auth + Storage (báo cáo), Cloudinary (ảnh); chưa có key thật | `README-CLOUD.md`, `cloud-config.js`, `js/cloud-account.js`, `js/v-cloud.js`, `api/cloud-delete.js` |
+| Cloudinary mặc định trong `config.py` | Bỏ mặc định (chỉ còn trong `services/alert/`, đã tắt) | `services/alert/config.py` |
+| Flask app gốc | Giữ lại để tham chiếu/đối chiếu test, không cần để chạy | `services/alert/` |
 
-Vì vậy chưa biết repo có nhận diện tư thế/phát hiện rời màn hình hay không, dùng model nào, license gì. MathTutor hiện có giám sát thi ở mức trình duyệt (Fullscreen API, ẩn tab, offline..., không camera) — xem CHANGELOG đợt 2.
-
-## Cần từ bạn (chọn một)
-1. Liên kết tài khoản GitHub với Claude rồi chạy lại; hoặc đặt repo công khai.
-2. Hoặc gửi tối thiểu: README, file khai báo dependencies (requirements.txt / package.json), module chính (xử lý ảnh/pose), tên + kích thước model. Không cần `pose_project2.zip` đầy đủ.
-
-## Nguyên tắc khi tích hợp (đã chốt, chưa thực hiện)
-Module chạy tách khỏi luồng nộp bài; có đồng ý rõ ràng trước khi bật camera; không ghi hình; cảnh báo kỹ thuật không phải bằng chứng gian lận; giáo viên xem lại; không bắt buộc GPU.
+Không ghép (có chủ ý): chế độ "quay trực tiếp gửi khung hình lên máy chủ" và lưu ảnh minh chứng trên máy chủ — trái với nguyên tắc không ghi hình/không gửi ảnh của MathTutor.
+Chưa làm / chưa kiểm thử: xem TEST-REPORT.md mục 7.

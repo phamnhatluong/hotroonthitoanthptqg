@@ -2,13 +2,49 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": false,
   "rewrites": [
-    { "source": "/ai/admin/:path*", "destination": "/api/ai?sub=:path*" },
-    { "source": "/ai", "destination": "/api/ai" },
-    { "source": "/ai/", "destination": "/api/ai" }
+    {
+      "source": "/ai/admin/:path*",
+      "destination": "/api/ai?sub=:path*"
+    },
+    {
+      "source": "/ai",
+      "destination": "/api/ai"
+    },
+    {
+      "source": "/ai/",
+      "destination": "/api/ai"
+    },
+    {
+      "source": "/cloud-delete",
+      "destination": "/api/cloud-delete"
+    }
   ],
-  "functions": { "api/ai.js": { "maxDuration": 60 } },
+  "functions": {
+    "api/ai.js": {
+      "maxDuration": 60
+    },
+    "api/cloud-delete.js": {
+      "maxDuration": 15
+    }
+  },
   "headers": [
-    { "source": "/(.*)\\.wasm", "headers": [{ "key": "Content-Type", "value": "application/wasm" }] },
-    { "source": "/(config\\.js|index\\.html)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+    {
+      "source": "/(.*)\\.wasm",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/wasm"
+        }
+      ]
+    },
+    {
+      "source": "/(config\\.js|cloud-config\\.js|index\\.html)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    }
   ]
 }

@@ -114,6 +114,7 @@ function createApp(db, env = process.env) {
       { name: 'Nhập đề bằng ảnh', status: 'untested', note: 'Mã hỗ trợ gửi ảnh tới nhà cung cấp AI nhưng chưa được thử với khóa thật.' },
       { name: 'Hướng dẫn Casio', status: 'draft', note: 'Chưa thử trên máy thật; chỉ đối chiếu tên chế độ với tài liệu hãng.' },
       ...(env.STATIC === '1' ? [] : [{ name: 'Gửi email đặt lại mật khẩu', status: mc.ready ? 'ok' : 'needs-config', note: mc.ready ? 'Đã cấu hình.' : 'Chưa cấu hình MAIL_PROVIDER: liên kết đặt lại được ghi ra nhật ký máy chủ.' }]),
+      { name: 'Phát hiện gian lận thi cử (camera/video, nhận diện tư thế trên trình duyệt)', status: 'untested', note: 'Luật đã đối chiếu với bản Python gốc; bộ nhận diện MediaPipe thật chưa chạy thử với camera/video thật. Chỉ là dấu hiệu nghi vấn.' },
       { name: 'Câu hỏi thực tế (lọc tự động)', status: 'not-implemented', note: 'Bộ sinh chưa gắn nhãn.' },
     ],
   }));

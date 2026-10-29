@@ -33,5 +33,18 @@ Bản này **không có CSDL máy chủ**. Vì vậy: tài khoản, đề công 
 2. Băm mật khẩu và phiên (cookie HttpOnly) ở máy chủ; kiểm tra quyền ở máy chủ; ghi nhật ký thi ở máy chủ.
 3. Việc này **chưa được thực hiện hay kiểm thử** trong bản này.
 
+## Camera tư thế khi thi (từ alert2.0) — chạy trên trình duyệt, không cần máy chủ thêm
+- Hoạt động trên Vercel như phần còn lại (trang tĩnh). Cần **HTTPS** (Vercel có sẵn) hoặc `localhost` thì trình duyệt mới cho mở camera.
+- Model `vendor/mediapipe/pose_landmarker_lite.task` (~5,8 MB) đã kèm. **Thư viện MediaPipe (`vision_bundle.mjs` + `wasm/`) chưa kèm** vì bản ghép được làm ở môi trường không có mạng: mặc định trang nạp từ CDN jsDelivr (`@mediapipe/tasks-vision@0.10.21`). Muốn không phụ thuộc CDN (khuyên dùng khi thi thật): chạy `sh tools/vendor-mediapipe.sh` rồi commit `vendor/mediapipe/`.
+- Nếu CDN/thư viện không tải được, bài thi vẫn làm bình thường; nhật ký ghi `camera_error` và học sinh thấy thông báo.
+- Camera chỉ bật khi học sinh tự tích đồng ý ở màn quy chế của bài thi **chế độ nghiêm túc**. Chưa có công tắc "bắt buộc camera theo từng đề" (xem TEST-REPORT, mục chưa làm).
+
+## Phân tích video (Quản trị → Phân tích video) — cũng chạy trên trình duyệt
+Không cần cấu hình gì thêm ngoài phần camera tư thế ở trên (dùng chung thư viện MediaPipe và model). Video giáo viên chọn được xử lý ngay trên máy họ, không tải lên. Tệp nên là MP4 (H.264) hoặc WebM; AVI/MKV thường không đọc được. Video dài sẽ chạy lâu theo sức máy (có thanh tiến độ và nút Dừng).
+`services/alert/` (Flask gốc của alert2.0) **không cần để chạy website**; giữ làm tham chiếu và để sinh dữ liệu đối chiếu test. Nếu vẫn muốn chạy riêng cho AVI/MKV: deploy thư mục đó (Dockerfile/render.yaml có sẵn) rồi điền `alertUrl` trong `config.js`. Lưu ý dịch vụ gốc KHÔNG có đăng nhập, lưu ảnh minh chứng trên máy chủ, và bản gốc có Cloudinary mặc định (đã tắt trong bản ghép).
+
+## Lưu theo tài khoản (Firebase + Cloudinary)
+Xem **README-CLOUD.md** (bảng "Nơi cần sửa": `cloud-config.js`, `storage.rules`, CORS, biến môi trường Vercel). Chưa thay key thì tính năng này tự tắt.
+
 ## An toàn
 Không có khóa API, mật khẩu hay tài khoản quản trị cố định trong mã. Tài khoản cục bộ đầu tiên là quản trị cục bộ của trình duyệt đó.

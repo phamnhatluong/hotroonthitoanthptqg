@@ -1,0 +1,24 @@
+# Môi trường ảo Python
+.venv/
+.venv-1/
+venv/
+__pycache__/
+*.pyc
+
+# Biến môi trường thật (chứa thông tin nhạy cảm) - KHÔNG commit
+.env
+
+# Dữ liệu sinh ra lúc chạy - không cần lưu vào git
+captures/*
+!captures/.gitkeep
+!captures/video_reports
+captures/video_reports/*
+!captures/video_reports/.gitkeep
+uploads/*
+!uploads/.gitkeep
+
+# IDE / hệ điều hành
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

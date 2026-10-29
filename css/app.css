@@ -524,3 +524,19 @@ body.focus .hdr,body.focus .ftr{display:none}
 .fmath{overflow-x:auto;overflow-y:hidden;position:relative;max-width:100%}
 .fmath .katex-display{margin:.3em 0}
 .fsec table.t{display:block;overflow-x:auto;max-width:100%}.fsec .tag{white-space:normal;max-width:100%;text-align:left}
+
+/* ---------- Camera tư thế (tùy chọn) khi thi có giám sát ---------- */
+.prcam{position:fixed;right:10px;bottom:calc(var(--sab,0px) + 92px);z-index:70;width:104px;border-radius:10px;overflow:hidden;background:var(--surface);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.2);opacity:.96}
+.prcam-v{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#000;transform:scaleX(-1)}
+.prcam-bar{display:flex;align-items:center;gap:5px;padding:3px 5px;font-size:.7rem;line-height:1.2}
+.prcam-l{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prcam-x{display:none}
+.prcam-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.prcam[data-s=running] .prcam-dot{background:#2bb673}.prcam[data-s=error] .prcam-dot{background:var(--bad)}
+.prcam .btn.sm{min-height:24px;padding:0 7px;font-size:.7rem}
+@media(min-width:900px){.prcam{bottom:14px;width:176px}.prcam-x{display:inline}.prcam-bar{font-size:.74rem}}
+
+/* ---------- Công cụ Phát hiện gian lận thi cử ---------- */
+.cd-vw{max-width:420px;border-radius:12px;overflow:hidden;background:#000}
+.cd-v{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;transform:scaleX(-1);background:#000}
+.tag.bad{background:var(--bad-soft,#fde8e8);color:var(--bad);border-color:transparent}

@@ -1,0 +1,7 @@
+[
+  {
+    "origin": ["https://YOUR_DOMAIN.vercel.app", "https://YOUR_CUSTOM_DOMAIN", "http://localhost:8123"],
+    "method": ["GET"],
+    "maxAgeSeconds": 3600
+  }
+]

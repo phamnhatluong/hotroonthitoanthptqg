@@ -1,0 +1,18 @@
+// Firebase Storage Security Rules — DÁN vào Firebase Console → Storage → Rules (hoặc: firebase deploy --only storage).
+// Mỗi tài khoản chỉ đọc/ghi/xóa được thư mục users/<uid>/cheat-reports/ CỦA CHÍNH MÌNH; mọi đường dẫn khác bị chặn.
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /users/{uid}/cheat-reports/{file} {
+      allow read:   if request.auth != null && request.auth.uid == uid;     // gồm cả list
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+                            && request.resource.size < 1024 * 1024               // báo cáo JSON < 1 MB
+                            && request.resource.contentType == 'application/json'
+                            && file.matches('[0-9]+-(camera|video)-[a-z0-9]+[.]json');
+    }
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,14 @@
+# Blueprint để Render.com tự nhận diện khi bạn kết nối repo GitHub này.
+# Trên Render: New -> Blueprint -> chọn repo -> Render tự đọc file này và
+# cấu hình sẵn mọi thứ (không cần điền tay build/start command).
+services:
+  - type: web
+    name: pose-cheat-monitor
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: OPEN_BROWSER
+        value: "false"
+      - key: DEBUG
+        value: "false"

@@ -270,6 +270,29 @@
     b = h('div', { id: 'pr-banner', class: 'prban', role: 'alert' }, h('span', null, 'Bạn đã thoát toàn màn hình. Sự kiện này được ghi vào nhật ký (không tự kết luận gian lận).'), h('button', { class: 'btn sm pri', type: 'button', onclick: function () { reqFs(); } }, 'Vào lại toàn màn hình'));
     document.body.appendChild(b);
   }
+  // ---- Camera tư thế (TÙY CHỌN, tích hợp từ alert2.0): chạy ngay trên máy học sinh, không ghi hình, không gửi ảnh đi đâu cả.
+  var CAM = { mon: null, box: null };
+  function camSupported() { return !!(window.MTPose && window.MTPose.supported()); }
+  function camStop(why) {
+    if (CAM.mon) { try { CAM.mon.stop(why || 'user'); } catch (_) {} CAM.mon = null; }
+    if (CAM.box) { CAM.box.remove(); CAM.box = null; }
+  }
+  /** Gọi TRONG thao tác bấm nút (Safari/iOS yêu cầu). Trả về Promise<{ok, reason}>. */
+  function camBegin() {
+    camStop('restart');
+    var video = h('video', { class: 'prcam-v', 'aria-label': 'Hình xem trước camera của bạn — không được ghi lại' });
+    var lbl = h('span', { class: 'prcam-l' }, 'Đang mở…');
+    var off = h('button', { class: 'btn sm', type: 'button', onclick: function () { if (CAM.mon) { ev('camera_stop', { why: 'user' }); camStop('user'); App.toast('Đã tắt camera. Việc tắt được ghi vào nhật ký.', 'ok'); } } }, 'Tắt');
+    var box = h('div', { class: 'prcam', role: 'status' }, video, h('div', { class: 'prcam-bar' }, h('span', { class: 'prcam-dot', 'aria-hidden': 'true' }), lbl, off));
+    document.body.appendChild(box); CAM.box = box;
+    CAM.mon = window.MTPose.createMonitor({
+      onEvent: function (t, m) { ev(t, m); },
+      onStatus: function (st) { box.setAttribute('data-s', st); lbl.textContent = st === 'running' ? 'Camera' : st === 'loading' ? 'Đang mở' : st === 'error' ? 'Lỗi' : 'Tắt'; if (st === 'running') lbl.appendChild(h('span', { class: 'prcam-x' }, ' bật · không ghi hình')); box.title = 'Camera chạy trên máy bạn, không ghi hình và không gửi ảnh đi.'; }
+    });
+    return CAM.mon.start(video);
+  }
+  var CAM_MSG = { denied: 'Bạn chưa cho phép dùng camera nên camera không bật. Bài thi vẫn tiếp tục; việc này được ghi vào nhật ký.', camera: 'Không mở được camera (đang bị ứng dụng khác dùng hoặc không có camera). Bài thi vẫn tiếp tục.', model: 'Không tải được bộ nhận diện tư thế (kiểm tra mạng). Bài thi vẫn tiếp tục, không có giám sát camera.', unsupported: 'Trình duyệt này không hỗ trợ camera. Bài thi vẫn tiếp tục.' };
+
   var hooks = [];
   function attach(attemptId) {
     function onVis() { if (document.hidden) ev('tab_hidden', {}, true); else ev('tab_visible'); }
@@ -280,7 +303,7 @@
     try { sessionStorage.setItem('mt_pr_' + attemptId, '1'); } catch (_) {}
     App.onLeave(function () {
       document.removeEventListener('visibilitychange', onVis); document.removeEventListener('fullscreenchange', onFs); document.removeEventListener('webkitfullscreenchange', onFs); window.removeEventListener('offline', onOff); window.removeEventListener('online', onOn); document.removeEventListener('copy', onCopy);
-      banner(false); var finished = location.hash.indexOf('#/result/') === 0; var sid = P.s;
+      banner(false); camStop('leave'); var finished = location.hash.indexOf('#/result/') === 0; var sid = P.s;
       if (sid) { P.q.push({ type: finished ? 'session_end' : 'pause', meta: {}, at: Date.now() }); flush(); if (finished) setTimeout(function () { P.s = null; }, 1500); else setTimeout(function () { P.s = null; }, 1500); }
       if (fsEl()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (_) {} }
     });
@@ -289,19 +312,28 @@
   App.proctorGate = function (d, build) {
     var attemptId = d.attempt.id, fsOk = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen), reloaded = false;
     try { reloaded = sessionStorage.getItem('mt_pr_' + attemptId) === '1'; } catch (_) {}
+    var camChk = camSupported() ? h('input', { type: 'checkbox', id: 'prcam-chk' }) : null;
+    var camBlock = camChk ? h('div', { class: 'card col', style: { gap: '6px' } }, h('b', null, 'Camera hỗ trợ giám sát (tùy chọn)'),
+      h('div', { class: 'small muted' }, 'Camera chạy ngay trên máy bạn để nhận ra việc quay ra sau, liếc sang bên hoặc cúi thấp kéo dài. Hình ảnh KHÔNG được ghi hình, lưu hay gửi đi; nhật ký chỉ ghi tên sự kiện và thời điểm. Nhận diện có thể nhầm (ánh sáng, góc đặt máy) nên chỉ là gợi ý để người có quyền xem xét, không phải kết luận gian lận. Bạn có thể tắt camera bất cứ lúc nào (việc tắt được ghi lại).'),
+      h('label', { class: 'row', for: 'prcam-chk', style: { flexWrap: 'nowrap' } }, camChk, h('span', { style: { flex: '1', minWidth: '0' } }, 'Tôi đồng ý bật camera trong lúc thi.'))) : null;
     var chk = h('input', { type: 'checkbox', id: 'prc' }); var go = h('button', { class: 'btn pri lg', type: 'button', disabled: true }, App.icon('play'), reloaded ? 'Tiếp tục làm bài' : 'Tôi đã hiểu, vào thi');
     chk.addEventListener('change', function () { go.disabled = !chk.checked; });
     var box = h('div', { class: 'reading card col' }, h('h1', null, 'Quy chế thi có giám sát'), h('p', { class: 'muted' }, d.exam.name),
-      ul(RULES), fsOk ? null : h('div', { class: 'alert warn' }, 'Trình duyệt/thiết bị này không hỗ trợ toàn màn hình (thường gặp trên iPhone). Bạn vẫn thi được; hệ thống chỉ ghi nhận các sự kiện khác.'),
+      ul(RULES), camBlock, fsOk ? null : h('div', { class: 'alert warn' }, 'Trình duyệt/thiết bị này không hỗ trợ toàn màn hình (thường gặp trên iPhone). Bạn vẫn thi được; hệ thống chỉ ghi nhận các sự kiện khác.'),
       reloaded ? h('div', { class: 'alert' }, 'Phiên này đã được mở trước đó (tải lại trang hoặc quay lại). Việc mở lại sẽ được ghi vào nhật ký.') : null,
       h('label', { class: 'row', for: 'prc' }, chk, h('span', null, 'Tôi đã đọc và đồng ý với quy chế trên.')), go,
       h('a', { class: 'small', href: '#/exam/' + d.attempt.examId }, 'Chưa sẵn sàng? Quay lại (đồng hồ làm bài vẫn chạy).'));
     go.addEventListener('click', function () {
       var fsP = reqFs(); // phải gọi ngay trong thao tác bấm để trình duyệt cho phép
+      var camP = camChk && camChk.checked ? camBegin() : null; // cũng phải gọi ngay trong thao tác bấm
       App.btnBusy(go, function () { return App.post('/api/proctor/start', { attemptId: attemptId, consent: true }); }).then(function (r) {
         P.s = r.sessionId; P.q = []; attach(attemptId); if (reloaded) ev('reload', {}, true);
+        if (camP) camP.then(function (res) {
+          if (res.ok) ev('camera_start', { consent: true });
+          else { ev(res.reason === 'denied' ? 'camera_denied' : 'camera_error', { reason: res.reason, name: res.name || '' }); camStop(res.reason); App.toast(CAM_MSG[res.reason] || CAM_MSG.camera, 'err'); }
+        });
         return fsP.then(function (ok) { if (!ok && fsOk) App.toast('Không vào được toàn màn hình; bài thi vẫn tiếp tục.', 'err'); var m = document.getElementById('main'); App.clear(m).appendChild(build(d)); });
-      }).catch(function (e) { App.toast(e.message, 'err'); });
+      }).catch(function (e) { camStop('error'); App.toast(e.message, 'err'); });
     });
     return box;
   };
@@ -315,7 +347,8 @@
       return c;
     }).catch(function () { return null; });
   };
-  var TYPE_VN = { session_start: 'Bắt đầu phiên', session_end: 'Kết thúc phiên', consent: 'Đồng ý quy chế', fullscreen_enter: 'Vào toàn màn hình', fullscreen_exit: 'Thoát toàn màn hình', tab_hidden: 'Ẩn trang/chuyển tab', tab_visible: 'Quay lại trang', reload: 'Tải lại trang', offline: 'Mất kết nối', online: 'Có lại kết nối', pause: 'Tạm dừng (rời trang)', resume: 'Tiếp tục', autosave_failed: 'Lưu tự động lỗi', copy_attempt: 'Thao tác sao chép' };
+  var TYPE_VN = { session_start: 'Bắt đầu phiên', session_end: 'Kết thúc phiên', consent: 'Đồng ý quy chế', fullscreen_enter: 'Vào toàn màn hình', fullscreen_exit: 'Thoát toàn màn hình', tab_hidden: 'Ẩn trang/chuyển tab', tab_visible: 'Quay lại trang', reload: 'Tải lại trang', offline: 'Mất kết nối', online: 'Có lại kết nối', pause: 'Tạm dừng (rời trang)', resume: 'Tiếp tục', autosave_failed: 'Lưu tự động lỗi', copy_attempt: 'Thao tác sao chép',
+    camera_start: 'Bật camera (đã đồng ý)', camera_stop: 'Tắt camera', camera_denied: 'Không được cấp quyền camera', camera_error: 'Camera/bộ nhận diện lỗi', pose_glance: 'Camera: liếc sang bên kéo dài', pose_bow: 'Camera: cúi thấp kéo dài', pose_turn_back: 'Camera: không thấy mặt (quay ra sau)' };
 
   // ================= Casio: nhãn xác minh + chuỗi menu (chỉ phần đã đối chiếu tài liệu) =================
   // Chỉ gồm NHÃN TRÊN MÀN HÌNH đọc được trong tài liệu chính thức fx-580VN X (xem REFERENCE-AUDIT.md). KHÔNG phải chuỗi phím vật lý.
@@ -386,6 +419,10 @@
     }],
     ['audit', 'Nhật ký quản trị', function () {
       return App.get('/api/admin/audit').then(function (r) { return r.entries.length ? table(['Lúc', 'Người', 'Hành động', 'Đối tượng', 'Chi tiết'], r.entries.map(function (e) { return [ago(e.at), e.userId, e.action, e.target || '', JSON.stringify(e.detail)]; })) : h('div', { class: 'muted' }, 'Chưa có hoạt động quản trị nào được ghi.'); });
+    }],
+    ['video', 'Phân tích video', function () {
+      // Dùng chung giao diện với công cụ "Phát hiện gian lận thi cử" (js/v-cheat.js).
+      return Promise.resolve(window.MTCheatUI ? window.MTCheatUI.videoPanel() : h('div', { class: 'alert bad' }, 'Chưa nạp được công cụ phân tích video.'));
     }]
   ];
 })();

@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hệ thống Giám sát Tư thế & Gian lận</title>
+<style>
+  :root {
+    --bg: #f2f4f9;
+    --card-bg: #ffffff;
+    --text: #1f2430;
+    --text-muted: #6b7280;
+    --primary: #4a5cf0;
+    --primary-dark: #3644c4;
+    --danger: #e0334d;
+    --danger-bg: #fdecef;
+    --ok: #17a673;
+    --border: #e6e8f0;
+    --radius: 14px;
+    --shadow: 0 6px 24px rgba(30, 40, 90, 0.08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', Roboto, -apple-system, sans-serif;
+    background: linear-gradient(180deg, #eef1fb 0%, #f2f4f9 200px);
+    color: var(--text);
+    padding: 24px 16px 60px;
+  }
+  .page { max-width: 960px; margin: 0 auto; }
+
+  header.app-header { text-align: center; margin-bottom: 22px; }
+  header.app-header h1 { font-size: 26px; margin: 0 0 6px; }
+  header.app-header p { color: var(--text-muted); margin: 0; font-size: 14px; }
+
+  .card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  /* ---------- TAB BAR ---------- */
+  .tab-bar {
+    display: flex;
+    gap: 8px;
+    background: #e8eafc;
+    padding: 6px;
+    border-radius: 999px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    flex: 1;
+    min-width: 150px;
+    border: none;
+    background: transparent;
+    padding: 10px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: all .15s ease;
+  }
+  .tab-btn:hover { color: var(--primary-dark); }
+  .tab-btn.active {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(74, 92, 240, .35);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeIn .25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px);} to { opacity: 1; transform: translateY(0);} }
+
+  /* ---------- COMMON ELEMENTS ---------- */
+  h3.section-title { margin: 0 0 4px; font-size: 17px; }
+  p.section-desc { color: var(--text-muted); font-size: 13px; margin: 0 0 16px; }
+
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  input[type="text"] {
+    flex: 1;
+    min-width: 220px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  button.btn {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    background: var(--primary);
+    color: #fff;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background .15s ease;
+  }
+  button.btn:hover { background: var(--primary-dark); }
+  button.btn:disabled { background: #b9bfd6; cursor: not-allowed; }
+  button.btn.danger { background: var(--danger); }
+  button.btn.danger:hover { background: #b91f36; }
+  button.btn.ghost { background: #eef0fb; color: var(--primary-dark); }
+  button.btn.ghost:hover { background: #dfe3fa; }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .badge.idle { background: #eef0f5; color: var(--text-muted); }
+  .badge.live { background: #e5fbf3; color: var(--ok); }
+  .badge.err { background: var(--danger-bg); color: var(--danger); }
+
+  video, img.frame-output {
+    width: 100%;
+    border-radius: 10px;
+    background: #12131a;
+    display: block;
+  }
+
+  /* ---------- LIVE TAB ---------- */
+  .live-stage { position: relative; border-radius: 10px; overflow: hidden; background: #12131a; }
+  .live-stage .placeholder {
+    color: #8b90a8; font-size: 14px; text-align: center;
+    padding: 90px 10px; display: flex; align-items: center; justify-content: center; height: 320px;
+  }
+  .live-controls { margin-top: 14px; }
+  .live-alert-log {
+    margin-top: 14px; max-height: 220px; overflow-y: auto;
+    border: 1px solid var(--border); border-radius: 10px;
+  }
+  .live-alert-row {
+    padding: 9px 12px; font-size: 13px; border-bottom: 1px solid var(--border);
+    display: flex; gap: 8px; align-items: baseline;
+  }
+  .live-alert-row:last-child { border-bottom: none; }
+  .live-alert-row .time { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .live-alert-row.empty { color: var(--text-muted); justify-content: center; padding: 16px; }
+
+  /* ---------- VIDEO UPLOAD TAB ---------- */
+  .dropzone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 34px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .dropzone:hover, .dropzone.dragover { border-color: var(--primary); background: #f5f6ff; }
+  .dropzone .icon { font-size: 30px; margin-bottom: 6px; }
+  .dropzone .filename { margin-top: 10px; font-weight: 600; font-size: 13px; color: var(--primary-dark); }
+  #videoFile { display: none; }
+
+  #uploadStatus { margin-top: 12px; font-size: 14px; font-weight: 600; }
+  #uploadStatus.error, .history-status.error { color: var(--danger); }
+  #uploadStatus.success { color: var(--ok); }
+  .loading-spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin-right: 8px;
+    border: 2px solid rgba(74, 92, 240, .25);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    vertical-align: -3px;
+    animation: spin .75s linear infinite;
+  }
+  .loading-spinner[hidden] { display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .history-section { margin-top: 24px; }
+  .history-list { display: grid; gap: 8px; }
+  .history-entry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .history-entry-info { min-width: 0; }
+  .history-entry-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+  .history-entry-meta { margin-top: 3px; color: var(--text-muted); font-size: 12px; }
+  .history-entry .btn { flex-shrink: 0; }
+  .history-empty, .history-status { color: var(--text-muted); font-size: 13px; }
+  .history-status { margin-top: 8px; }
+  @media (prefers-reduced-motion: reduce) {
+    .loading-spinner { animation: none; opacity: .65; }
+  }
+
+  .stats { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+  .stat-card { background: #f5f6ff; border-radius: 10px; padding: 12px 16px; min-width: 120px; flex: 1; }
+  .stat-card .value { font-size: 22px; font-weight: 700; color: var(--primary); }
+  .stat-card .label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  .reason-tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 4px; }
+  .reason-tag { background: var(--danger-bg); color: var(--danger); font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
+
+  .event-list { margin-top: 10px; max-height: 460px; overflow-y: auto; }
+  .event-item {
+    display: flex; gap: 12px; border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px; margin-bottom: 8px; align-items: center;
+  }
+  .event-item img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
+  .event-info .time { font-weight: 700; color: var(--danger); font-size: 13px; }
+  .event-info .who { font-size: 12px; color: var(--text-muted); margin: 2px 0; }
+
+  /* ---------- EVENT LIST ---------- */
+
+  @media (max-width: 600px) {
+    .tab-btn { min-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="app-header">
+    <h1>Hệ thống Giám sát Tư thế & Hành vi Gian lận</h1>
+    <p>Chuyển đổi nhanh giữa giám sát trực tiếp và phân tích video đã quay sẵn</p>
+  </header>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" id="btn-live" onclick="showTab('live')">🎥 Quay trực tiếp</button>
+    <button class="tab-btn" id="btn-video" onclick="showTab('video')">📁 Phân tích video</button>
+  </div>
+
+  <!-- ========================= TAB: QUAY TRỰC TIẾP (TRÌNH DUYỆT) ========================= -->
+  <div class="tab-panel active card" id="tab-live">
+    <h3 class="section-title">Quay trực tiếp qua camera trình duyệt</h3>
+    <p class="section-desc">Dùng camera của chính máy bạn đang mở trang này. Hoạt động cả khi web đã được deploy lên server, vì camera nằm ở trình duyệt chứ không phải ở server.</p>
+
+    <div class="live-stage">
+      <video id="liveVideoSource" autoplay playsinline muted style="display:none;"></video>
+      <img id="liveOutputImg" class="frame-output" style="display:none;" alt="Live output">
+      <div class="placeholder" id="livePlaceholder">Bấm "Bắt đầu" để cấp quyền camera và bắt đầu giám sát</div>
+    </div>
+
+    <div class="row live-controls">
+      <button class="btn" id="liveStartBtn" onclick="startLive()">▶️ Bắt đầu</button>
+      <button class="btn danger" id="liveStopBtn" onclick="stopLive()" disabled>⏹️ Dừng</button>
+      <span class="badge idle" id="liveStatusBadge">Chưa bắt đầu</span>
+    </div>
+
+    <div class="live-alert-log" id="liveAlertLog">
+      <div class="live-alert-row empty">Chưa có cảnh báo nào</div>
+    </div>
+  </div>
+
+  <!-- ========================= TAB: PHÂN TÍCH VIDEO TẢI LÊN ========================= -->
+  <div class="tab-panel card" id="tab-video">
+    <h3 class="section-title">Phân tích hành vi gian lận từ video tải lên</h3>
+    <p class="section-desc">Tải lên 1 video đã quay sẵn (mp4, avi, mov, mkv, webm) để hệ thống quét toàn bộ và tìm các khoảnh khắc nghi vấn.</p>
+
+    <div class="dropzone" id="dropzone" onclick="document.getElementById('videoFile').click()">
+      <div class="icon">📤</div>
+      <div>Kéo-thả video vào đây, hoặc bấm để chọn file</div>
+      <div class="filename" id="fileNameLabel"></div>
+      <input type="file" id="videoFile" accept=".mp4,.avi,.mov,.mkv,.webm">
+    </div>
+
+    <div class="row" style="margin-top: 14px;">
+      <button class="btn" id="analyzeBtn" onclick="analyzeVideo()">🔍 Phân tích Video</button>
+    </div>
+    <div id="uploadStatus" role="status" aria-live="polite" aria-atomic="true">
+      <span class="loading-spinner" id="analysisSpinner" aria-hidden="true" hidden></span>
+      <span id="uploadStatusText"></span>
+    </div>
+
+    <section class="history-section" aria-labelledby="historyTitle">
+      <h3 class="section-title" id="historyTitle">Lịch sử phân tích</h3>
+      <p class="section-desc">Lưu trên trình duyệt này để bạn có thể mở lại các kết quả trước đó.</p>
+      <div class="history-list" id="analysisHistory"></div>
+      <div class="history-status" id="historyStatus" role="status" aria-live="polite"></div>
+    </section>
+
+    <div id="reportBox" style="display:none; margin-top: 10px;">
+      <h3 class="section-title">Kết quả phân tích</h3>
+      <div class="stats" id="reportStats"></div>
+      <div id="reasonSummary" style="font-size:13px; color:var(--text-muted);"></div>
+      <div class="event-list" id="eventList"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ============================= ĐIỀU HƯỚNG TAB ============================= */
+function showTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.getElementById('btn-' + name).classList.add('active');
+  // Rời khỏi tab trực tiếp thì tự dừng camera trình duyệt để tránh tốn tài nguyên/đèn camera vẫn sáng
+  if (name !== 'live' && liveSessionId) {
+    stopLive();
+  }
+}
+
+/* ============================= TAB: QUAY TRỰC TIẾP (TRÌNH DUYỆT) ============================= */
+let liveSessionId = null;
+let liveTimer = null;
+let liveMediaStream = null;
+let liveCanvas = document.createElement('canvas');
+let liveBusy = false;
+
+function setLiveStatus(text, kind) {
+  const badge = document.getElementById('liveStatusBadge');
+  badge.innerText = text;
+  badge.className = 'badge ' + kind;
+}
+
+async function startLive() {
+  const startBtn = document.getElementById('liveStartBtn');
+  const stopBtn = document.getElementById('liveStopBtn');
+  startBtn.disabled = true;
+
+  try {
+    liveMediaStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+  } catch (e) {
+    alert('Không thể truy cập camera trình duyệt: ' + e.message);
+    startBtn.disabled = false;
+    return;
+  }
+
+  const videoEl = document.getElementById('liveVideoSource');
+  videoEl.srcObject = liveMediaStream;
+  await videoEl.play();
+
+  let data;
+  try {
+    const res = await fetch('/live/start', { method: 'POST' });
+    data = await res.json();
+  } catch (e) {
+    alert('Lỗi kết nối server!');
+    startBtn.disabled = false;
+    return;
+  }
+
+  if (!data.ok) {
+    alert('Lỗi: ' + data.error);
+    liveMediaStream.getTracks().forEach(t => t.stop());
+    startBtn.disabled = false;
+    return;
+  }
+
+  liveSessionId = data.session_id;
+  document.getElementById('livePlaceholder').style.display = 'none';
+  document.getElementById('liveOutputImg').style.display = 'block';
+  stopBtn.disabled = false;
+  setLiveStatus('Đang giám sát trực tiếp', 'live');
+
+  liveCanvas.width = 640;
+  liveCanvas.height = 480;
+  const ctx = liveCanvas.getContext('2d');
+
+  liveTimer = setInterval(async () => {
+    if (!liveSessionId || liveBusy) return;
+    liveBusy = true;
+    try {
+      ctx.drawImage(videoEl, 0, 0, liveCanvas.width, liveCanvas.height);
+      const jpeg = liveCanvas.toDataURL('image/jpeg', 0.7);
+      const r = await fetch('/live/frame', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: liveSessionId, image: jpeg })
+      });
+      const rd = await r.json();
+      if (rd.ok) {
+        document.getElementById('liveOutputImg').src = rd.image;
+        (rd.alerts || []).forEach(addLiveAlertLog);
+      } else if (rd.error) {
+        setLiveStatus('Lỗi: ' + rd.error, 'err');
+      }
+    } catch (e) {
+      // bỏ qua lỗi 1 khung hình lẻ, thử lại ở khung kế tiếp
+    }
+    liveBusy = false;
+  }, 700);
+}
+
+function addLiveAlertLog(alert) {
+  const log = document.getElementById('liveAlertLog');
+  const emptyRow = log.querySelector('.live-alert-row.empty');
+  if (emptyRow) emptyRow.remove();
+
+  const time = new Date().toLocaleTimeString('vi-VN');
+  const row = document.createElement('div');
+  row.className = 'live-alert-row';
+  row.innerHTML = `<span class="time">${time}</span><span>Người #${alert.person_index}: <strong>${alert.reasons.join(', ')}</strong></span>`;
+  log.prepend(row);
+}
+
+async function stopLive() {
+  if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+  if (liveMediaStream) { liveMediaStream.getTracks().forEach(t => t.stop()); liveMediaStream = null; }
+
+  const sid = liveSessionId;
+  liveSessionId = null;
+
+  if (sid) {
+    fetch('/live/stop', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: sid })
+    }).catch(() => {});
+  }
+
+  document.getElementById('liveStartBtn').disabled = false;
+  document.getElementById('liveStopBtn').disabled = true;
+  document.getElementById('liveOutputImg').style.display = 'none';
+  document.getElementById('livePlaceholder').style.display = 'flex';
+  setLiveStatus('Đã dừng', 'idle');
+}
+
+/* ============================= TAB: PHÂN TÍCH VIDEO TẢI LÊN ============================= */
+const dropzone = document.getElementById('dropzone');
+const videoFileInput = document.getElementById('videoFile');
+const ANALYSIS_HISTORY_KEY = 'poseAnalysisHistory';
+const ANALYSIS_HISTORY_LIMIT = 20;
+
+videoFileInput.addEventListener('change', () => {
+  if (videoFileInput.files.length) {
+    document.getElementById('fileNameLabel').innerText = '✅ ' + videoFileInput.files[0].name;
+  }
+});
+
+['dragover', 'dragenter'].forEach(evt => dropzone.addEventListener(evt, (e) => {
+  e.preventDefault();
+  dropzone.classList.add('dragover');
+}));
+['dragleave', 'drop'].forEach(evt => dropzone.addEventListener(evt, (e) => {
+  e.preventDefault();
+  dropzone.classList.remove('dragover');
+}));
+dropzone.addEventListener('drop', (e) => {
+  if (e.dataTransfer.files.length) {
+    videoFileInput.files = e.dataTransfer.files;
+    document.getElementById('fileNameLabel').innerText = '✅ ' + e.dataTransfer.files[0].name;
+  }
+});
+
+function setUploadStatus(message, kind, isLoading) {
+  const statusDiv = document.getElementById('uploadStatus');
+  statusDiv.className = kind || '';
+  document.getElementById('uploadStatusText').innerText = message;
+  document.getElementById('analysisSpinner').hidden = !isLoading;
+  statusDiv.setAttribute('aria-busy', String(Boolean(isLoading)));
+}
+
+function readAnalysisHistory() {
+  const saved = localStorage.getItem(ANALYSIS_HISTORY_KEY);
+  if (!saved) return [];
+
+  const history = JSON.parse(saved);
+  if (!Array.isArray(history) || history.some(item =>
+    !item || typeof item.fileName !== 'string' ||
+    typeof item.completedAt !== 'string' || !item.report ||
+    typeof item.report !== 'object' ||
+    typeof item.report.duration_timecode !== 'string' ||
+    !Number.isFinite(item.report.analyzed_frames) ||
+    !Number.isFinite(item.report.total_alerts) ||
+    !Number.isFinite(item.report.alerts_per_minute) ||
+    !item.report.reason_counts || typeof item.report.reason_counts !== 'object' ||
+    !Array.isArray(item.report.events) ||
+    item.report.events.some(event => !event || !Array.isArray(event.reasons))
+  )) {
+    throw new Error('Dữ liệu lịch sử không hợp lệ.');
+  }
+  return history;
+}
+
+function saveAnalysisHistory(entry) {
+  const history = readAnalysisHistory();
+  history.unshift(entry);
+  localStorage.setItem(
+    ANALYSIS_HISTORY_KEY,
+    JSON.stringify(history.slice(0, ANALYSIS_HISTORY_LIMIT))
+  );
+}
+
+function renderAnalysisHistory() {
+  const list = document.getElementById('analysisHistory');
+  const status = document.getElementById('historyStatus');
+  list.replaceChildren();
+  status.innerText = '';
+
+  try {
+    const history = readAnalysisHistory();
+    if (!history.length) {
+      const empty = document.createElement('p');
+      empty.className = 'history-empty';
+      empty.innerText = 'Chưa có bài kiểm tra nào được lưu.';
+      list.appendChild(empty);
+      return;
+    }
+
+    history.forEach(entry => {
+      const row = document.createElement('div');
+      row.className = 'history-entry';
+
+      const info = document.createElement('div');
+      info.className = 'history-entry-info';
+      const fileName = document.createElement('div');
+      fileName.className = 'history-entry-name';
+      fileName.innerText = entry.fileName;
+      const meta = document.createElement('div');
+      meta.className = 'history-entry-meta';
+      const date = new Date(entry.completedAt);
+      const completedAt = Number.isNaN(date.getTime())
+        ? 'Thời gian không xác định'
+        : date.toLocaleString('vi-VN');
+      meta.innerText = `${completedAt} · ${entry.report.total_alerts} cảnh báo`;
+      info.append(fileName, meta);
+
+      const openButton = document.createElement('button');
+      openButton.type = 'button';
+      openButton.className = 'btn ghost';
+      openButton.innerText = 'Xem lại';
+      openButton.setAttribute('aria-label', `Xem lại kết quả ${entry.fileName}`);
+      openButton.addEventListener('click', () => {
+        renderReport(entry.report);
+        setUploadStatus(`Đang xem lại kết quả: ${entry.fileName}`, '', false);
+        document.getElementById('reportBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      row.append(info, openButton);
+      list.appendChild(row);
+    });
+  } catch (error) {
+    status.className = 'history-status error';
+    status.innerText = `Không thể đọc lịch sử: ${error.message}`;
+  }
+}
+
+async function analyzeVideo() {
+  const btn = document.getElementById('analyzeBtn');
+  const reportBox = document.getElementById('reportBox');
+
+  if (!videoFileInput.files.length) {
+    alert('Vui lòng chọn 1 file video trước!');
+    return;
+  }
+
+  const formData = new FormData();
+  const videoFile = videoFileInput.files[0];
+  formData.append('video', videoFile);
+
+  btn.disabled = true;
+  reportBox.style.display = 'none';
+  setUploadStatus('Đang phân tích video, vui lòng đợi (có thể mất một lúc tuỳ độ dài video)...', '', true);
+
+  try {
+    const response = await fetch('/analyze_video', { method: 'POST', body: formData });
+    const data = await response.json();
+    if (!response.ok || !data.ok) {
+      throw new Error(data.error || `Máy chủ trả về lỗi ${response.status}.`);
+    }
+
+    renderReport(data.report);
+    const entry = {
+      fileName: videoFile.name,
+      completedAt: new Date().toISOString(),
+      report: data.report
+    };
+
+    try {
+      saveAnalysisHistory(entry);
+      renderAnalysisHistory();
+      setUploadStatus('Phân tích hoàn tất! Kết quả đã được lưu vào lịch sử.', 'success', false);
+    } catch (error) {
+      document.getElementById('historyStatus').className = 'history-status error';
+      document.getElementById('historyStatus').innerText =
+        `Không thể lưu lịch sử trên trình duyệt: ${error.message}`;
+      setUploadStatus('Phân tích hoàn tất, nhưng không thể lưu lịch sử.', 'error', false);
+    }
+  } catch (error) {
+    setUploadStatus(`Lỗi phân tích: ${error.message || 'Không thể kết nối server.'}`, 'error', false);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+}
+
+function renderReport(report) {
+  const reportBox = document.getElementById('reportBox');
+  const statsDiv = document.getElementById('reportStats');
+  const eventListDiv = document.getElementById('eventList');
+  const reasonSummaryDiv = document.getElementById('reasonSummary');
+
+  statsDiv.innerHTML = `
+    <div class="stat-card"><div class="value">${escapeHtml(report.duration_timecode)}</div><div class="label">Thời lượng video</div></div>
+    <div class="stat-card"><div class="value">${escapeHtml(report.analyzed_frames)}</div><div class="label">Khung hình đã phân tích</div></div>
+    <div class="stat-card"><div class="value">${escapeHtml(report.total_alerts)}</div><div class="label">Tổng số cảnh báo</div></div>
+    <div class="stat-card"><div class="value">${escapeHtml(report.alerts_per_minute)}</div><div class="label">Cảnh báo / phút</div></div>
+  `;
+
+  const reasonEntries = Object.entries(report.reason_counts || {});
+  reasonSummaryDiv.innerHTML = reasonEntries.length
+    ? '<strong>Theo loại hành vi:</strong> <div class="reason-tags">' +
+        reasonEntries.map(([r, c]) => `<span class="reason-tag">${escapeHtml(r)}: ${escapeHtml(c)}</span>`).join('') + '</div>'
+    : '';
+
+  if (!report.events.length) {
+    eventListDiv.innerHTML = '<p style="color:var(--text-muted);">Không phát hiện hành vi nghi vấn nào trong video.</p>';
+  } else {
+    eventListDiv.innerHTML = report.events.map(ev => `
+      <div class="event-item">
+        ${typeof ev.snapshot_url === 'string' && ev.snapshot_url.startsWith('/video_snapshot/')
+          ? `<img src="${escapeHtml(ev.snapshot_url)}" alt="Ảnh minh chứng">`
+          : ''}
+        <div class="event-info">
+          <div class="time">⏱ ${escapeHtml(ev.timecode)} (giây ${escapeHtml(ev.time_sec)})</div>
+          <div class="who">Người #${escapeHtml(ev.person_index)}</div>
+          <div class="reason-tags">${ev.reasons.map(r => `<span class="reason-tag">${escapeHtml(r)}</span>`).join('')}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  reportBox.style.display = 'block';
+}
+
+renderAnalysisHistory();
+
+// Dừng camera trình duyệt gọn gàng nếu người dùng đóng/rời trang trong lúc đang bật
+window.addEventListener('beforeunload', () => {
+  if (liveSessionId) {
+    navigator.sendBeacon('/live/stop', JSON.stringify({ session_id: liveSessionId }));
+  }
+});
+</script>
+</body>
+</html>
