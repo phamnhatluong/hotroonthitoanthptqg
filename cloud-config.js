@@ -10,20 +10,21 @@
 window.MT_CLOUD = {
   // [1] FIREBASE — lấy ở Firebase Console → Project settings → Your apps → Web app → "firebaseConfig"
   firebase: {
-    apiKey: 'YOUR_FIREBASE_API_KEY',
-    authDomain: 'YOUR_PROJECT_ID.firebaseapp.com',
-    projectId: 'YOUR_PROJECT_ID',
-    storageBucket: 'YOUR_PROJECT_ID.appspot.com',   // (dự án mới có thể là YOUR_PROJECT_ID.firebasestorage.app — chép đúng như Console)
-    messagingSenderId: 'YOUR_SENDER_ID',
-    appId: 'YOUR_APP_ID'
-  },
+  apiKey: "AIzaSyChLcgLZ2GeFZTlp_rcJyIIyh6ljaAQmD0",
+  authDomain: "mathtutor-bb425.firebaseapp.com",
+  projectId: "mathtutor-bb425",
+  storageBucket: "mathtutor-bb425.firebasestorage.app",
+  messagingSenderId: "105721419247",
+  appId: "1:105721419247:web:6af6c9b8b30a1d0140d21a",
+  measurementId: "G-SWT9CSFN8X"
+},
   firebaseVersion: '10.14.1',        // phiên bản SDK nạp từ gstatic.com (đổi được; xem README-CLOUD.md mục "Phiên bản SDK")
   enableGoogleLogin: true,           // false = ẩn nút "Đăng nhập bằng Google" (nhớ bật provider Google trong Firebase Console)
 
   // [2] CLOUDINARY — ảnh minh chứng của công cụ "Phát hiện gian lận" được tải lên đây (nhẹ hơn lưu trong Firebase/ trình duyệt)
   cloudinary: {
-    cloudName: 'YOUR_CLOUDINARY_CLOUD_NAME',
-    uploadPreset: 'YOUR_UNSIGNED_UPLOAD_PRESET',   // phải là preset kiểu "Unsigned"
+    cloudName: 'dkn9qkmxe',
+    uploadPreset: 'mathtutor',   // phải là preset kiểu "Unsigned"
     folder: 'mathtutor'                            // thư mục gốc; ảnh nằm ở  <folder>/<uid>/cheat/…  (phải TRÙNG biến CLOUDINARY_FOLDER ở máy chủ)
   },
 
