@@ -1,2 +1,2 @@
 Hướng dẫn deploy nằm trong DEPLOY.md (Vercel). Không điền khóa API vào mã nguồn.
-fix+redeploy
+fix and redeploy
