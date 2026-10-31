@@ -7,6 +7,8 @@ var defs = {
 /** Điểm vào của bản tĩnh: dựng "máy chủ" trong trình duyệt trên sql.js. Được gom thành public/js/static-backend.js. */
 const { wrap } = require('./db');
 const { createApp } = require('../app');
+const bank = require('../services/bank');
+const G = require('../generators');
 
 function create(SQL, bytes, env) {
   env = env || {}; env.STATIC = '1';
@@ -15,19 +17,36 @@ function create(SQL, bytes, env) {
     db.run("INSERT INTO users (email,name,password_hash,role,created_at) VALUES (?,?,?,'admin',?)", 'local@mathtutor.local', 'Bạn', 'static', Date.now());
   }
   const app = createApp(db, env);
-  const user = () => db.get('SELECT * FROM users ORDER BY id LIMIT 1');
+  /** Người dùng hiện tại = tài khoản Firebase đang đăng nhập (window.MT_CUR do js/mt-auth.js đặt). Vai trò admin chỉ khi email nằm trong danh sách quản trị đã xác minh. */
+  const user = () => {
+    const cur = (typeof window !== 'undefined' && window.MT_CUR) || null;
+    if (!cur || !cur.email) return null;
+    const email = String(cur.email).toLowerCase(); const role = cur.role === 'admin' ? 'admin' : 'student';
+    let u = db.get('SELECT * FROM users WHERE email=?', email);
+    if (!u) {
+      const legacy = db.get("SELECT * FROM users WHERE email='local@mathtutor.local'");
+      if (legacy && db.get('SELECT COUNT(*) n FROM users').n === 1) { db.run('UPDATE users SET email=?, name=?, password_hash=?, role=? WHERE id=?', email, cur.name || email, 'firebase', role, legacy.id); }
+      else db.run("INSERT INTO users (email,name,password_hash,role,created_at) VALUES (?,?,?,?,?)", email, cur.name || email, 'firebase', role, Date.now());
+      u = db.get('SELECT * FROM users WHERE email=?', email);
+    } else if (u.role !== role) {
+      db.run('UPDATE users SET role=? WHERE id=?', role, u.id); u = db.get('SELECT * FROM users WHERE id=?', u.id);
+    }
+    return u;
+  };
   async function request(method, url, body) {
     const u = new URL(url, 'http://x');
-    if (u.pathname === '/api/auth/login' || u.pathname === '/api/auth/register') return { status: 200, json: { user: (await app.dispatch({ method: 'GET', pathname: '/api/me', user: user() })).json.user } };
+    if (u.pathname === '/api/auth/login' || u.pathname === '/api/auth/register') return { status: 410, json: { error: 'Đăng nhập do Firebase xử lý.' } };
     if (u.pathname === '/api/auth/logout') return { status: 200, json: { ok: true } };
-    if (u.pathname.startsWith('/api/auth/')) return { status: 404, json: { error: 'Bản tĩnh không dùng tài khoản/đặt lại mật khẩu.' } };
-    return app.dispatch({ method, pathname: u.pathname, query: Object.fromEntries(u.searchParams), body: body || {}, user: user() });
+    if (u.pathname.startsWith('/api/auth/')) return { status: 404, json: { error: 'Bản tĩnh không dùng đặt lại mật khẩu cục bộ.' } };
+    const cu = user();
+    if (!cu && u.pathname !== '/api/me' && u.pathname !== '/api/status') return { status: 401, json: { error: 'Bạn cần đăng nhập.' } };
+    return app.dispatch({ method, pathname: u.pathname, query: Object.fromEntries(u.searchParams), body: body || {}, user: cu });
   }
-  return { request, printHtml: (id, query) => app.printHtml(user(), id, query || {}), exportDb: () => db.export(), db };
+  return { request, printHtml: (id, query) => app.printHtml(user(), id, query || {}), exportDb: () => db.export(), db, currentUser: user, internals: { bank, G } };
 }
 module.exports = { create };
 
-}, {"./db":"src/static/db.js","../app":"src/app.js"}],
+}, {"./db":"src/static/db.js","../app":"src/app.js","../services/bank":"src/services/bank.js","../generators":"src/generators/index.js"}],
 "src/static/db.js": [function (module, exports, require, __dirname, __filename) {
 'use strict';
 /** Bộ điều hợp CSDL cho trình duyệt (sql.js) với cùng giao diện như src/db.js: get/all/run/exec/tx. */
@@ -365,7 +384,7 @@ function createApp(db, env = process.env) {
   add('POST', '/api/admin/bank/ai-generate', 'admin', async (ctx) => {
     const st = AIP.status(env); if (!st.ready) throw new AIP.AIUnavailable('AI chưa được kết nối: ' + st.reason);
     if (!limiter.hit('aigen:' + ctx.user.id, 5, 60000)) throw new HttpError(429, 'Thao tác quá nhanh.');
-    return AIT.generateQuestionsWithAI(db, ctx.user, { lessonCode: String(ctx.body.lesson || ''), level: Number(ctx.body.level) || 2, type: ['mcq', 'tf', 'short'].includes(ctx.body.type) ? ctx.body.type : 'mcq', n: ctx.body.n }, env);
+    return AIT.generateQuestionsWithAI(db, ctx.user, { lessonCode: String(ctx.body.lesson || ''), level: Number(ctx.body.level) || 2, type: ['mcq', 'tf', 'short'].includes(ctx.body.type) ? ctx.body.type : 'mcq', n: ctx.body.n, extra: String(ctx.body.extra || '').slice(0, 800), realWorld: !!ctx.body.realWorld }, env);
   });
   add('GET', '/api/admin/reports', 'admin', () => ({ reports: db.all('SELECT r.*, u.email FROM reports r LEFT JOIN users u ON u.id=r.user_id ORDER BY (r.status=\'open\') DESC, r.id DESC LIMIT 100') }));
   add('PATCH', '/api/admin/reports/:id', 'admin', (ctx) => { if (!['open', 'resolved', 'dismissed'].includes(ctx.body.status)) throw bad('Trạng thái không hợp lệ'); db.run('UPDATE reports SET status=? WHERE id=?', ctx.body.status, num(ctx.params.id, 'id')); return { ok: true }; });
@@ -4892,9 +4911,9 @@ module.exports = [arith, geom, limitSeq, trig, derivative, expLog, probability, 
 
 }, {"./kit":"src/generators/kit.js"}],
 "src/generators/g12.js": [function (module, exports, require, __dirname, __filename) {
-'use strict'; module.exports = [...require('./g12_calc'), ...require('./g12_geo')];
+'use strict'; module.exports = [...require('./g12_calc'), ...require('./g12_geo'), ...((typeof window !== 'undefined' && typeof window.MT_ND_GEN === 'function') ? window.MT_ND_GEN(require('./kit')) : [])];
 
-}, {"./g12_calc":"src/generators/g12_calc.js","./g12_geo":"src/generators/g12_geo.js"}],
+}, {"./g12_calc":"src/generators/g12_calc.js","./g12_geo":"src/generators/g12_geo.js","./kit":"src/generators/kit.js"}],
 "src/generators/g12_calc.js": [function (module, exports, require, __dirname, __filename) {
 'use strict';
 /** Lớp 12 – Giải tích: đơn điệu, cực trị, GTLN-GTNN, tiệm cận, nguyên hàm, tích phân, diện tích – thể tích. */
@@ -7504,12 +7523,12 @@ async function parseRequestWithAI(db, text, lessonsCatalog, env = process.env) {
   return { raw: j, mock: r.mock };
 }
 
-async function generateQuestionsWithAI(db, user, { lessonCode, level, type, n }, env = process.env) {
+async function generateQuestionsWithAI(db, user, { lessonCode, level, type, n, extra, realWorld }, env = process.env) {
   const lesson = bank.lessonByCode(db, lessonCode);
   if (!lesson) throw Object.assign(new Error('Bài học không tồn tại'), { status: 400 });
   const cnt = Math.min(5, Math.max(1, Number(n) || 1));
   const system = 'Bạn là giáo viên Toán THPT Việt Nam ra đề. CHỈ trả JSON. Mỗi câu phải có đáp án đúng nằm trong phương án, lời giải đầy đủ, và "checks": các phép thử số học (biểu thức số + giá trị kỳ vọng) để máy kiểm tra lại đáp án (ví dụ thay nghiệm vào phương trình). Không sao chép đề thi có bản quyền.';
-  const prompt = `Bài: ${lesson.name}. Mức độ ${level} (1 nhận biết, 2 thông hiểu, 3 vận dụng, 4 vận dụng cao). Loại: ${type}. Số câu: ${cnt}.
+  const prompt = `Bài: ${lesson.name}. Mức độ ${level} (1 nhận biết, 2 thông hiểu, 3 vận dụng, 4 vận dụng cao). Loại: ${type}. Số câu: ${cnt}.${realWorld ? '\nĐây là BÀI TOÁN THỰC TẾ (tối ưu hoá, chuyển động, kinh tế, kỹ thuật...) có lời văn gắn với đời sống, số liệu nguyên đẹp, đáp án duy nhất tính được bằng đạo hàm; phải có phép thử số trong "checks" (ví dụ thay nghiệm tối ưu vào đạo hàm, kỳ vọng 0).' : ''}${extra ? '\nBám sát đề cương / chủ đề sau của giáo viên: ' + extra : ''}
 JSON: {"questions":[{"type":"${type}","level":${level},"stem":"... dùng $LaTeX$","options":["A","B","C","D"] (mcq),"correct":0-3 (mcq),"answer":"số" (short),"statements":[{"text":"","truth":true,"explain":""}]x4 (tf),"solution":[{"title":"","md":""}],"final":"","checks":[{"expr":"","expect":0,"tol":1e-6}]}]}`;
   const r = await provider.chat({ system, messages: [{ role: 'user', content: prompt }], env, maxTokens: 3500 });
   const j = extractJson(r.text);
@@ -7520,6 +7539,7 @@ JSON: {"questions":[{"type":"${type}","level":${level},"stem":"... dùng $LaTeX$
     if (!v.ok) { out.push({ saved: false, errors: v.errors }); continue; }
     const chk = V.runChecks(raw.checks);
     const q = v.question;
+    if (realWorld) q.problemType = 'thuc-te';
     const h = bank.hash(q.stem + (q.options ? q.options.map((o) => o.text).join('|') : ''));
     const dup = db.get('SELECT id FROM questions WHERE stem_hash=? AND origin=?', h, 'ai');
     if (dup) { out.push({ saved: false, errors: ['trùng với câu đã có'] }); continue; }

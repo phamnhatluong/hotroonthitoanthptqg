@@ -1,3 +1,6 @@
+## nd1 — Đăng nhập bắt buộc, quản trị riêng, ảnh đại diện, Luyện thi giữa kì 1 Nguyễn Du
+Xem README-ND.md.
+
 # CHANGELOG
 
 ## Đợt 7 — ghép dự án alert2.0 (giám sát tư thế) vào MathTutor (2026-10-24)

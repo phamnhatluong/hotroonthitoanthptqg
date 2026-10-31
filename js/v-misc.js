@@ -113,10 +113,23 @@
     return h('div', { class: 'auth' }, h('div', { class: 'brand' }, h('a', { class: 'logo', href: '#/' }, h('b', null, 'π'), h('span', { style: { display: 'inline' } }, 'MathTutor'))), h('h1', null, title), sub ? h('p', { class: 'sub' }, sub) : null,
       h('div', { class: 'card' }, form), footer ? h('div', { class: 'links small' }, footer) : null);
   }
-  function afterLogin(r, q) { App.state.user = r.user; App.go('#' + (q && q.next ? q.next : '/')); }
-  App.route('/login', function (p, q) { return authForm('Đăng nhập', [{ name: 'email', type: 'email', label: 'Email', ac: 'username' }, { name: 'password', type: 'password', label: 'Mật khẩu', ac: 'current-password' }], 'Đăng nhập', function (v) { return App.post('/api/auth/login', v).then(function (r) { afterLogin(r, q); }); }, [h('a', { href: '#/register' }, 'Chưa có tài khoản? Đăng ký'), h('a', { href: '#/forgot' }, 'Quên mật khẩu?')], 'Chào mừng bạn quay lại.'); });
-  App.route('/register', function (p, q) { return authForm('Tạo tài khoản', [{ name: 'name', type: 'text', label: 'Tên hiển thị', ac: 'name' }, { name: 'email', type: 'email', label: 'Email', ac: 'username' }, { name: 'password', type: 'password', label: 'Mật khẩu (≥ 8 ký tự, có chữ và số)', ac: 'new-password' }], 'Đăng ký', function (v) { return App.post('/api/auth/register', v).then(function (r) { afterLogin(r, q); }); }, [h('span', { class: 'muted' }, 'Chúng tôi chỉ lưu email, tên và dữ liệu học tập của bạn.'), h('a', { href: '#/login' }, 'Đã có tài khoản? Đăng nhập')], 'Miễn phí, mất chưa đến một phút.'); });
-  App.route('/forgot', function () { var box = h('div'); box.appendChild(authForm('Quên mật khẩu', [{ name: 'email', type: 'email', label: 'Email' }], 'Gửi yêu cầu', function (v) { return App.post('/api/auth/forgot', v).then(function (r) { App.toast(r.message, 'ok'); }); }, [h('span', { class: 'muted' }, 'Lưu ý: máy chủ chưa cấu hình gửi email; liên kết đặt lại được ghi trong nhật ký máy chủ cho quản trị viên.'), h('a', { href: '#/login' }, 'Quay lại đăng nhập')])); return box; });
+  function afterLogin(q) { App.go('#' + (q && q.next ? q.next : '/')); }
+  function fbErr() { return window.MTAuth && MTAuth.error ? h('div', { class: 'alert bad', role: 'alert' }, MTAuth.error, ' ', h('button', { class: 'btn sm', type: 'button', onclick: function () { location.reload(); } }, 'Tải lại')) : null; }
+  function googleBtn(q) {
+    var c = window.MTCloud && MTCloud.cfg && MTCloud.cfg();
+    if (!c || c.enableGoogleLogin === false) return null;
+    var b = h('button', { class: 'btn block', type: 'button', onclick: function () { App.btnBusy(b, function () { return MTAuth.google(); }).then(function () { afterLogin(q); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Tiếp tục với Google');
+    return b;
+  }
+  function authPage(title, fields, label, onSubmit, links, sub, q, withGoogle) {
+    var box = h('div'); var e = fbErr(); if (e) box.appendChild(e);
+    box.appendChild(authForm(title, fields, label, onSubmit, links, sub));
+    var g = withGoogle ? googleBtn(q) : null; if (g) box.appendChild(h('div', { class: 'auth', style: { marginTop: '-8px' } }, h('div', { class: 'or small muted' }, 'hoặc'), g));
+    return box;
+  }
+  App.route('/login', function (p, q) { return authPage('Đăng nhập', [{ name: 'email', type: 'email', label: 'Email', ac: 'username' }, { name: 'password', type: 'password', label: 'Mật khẩu', ac: 'current-password' }], 'Đăng nhập', function (v) { return MTAuth.signIn(v.email.trim(), v.password).then(function () { afterLogin(q); }); }, [h('a', { href: '#/register' }, 'Chưa có tài khoản? Đăng ký'), h('a', { href: '#/forgot' }, 'Quên mật khẩu?')], 'Đăng nhập để vào website luyện thi.', q, true); });
+  App.route('/register', function (p, q) { return authPage('Tạo tài khoản', [{ name: 'name', type: 'text', label: 'Tên hiển thị', ac: 'name' }, { name: 'email', type: 'email', label: 'Email', ac: 'username' }, { name: 'password', type: 'password', label: 'Mật khẩu (≥ 8 ký tự, có chữ và số)', ac: 'new-password' }], 'Tạo tài khoản', function (v) { return MTAuth.signUp(v.name.trim(), v.email.trim(), v.password).then(function () { afterLogin(q); }); }, [h('a', { href: '#/login' }, 'Đã có tài khoản? Đăng nhập')], 'Miễn phí, chỉ mất một phút.', q, true); });
+  App.route('/forgot', function () { return authPage('Quên mật khẩu', [{ name: 'email', type: 'email', label: 'Email' }], 'Gửi email đặt lại mật khẩu', function (v) { return MTAuth.reset(v.email.trim()).then(function () { App.toast('Nếu email đã đăng ký, bạn sẽ nhận được thư hướng dẫn đặt lại mật khẩu.', 'ok'); }); }, [h('a', { href: '#/login' }, 'Quay lại đăng nhập')], null, {}, false); });
   App.route('/reset', function (p, q) { return authForm('Đặt lại mật khẩu', [{ name: 'password', type: 'password', label: 'Mật khẩu mới', ac: 'new-password' }], 'Đặt lại', function (v) { return App.post('/api/auth/reset', { token: q.token, password: v.password }).then(function () { App.toast('Đã đổi mật khẩu, hãy đăng nhập.', 'ok'); App.go('#/login'); }); }); });
 
   App.route('/account', function () {
@@ -124,12 +137,12 @@
     var name = h('input', { type: 'text', value: u.name }); var grade = h('select', null, h('option', { value: '' }, 'Chưa chọn'), [9, 10, 11, 12].map(function (g) { return h('option', { value: g, selected: u.grade === g || null }, g === 9 ? 'Nền tảng' : 'Lớp ' + g); }));
     var calc = h('select', null, h('option', { value: 'fx580vnx', selected: u.calculatorModel === 'fx580vnx' || null }, 'Casio fx-580VN X'), h('option', { value: 'fx880btg', selected: u.calculatorModel === 'fx880btg' || null }, 'Casio fx-880BTG'));
     var hist = h('input', { type: 'checkbox', checked: u.saveAiHistory || null });
-    var save = h('button', { class: 'btn pri', onclick: function () { var body = { name: name.value, grade: grade.value ? Number(grade.value) : null, saveAiHistory: hist.checked }; if (calc.value) body.calculatorModel = calc.value; App.btnBusy(save, function () { return App.api('PATCH', '/api/me', body); }).then(function (r) { App.state.user = r.user; App.renderHeader(); App.toast('Đã lưu', 'ok'); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Lưu');
-    root.appendChild(h('div', { class: 'card', style: { maxWidth: '520px' } }, h('p', { class: 'muted' }, u.email), App.field('Tên hiển thị', name), App.field('Lớp', grade), App.field('Máy Casio', calc), h('label', null, hist, ' Lưu lịch sử trò chuyện với gia sư AI (đồng ý lưu)'), h('div', { style: { marginTop: '12px' } }, save)));
-    var cur = h('input', { type: 'password', autocomplete: 'current-password' }); var nw = h('input', { type: 'password', autocomplete: 'new-password' });
-    var pb = h('button', { class: 'btn', onclick: function () { App.btnBusy(pb, function () { return App.post('/api/me/password', { current: cur.value, password: nw.value }); }).then(function () { cur.value = nw.value = ''; App.toast('Đã đổi mật khẩu', 'ok'); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Đổi mật khẩu');
+    var save = h('button', { class: 'btn pri', onclick: function () { var body = { name: name.value, grade: grade.value ? Number(grade.value) : null, saveAiHistory: hist.checked }; if (calc.value) body.calculatorModel = calc.value; App.btnBusy(save, function () { return App.api('PATCH', '/api/me', body); }).then(function (r) { App.state.user = r.user; if (window.MTCloud && MTCloud.setDisplayName) MTCloud.setDisplayName(body.name).catch(function () {}); App.renderHeader(); App.toast('Đã lưu', 'ok'); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Lưu');
+    root.appendChild(h('div', { class: 'card', style: { maxWidth: '520px' } }, h('p', { class: 'muted' }, u.email, ' ', u.role === 'admin' ? h('span', { class: 'tag ok' }, 'Quản trị viên') : null), App.field('Tên hiển thị', name), App.field('Lớp', grade), App.field('Máy Casio', calc), h('label', null, hist, ' Lưu lịch sử trò chuyện với gia sư AI (đồng ý lưu)'), h('div', { style: { marginTop: '12px' } }, save)));
+    var pb = h('button', { class: 'btn', onclick: function () { App.btnBusy(pb, function () { return MTAuth.reset(u.email); }).then(function () { App.toast('Đã gửi email đổi mật khẩu tới ' + u.email, 'ok'); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Gửi email đổi mật khẩu');
+    if (window.MTAuth) root.insertBefore(h('div', { style: { maxWidth: '520px', marginBottom: '14px' } }, MTAuth.avatarCard()), root.children[1] || null);
     if (window.MTCloudUI) root.appendChild(h('div', { style: { maxWidth: '520px', marginTop: '14px' } }, MTCloudUI.accountCard()));
-    root.appendChild(h('div', { class: 'card', style: { maxWidth: '520px', marginTop: '14px' } }, h('h3', null, 'Đổi mật khẩu'), App.field('Mật khẩu hiện tại', cur), App.field('Mật khẩu mới', nw), pb));
+    root.appendChild(h('div', { class: 'card', style: { maxWidth: '520px', marginTop: '14px' } }, h('h3', null, 'Mật khẩu'), h('p', { class: 'small muted' }, 'Tài khoản được bảo vệ bởi Firebase. Bấm nút dưới để nhận email đổi mật khẩu.'), pb));
     return root;
   }, { auth: true });
 

@@ -39,6 +39,7 @@
     return Promise.all([App.get('/api/exams'), App.get('/api/templates')]).then(function (r) {
       var root = h('div');
       root.appendChild(h('div', { class: 'page-head' }, h('h1', null, 'Đề thi'), h('a', { class: 'btn pri', href: '#/exams/new' }, App.icon('plus'), 'Tạo đề mới')));
+      if (App.ndCard) root.appendChild(App.ndCard());
       root.appendChild(h('h2', null, 'Mẫu đề thi thử (mô phỏng thi thật)'));
       var g = h('div', { class: 'grid g3 stag' });
       r[1].templates.forEach(function (t) {

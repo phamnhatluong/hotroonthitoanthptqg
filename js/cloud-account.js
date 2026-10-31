@@ -65,7 +65,7 @@
   // ------------------------------------------------------------------ Firebase (nạp lười từ gstatic)
   var S = null, fbP = null, state = { ready: false, user: null }, listeners = [];
   function emit() { listeners.slice().forEach(function (f) { try { f(state.user, state.ready); } catch (_) {} }); }
-  function setUser(u) { state.user = u ? { uid: u.uid, email: u.email || '', displayName: u.displayName || '' } : null; state.ready = true; emit(); }
+  function setUser(u) { state.user = u ? { uid: u.uid, email: u.email || '', displayName: u.displayName || '', emailVerified: !!u.emailVerified } : null; state.ready = true; emit(); }
   function init() {
     if (!firebaseReady()) return Promise.reject(new Error('NOT_CONFIGURED'));
     if (fbP) return fbP;
@@ -140,7 +140,21 @@
     }).then(function () { return true; });
   }
 
-  return { state: state, cfg: cfg, firebaseReady: firebaseReady, cloudinaryReady: cloudinaryReady, deleteReady: function () { return !!cfg().deleteEndpoint; }, folderRoot: folderRoot, init: init, onAuth: onAuth, signIn: signIn, signUp: signUp, signInGoogle: signInGoogle, resetPassword: resetPassword, signOut: signOut,
+
+  // ------------------------------------------------------------------ Xác minh email + ảnh đại diện
+  function sendVerification() { return needUser().then(function () { return S.A.sendEmailVerification(S.auth.currentUser); }).catch(function (e) { throw Object.assign(new Error(errMsg(e)), { code: e && e.code }); }); }
+  function reloadUser() { return needUser().then(function () { return S.auth.currentUser.reload(); }).then(function () { return S.auth.currentUser.getIdToken(true).catch(function () {}); }).then(function () { var u = S.auth.currentUser; setUser(u); return state.user; }); }
+  function setDisplayName(name) { return needUser().then(function () { return S.A.updateProfile(S.auth.currentUser, { displayName: String(name || '').slice(0, 60) }); }).then(function () { setUser(S.auth.currentUser); }); }
+  var AV = function (uid) { return 'users/' + uid + '/avatar/avatar.jpg'; };
+  function saveAvatar(dataUrl) { return needUser().then(function (u) { if (String(dataUrl).length > 180000) throw new Error('Ảnh quá lớn.'); return S.St.uploadString(S.St.ref(S.storage, AV(u.uid)), dataUrl, 'data_url', { contentType: 'image/jpeg' }); }); }
+  function loadAvatar() {
+    return needUser().then(function (u) { return S.St.getBytes(S.St.ref(S.storage, AV(u.uid)), 200 * 1024); }).then(function (buf) {
+      var bytes = new Uint8Array(buf), s = ''; for (var i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192)); return 'data:image/jpeg;base64,' + btoa(s);
+    });
+  }
+  function deleteAvatar() { return needUser().then(function (u) { return S.St.deleteObject(S.St.ref(S.storage, AV(u.uid))); }); }
+
+  return { sendVerification: sendVerification, reloadUser: reloadUser, setDisplayName: setDisplayName, saveAvatar: saveAvatar, loadAvatar: loadAvatar, deleteAvatar: deleteAvatar, state: state, cfg: cfg, firebaseReady: firebaseReady, cloudinaryReady: cloudinaryReady, deleteReady: function () { return !!cfg().deleteEndpoint; }, folderRoot: folderRoot, init: init, onAuth: onAuth, signIn: signIn, signUp: signUp, signInGoogle: signInGoogle, resetPassword: resetPassword, signOut: signOut,
     uploadImage: uploadImage, deleteImages: deleteImages, saveReport: saveReport, listReports: listReports, getReport: getReport, deleteReport: deleteReport,
     buildReport: buildReport, sanitizeReport: sanitizeReport, thumbUrl: thumbUrl, validImageUrl: validImageUrl, publicIdOk: publicIdOk, safeUid: safeUid, parseReportName: parseReportName, reportName: reportName, makeQueue: makeQueue, errMsg: errMsg, isPlaceholder: isPlaceholder };
 });

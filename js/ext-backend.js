@@ -450,7 +450,7 @@
     var ext = create(db, function (m, u, b) { return orig(m, u, b); });
     backend.request = async function (method, url, body) {
       var u = new URL(url, 'http://x');
-      var user = db.get('SELECT * FROM users ORDER BY id LIMIT 1');
+      var user = backend.currentUser ? backend.currentUser() : db.get('SELECT * FROM users ORDER BY id LIMIT 1');
       var r = await ext.handle(method, u.pathname, Object.fromEntries(u.searchParams), body, user);
       if (r) return r;
       var res = await orig(method, url, body);

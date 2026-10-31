@@ -1,0 +1,43 @@
+/* ===== Hiệu ứng viền cầu vồng RGB xoay quanh từng nút ===== */
+@property --rb-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes rb-spin { to { --rb-a: 360deg; } }
+.btn, .hbtn, .sbtn {
+  --rb-fill: var(--surface);
+  border: 2px solid transparent !important;
+  background:
+    linear-gradient(var(--rb-fill), var(--rb-fill)) padding-box,
+    conic-gradient(from var(--rb-a), #ff0040, #ff8a00, #ffe600, #2bff00, #00e5ff, #2a4bff, #b100ff, #ff0040) border-box !important;
+  animation: rb-spin 3.2s linear infinite;
+}
+.btn.pri { --rb-fill: var(--accent); }
+.btn.warn { --rb-fill: var(--warn-soft); }
+.btn.bad { --rb-fill: var(--bad-soft, var(--surface2)); }
+.btn.good { --rb-fill: var(--good-soft, var(--surface2)); }
+.btn.ghost, .hbtn, .sbtn { --rb-fill: var(--surface); }
+.hello .btn { --rb-fill: rgba(30, 40, 110, .55); }
+.btn[disabled], .btn[aria-disabled=true] { animation-play-state: paused; opacity: .6; }
+.btn:hover, .hbtn:hover { filter: brightness(1.04); animation-duration: 1.6s; }
+@media (prefers-reduced-motion: reduce) { .btn, .hbtn, .sbtn { animation: none; } }
+@supports not (background: conic-gradient(red, blue)) { .btn, .hbtn, .sbtn { border: 1px solid var(--line-strong) !important; background: var(--rb-fill) !important; } }
+
+/* ===== Cổng đăng nhập: ẩn khung ứng dụng khi chưa đăng nhập ===== */
+body.gate .sb, body.gate .hdr, body.gate .bnav, body.gate .ftr { display: none !important; }
+body.gate { --sbw: 0px; }
+body.gate main { margin: 0 auto; max-width: 480px; padding-top: 6vh; }
+.auth .or { text-align: center; margin: 4px 0 8px; }
+
+/* ===== Ảnh đại diện ===== */
+.avatar.has-img { padding: 0; overflow: hidden; background: var(--surface2); }
+.avatar.has-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.av-prev { flex: none; }
+.av-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.av-opt { height: 46px; border-radius: 12px; border: 2px solid transparent; font-size: 1.35rem; cursor: pointer; transition: transform .15s; }
+.av-opt:hover { transform: scale(1.08); border-color: var(--accent); }
+.av-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.vbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; padding: 8px 12px; background: var(--warn-soft); color: var(--warn); font-size: .9rem; border-bottom: 1px solid var(--warn); position: relative; z-index: 60; }
+
+/* ===== Mục Nguyễn Du ===== */
+.nd-hero { position: relative; overflow: hidden; border: 1px solid var(--accent); background: linear-gradient(135deg, var(--accent-soft), var(--surface)); display: flex; flex-direction: column; gap: 6px; }
+a.nd-hero { text-decoration: none; color: inherit; margin-bottom: 14px; }
+.nd-badge { align-self: flex-start; font-size: .7rem; font-weight: 800; letter-spacing: .08em; padding: 3px 9px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
+@media (max-width: 520px) { .av-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

@@ -11,6 +11,14 @@ service firebase.storage {
                             && request.resource.contentType == 'application/json'
                             && file.matches('[0-9]+-(camera|video)-[a-z0-9]+[.]json');
     }
+    // Ảnh đại diện: mỗi tài khoản chỉ đọc/ghi/xóa ảnh của chính mình (JPEG nhỏ < 200 KB)
+    match /users/{uid}/avatar/{file} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+                            && request.resource.size < 200 * 1024
+                            && request.resource.contentType == 'image/jpeg'
+                            && file == 'avatar.jpg';
+    }
     match /{allPaths=**} {
       allow read, write: if false;
     }

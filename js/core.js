@@ -211,8 +211,8 @@
     hd.appendChild(logo()); hd.appendChild(App.searchBox()); hd.appendChild(h('div', { class: 'hdr-sp' }));
     hd.appendChild(themeBtn('hbtn'));
     if (u) {
-      hd.appendChild(h('a', { class: 'hbtn', href: '#/account', 'aria-label': 'Tài khoản: ' + u.name, 'data-tip': u.name }, h('span', { class: 'avatar' }, (u.name || '?').trim().charAt(0).toUpperCase())));
-      hd.appendChild(h('button', { class: 'hbtn d-only', type: 'button', 'aria-label': 'Đăng xuất', 'data-tip': 'Đăng xuất', onclick: function () { App.post('/api/auth/logout').then(function () { App.state.user = null; App.go('#/'); }); } }, App.icon('out')));
+      hd.appendChild(h('a', { class: 'hbtn', href: '#/account', 'aria-label': 'Tài khoản: ' + u.name, 'data-tip': u.name }, (window.MTAuth ? MTAuth.avatarEl(u) : h('span', { class: 'avatar' }, (u.name || '?').trim().charAt(0).toUpperCase()))));
+      hd.appendChild(h('button', { class: 'hbtn d-only', type: 'button', 'aria-label': 'Đăng xuất', 'data-tip': 'Đăng xuất', onclick: function () { (window.MTAuth ? MTAuth.signOut() : App.post('/api/auth/logout').then(function () { App.state.user = null; App.go('#/'); })); } }, App.icon('out')));
     } else hd.appendChild(h('a', { class: 'btn sm pri', href: '#/login' }, 'Đăng nhập'));
 
     // Bottom nav (mobile)
@@ -235,7 +235,7 @@
     if (u) m.appendChild(h('a', { href: '#/account', onclick: function () { App.closeSheet(true); } }, App.icon('user'), 'Tài khoản'));
     if (window.MTStatic) m.appendChild(h('a', { href: '#/settings', onclick: function () { App.closeSheet(true); } }, App.icon('gear'), 'Cài đặt AI và dữ liệu'));
     m.appendChild(h('a', { href: '#/status', onclick: function () { App.closeSheet(true); } }, App.icon('check'), 'Trạng thái chức năng'));
-    if (u) m.appendChild(h('button', { type: 'button', onclick: function () { App.closeSheet(true); App.post('/api/auth/logout').then(function () { App.state.user = null; App.go('#/'); }); } }, App.icon('out'), 'Đăng xuất'));
+    if (u) m.appendChild(h('button', { type: 'button', onclick: function () { App.closeSheet(true); (window.MTAuth ? MTAuth.signOut() : App.post('/api/auth/logout').then(function () { App.state.user = null; App.go('#/'); })); } }, App.icon('out'), 'Đăng xuất'));
     else m.appendChild(h('a', { href: '#/login', onclick: function () { App.closeSheet(true); } }, App.icon('user'), 'Đăng nhập'));
     App.sheet('Menu', m);
   };

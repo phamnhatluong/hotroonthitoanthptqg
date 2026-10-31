@@ -2,8 +2,9 @@
   'use strict';
   App.initTheme();
   window.addEventListener('hashchange', App.render);
+  // Đăng nhập bắt buộc: chờ Firebase xác định trạng thái đăng nhập, rồi mới vẽ trang (js/mt-auth.js đặt cổng trong App.render).
   Promise.all([
-    App.get('/api/me').then(function (r) { App.state.user = r.user; }).catch(function () {}),
+    window.MTAuth ? MTAuth.start() : Promise.resolve(),
     App.get('/api/status').then(function (s) { App.state.status = s; }).catch(function () {}),
   ]).then(function () { App.render(); });
 })();

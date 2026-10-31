@@ -1,0 +1,44 @@
+/*
+ * Ma trận mặc định: "MA TRẬN ĐẶC TẢ ĐỀ KIỂM TRA GIỮA HỌC KỲ I – LỚP 12 – NĂM HỌC 2026–2027 – THPT Nguyễn Du" (file người dùng đã gửi).
+ * level: 1 = Biết, 2 = Hiểu, 3 = Vận dụng. keys = mã bộ sinh (js/gen-nguyendu.js hoặc bộ sinh có sẵn). comp = mã năng lực theo ma trận.
+ * Điểm: Phần I 12 câu × 0,25 = 3đ; Phần II 2 câu × 1 = 2đ; Phần III 4 câu × 0,5 = 2đ; Phần IV 3 câu × 1 = 3đ → 10 điểm.
+ */
+(function (root) {
+  'use strict';
+  var SPEC = {
+    id: 'nguyen-du-gk1-2026', title: 'LUYỆN THI GIỮA KÌ 1 – TRƯỜNG THPT NGUYỄN DU (Toán 12, năm học 2026–2027)', durationMin: 90,
+    sections: [
+      { type: 'mcq', title: 'Phần I. Trắc nghiệm nhiều phương án lựa chọn (3 điểm)', pointEach: 0.25, items: [
+        { no: 1, topic: 'Khoảng đồng biến, nghịch biến qua BBT hoặc đồ thị', level: 1, comp: 'TD1.3', keys: ['nd.mono_read'] },
+        { no: 2, topic: 'Điểm cực đại, cực tiểu qua BBT hoặc đồ thị', level: 1, comp: 'TD1.3', keys: ['nd.extrema_read'] },
+        { no: 3, topic: 'Tiệm cận đứng/ngang của y=(ax+b)/(cx+d)', level: 1, comp: 'GQ2.1', keys: ['nd.asym_frac'] },
+        { no: 4, topic: 'Nhận dạng hàm số bậc ba từ đồ thị', level: 2, comp: 'TD1.3', keys: ['nd.recog_cubic'] },
+        { no: 5, topic: 'GTLN, GTNN trên một tập dựa vào đồ thị', level: 1, comp: 'TD1.3', keys: ['nd.maxmin_graph'] },
+        { no: 6, topic: "Số cực trị khi cho bảng xét dấu của f'(x)", level: 1, comp: 'GQ2.1', keys: ['nd.sign_table'] },
+        { no: 7, topic: 'Giao điểm của đồ thị với trục tung/trục hoành', level: 1, comp: 'TD1.2', keys: ['nd.intercepts'] },
+        { no: 8, topic: 'Tâm đối xứng của đồ thị hàm bậc ba/phân thức', level: 1, comp: 'TD1.3', keys: ['nd.sym_center'] },
+        { no: 9, topic: "Tính đơn điệu khi cho đồ thị hàm số f'(x)", level: 2, comp: 'GQ1.4', keys: ['nd.mono_fprime'] },
+        { no: 10, topic: 'GTLN, GTNN của hàm số trên đoạn cho trước', level: 2, comp: 'GQ2.1', keys: ['g12.max_min'] },
+        { no: 11, topic: 'Số đường tiệm cận khi cho BBT hoặc đồ thị', level: 2, comp: 'TD1.3', keys: ['nd.asym_count'] },
+        { no: 12, topic: 'Vận tốc tức thời của vật tại thời điểm t', level: 2, comp: 'GQ2.1', keys: ['nd.velocity'], rw: true },
+      ] },
+      { type: 'tf', title: 'Phần II. Câu hỏi đúng, sai (2 điểm)', pointEach: 1, items: [
+        { no: 1, topic: 'Đơn điệu, cực trị, tiệm cận, GTLN-GTNN qua BBT', level: 3, comp: 'TD1.1 · TD2.1 · GQ2.2 · GQ1.4', keys: ['nd.tf_bbt'] },
+        { no: 2, topic: 'Đơn điệu, cực trị, tiệm cận, GTLN-GTNN qua đồ thị', level: 3, comp: 'TD1.1 · TD2.1 · GQ2.1 · GQ2.2', keys: ['nd.tf_graph'] },
+      ] },
+      { type: 'short', title: 'Phần III. Câu hỏi trả lời ngắn (2 điểm)', pointEach: 0.5, items: [
+        { no: 1, topic: 'Giá trị biểu thức liên quan đến điểm cực trị, cực trị hàm bậc ba', level: 2, comp: 'TD3.2', keys: ['nd.short_cubic_expr'] },
+        { no: 2, topic: 'Hệ số của tiệm cận xiên của đồ thị y=(ax²+bx+c)/(dx+e)', level: 2, comp: 'GQ2.1', keys: ['nd.short_slant'] },
+        { no: 3, topic: 'Xác định hệ số của y=(ax+b)/(cx+d) khi biết đồ thị', level: 2, comp: 'GQ3.1', keys: ['nd.short_hyper'] },
+        { no: 4, topic: 'Bài toán chuyển động: thời điểm vận tốc lớn nhất', level: 3, comp: 'GQ3.2', keys: ['nd.short_motion'], rw: true },
+      ] },
+      { type: 'essay', title: 'Phần IV. Tự luận (3 điểm)', pointEach: 1, items: [
+        { no: 1, topic: 'Tìm cực trị của hàm số y=(ax²+bx+c)/(dx+e)', level: 2, comp: 'TD3.2', keys: ['nd.essay_extrema_frac'] },
+        { no: 2, topic: 'Bài toán tối ưu hoá đơn giản (thực tiễn)', level: 3, comp: 'MH2.2', keys: ['nd.essay_opt_simple'] },
+        { no: 3, topic: 'Bài toán tối ưu hoá (thực tiễn)', level: 3, comp: 'MH2.2', keys: ['nd.essay_opt'] },
+      ] },
+    ],
+  };
+  root.MT_ND_SPEC = SPEC;
+  if (typeof module !== 'undefined') module.exports = SPEC;
+})(typeof window !== 'undefined' ? window : globalThis);

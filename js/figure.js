@@ -25,7 +25,7 @@
     var colors = ['var(--accent)', 'var(--warn)'];
     pts.forEach(function (a, k) {
       var d = '', pen = false;
-      a.forEach(function (p) { if (!isFinite(p[1]) || p[1] < ymin - (ymax - ymin) || p[1] > ymax + (ymax - ymin)) { pen = false; return; } d += (pen ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); pen = true; });
+      var prev = null; a.forEach(function (p) { if (!isFinite(p[1]) || p[1] < ymin - (ymax - ymin) || p[1] > ymax + (ymax - ymin)) { pen = false; prev = null; return; } if (prev !== null && Math.abs(p[1] - prev) > (ymax - ymin) * 0.7) pen = false; d += (pen ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); pen = true; prev = p[1]; });
       svg.appendChild(s('path', { d: d, fill: 'none', style: 'stroke:' + colors[k % 2] + ';stroke-width:2.2' }));
     });
     return h('div', { class: 'fig' }, svg);

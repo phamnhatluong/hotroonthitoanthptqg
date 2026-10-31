@@ -18,6 +18,10 @@ window.MT_CLOUD = {
   appId: "1:105721419247:web:6af6c9b8b30a1d0140d21a",
   measurementId: "G-SWT9CSFN8X"
 },
+  // [0] TÀI KHOẢN QUẢN TRỊ — điền email (viết thường) của tài khoản quản trị vào đây. Chỉ tài khoản có email này VÀ đã xác minh email mới thấy mục "Quản trị".
+  //     Các tài khoản khác không thấy mục này. Ví dụ: adminEmails: ['quantri@truongcuaban.edu.vn']
+  //     Cách an toàn nhất: tạo tài khoản này trong Firebase Console → Authentication → Users → Add user (hoặc đăng nhập bằng Google), rồi xác minh email.
+  adminEmails: [],
   firebaseVersion: '10.14.1',        // phiên bản SDK nạp từ gstatic.com (đổi được; xem README-CLOUD.md mục "Phiên bản SDK")
   enableGoogleLogin: true,           // false = ẩn nút "Đăng nhập bằng Google" (nhớ bật provider Google trong Firebase Console)
 
