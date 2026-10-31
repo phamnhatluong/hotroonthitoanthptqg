@@ -70,9 +70,9 @@
     if (!firebaseReady()) return Promise.reject(new Error('NOT_CONFIGURED'));
     if (fbP) return fbP;
     var c = cfg(), base = 'https://www.gstatic.com/firebasejs/' + (c.firebaseVersion || '10.14.1') + '/';
-    fbP = Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-storage.js')]).then(function (m) {
+    fbP = Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-storage.js'), import(base + 'firebase-firestore.js').catch(function () { return null; })]).then(function (m) {
       var app = m[0].initializeApp(c.firebase), auth = m[1].getAuth(app); try { auth.languageCode = 'vi'; } catch (_) {}
-      S = { app: app, auth: auth, storage: m[2].getStorage(app), A: m[1], St: m[2] };
+      S = { app: app, auth: auth, storage: m[2].getStorage(app), A: m[1], St: m[2], FS: m[3] || null, db: m[3] ? m[3].getFirestore(app) : null };
       m[1].onAuthStateChanged(auth, setUser, function () { setUser(null); });
       return S;
     }).catch(function (e) { fbP = null; state.ready = true; emit(); throw e; });
@@ -154,7 +154,23 @@
   }
   function deleteAvatar() { return needUser().then(function (u) { return S.St.deleteObject(S.St.ref(S.storage, AV(u.uid))); }); }
 
-  return { sendVerification: sendVerification, reloadUser: reloadUser, setDisplayName: setDisplayName, saveAvatar: saveAvatar, loadAvatar: loadAvatar, deleteAvatar: deleteAvatar, state: state, cfg: cfg, firebaseReady: firebaseReady, cloudinaryReady: cloudinaryReady, deleteReady: function () { return !!cfg().deleteEndpoint; }, folderRoot: folderRoot, init: init, onAuth: onAuth, signIn: signIn, signUp: signUp, signInGoogle: signInGoogle, resetPassword: resetPassword, signOut: signOut,
+
+  // ------------------------------------------------------------------ Điểm thi lên Firestore (bộ sưu tập examScores)
+  function fsErr(e) {
+    var c = e && e.code || '';
+    if (c === 'permission-denied') return new Error('Firestore từ chối (permission-denied). Hãy dán firestore.rules vào Firebase Console → Firestore → Rules và bấm Publish.');
+    if (c === 'unavailable' || c === 'failed-precondition') return new Error('Chưa dùng được Firestore. Hãy tạo cơ sở dữ liệu Firestore trong Firebase Console (Build → Firestore Database → Create database).');
+    return new Error((e && e.message) || 'Lỗi Firestore.');
+  }
+  function needFs() { return needUser().then(function () { if (!S.FS || !S.db) throw new Error('Không nạp được Firestore (kiểm tra mạng hoặc bật Firestore trong Firebase Console).'); return S; }); }
+  function saveScore(id, data) { return needFs().then(function () { var F = S.FS; return F.setDoc(F.doc(S.db, 'examScores', id), Object.assign({}, data, { updatedAt: F.serverTimestamp() }), { merge: true }); }).catch(function (e) { throw fsErr(e); }); }
+  function listScores(max) {
+    return needFs().then(function () { var F = S.FS; return F.getDocs(F.query(F.collection(S.db, 'examScores'), F.orderBy('submittedAt', 'desc'), F.limit(max || 1000))); })
+      .then(function (snap) { return snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); }).catch(function (e) { throw fsErr(e); });
+  }
+  function deleteScore(id) { return needFs().then(function () { return S.FS.deleteDoc(S.FS.doc(S.db, 'examScores', id)); }).catch(function (e) { throw fsErr(e); }); }
+
+  return { saveScore: saveScore, listScores: listScores, deleteScore: deleteScore, sendVerification: sendVerification, reloadUser: reloadUser, setDisplayName: setDisplayName, saveAvatar: saveAvatar, loadAvatar: loadAvatar, deleteAvatar: deleteAvatar, state: state, cfg: cfg, firebaseReady: firebaseReady, cloudinaryReady: cloudinaryReady, deleteReady: function () { return !!cfg().deleteEndpoint; }, folderRoot: folderRoot, init: init, onAuth: onAuth, signIn: signIn, signUp: signUp, signInGoogle: signInGoogle, resetPassword: resetPassword, signOut: signOut,
     uploadImage: uploadImage, deleteImages: deleteImages, saveReport: saveReport, listReports: listReports, getReport: getReport, deleteReport: deleteReport,
     buildReport: buildReport, sanitizeReport: sanitizeReport, thumbUrl: thumbUrl, validImageUrl: validImageUrl, publicIdOk: publicIdOk, safeUid: safeUid, parseReportName: parseReportName, reportName: reportName, makeQueue: makeQueue, errMsg: errMsg, isPlaceholder: isPlaceholder };
 });

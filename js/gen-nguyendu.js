@@ -727,7 +727,9 @@
         return out;
       },
     };
-    return [monoRead, extremaRead, asymFrac, recogCubic, maxminGraph, signTable, intercepts, symCenter, monoFprime, asymCount, velocity,
+    var base = [monoRead, extremaRead, asymFrac, recogCubic, maxminGraph, signTable, intercepts, symCenter, monoFprime, asymCount, velocity,
       tfCubic(null, 'bbt'), tfCubic(null, 'graph'), shortExpr, shortSlant, shortHyper, shortMotion, essayFrac, essayOpt(true), essayOpt(false), rwShort];
+    if (typeof window.MT_ND_GEN2 === 'function') base = base.concat(window.MT_ND_GEN2(K));
+    return base;
   };
 })();

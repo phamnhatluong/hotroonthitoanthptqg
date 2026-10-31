@@ -289,6 +289,7 @@
         }
         root.appendChild(b.el);
       });
+      if (window.MTScores) root.insertBefore(MTScores.note(r), root.children[1] || null);
       aiQueue.forEach(function (x) { rowOfSlot.set(x.slot, x.row); x.slot.appendChild(h('div', { class: 'small muted' }, '⏳ AI đang chấm câu tự luận…')); });
       Object.keys(aiSlots).forEach(function (qid) { /* câu đã có điểm: nạp lại nhận xét AI nếu có */ });
       App.get('/api/nd/ai-grades?attemptId=' + p.id).then(function (r) {

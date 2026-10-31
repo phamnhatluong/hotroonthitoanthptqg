@@ -86,6 +86,11 @@
     var role = roleFor(fu), name = fu.displayName || (fu.email || '').split('@')[0];
     window.MT_CUR = { uid: fu.uid, email: fu.email, name: name, role: role, emailVerified: !!fu.emailVerified };
     return App.get('/api/me').then(function (r) {
+      // Tên hiển thị (displayName của Firebase) được ưu tiên khi bản ghi cục bộ còn tên mặc định (phần trước @ hoặc "Bạn")
+      var dn = fu.displayName && fu.displayName.trim();
+      if (dn && r.user && r.user.name !== dn && (r.user.name === (fu.email || '').split('@')[0] || r.user.name === 'Bạn')) return App.api('PATCH', '/api/me', { name: dn }).then(function (x) { return { user: x.user }; }).catch(function () { return r; });
+      return r;
+    }).then(function (r) {
       var u = Object.assign({}, r.user || {}, { uid: fu.uid, email: fu.email, emailVerified: !!fu.emailVerified, role: role, name: (r.user && r.user.name) || name });
       App.state.user = u;
       if (!A.getAvatar(fu.uid) && window.MTCloud && MTCloud.firebaseReady()) MTCloud.loadAvatar().then(function (d) { if (d) { putLocal(fu.uid, { t: 'img', d: d }); if (App.renderHeader) App.renderHeader(); } }).catch(function () {});
