@@ -42,11 +42,11 @@ function create(SQL, bytes, env) {
     if (!cu && u.pathname !== '/api/me' && u.pathname !== '/api/status') return { status: 401, json: { error: 'Bạn cần đăng nhập.' } };
     return app.dispatch({ method, pathname: u.pathname, query: Object.fromEntries(u.searchParams), body: body || {}, user: cu });
   }
-  return { request, printHtml: (id, query) => app.printHtml(user(), id, query || {}), exportDb: () => db.export(), db, currentUser: user, internals: { bank, G } };
+  return { request, printHtml: (id, query) => app.printHtml(user(), id, query || {}), exportDb: () => db.export(), db, currentUser: user, internals: { bank, G, env, ai: require('../ai/provider'), E: require('../services/exam') } };
 }
 module.exports = { create };
 
-}, {"./db":"src/static/db.js","../app":"src/app.js","../services/bank":"src/services/bank.js","../generators":"src/generators/index.js"}],
+}, {"./db":"src/static/db.js","../app":"src/app.js","../services/bank":"src/services/bank.js","../generators":"src/generators/index.js","../ai/provider":"src/ai/provider.js","../services/exam":"src/services/exam.js"}],
 "src/static/db.js": [function (module, exports, require, __dirname, __filename) {
 'use strict';
 /** Bộ điều hợp CSDL cho trình duyệt (sql.js) với cùng giao diện như src/db.js: get/all/run/exec/tx. */

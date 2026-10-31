@@ -176,10 +176,14 @@
   };
 
   // ---------- Header / Sidebar / Bottom nav ----------
+  /** Hỏi lại trước khi đăng xuất để tránh bấm nhầm (nút nằm cạnh ảnh đại diện). */
+  App.confirmLogout = function () {
+    App.modal('Đăng xuất?', h('p', null, 'Bạn sẽ cần đăng nhập lại để tiếp tục. Bài đang làm dở sẽ được giữ lại nếu đã tự lưu.'), [{ label: 'Ở lại' }, { label: 'Đăng xuất', cls: 'pri', onclick: function (close) { close(); (window.MTAuth ? MTAuth.signOut() : App.post('/api/auth/logout').then(function () { App.state.user = null; App.go('#/'); })); } }]);
+  };
   var NAV = [
     ['#/', 'Trang chủ', 'home'], ['#/learn', 'Học theo chương', 'book'], ['#/practice', 'Luyện tập', 'target'], ['#/exams', 'Đề thi', 'file'], ['#/tutor', 'Gia sư AI', 'chat']
   ];
-  var NAV2 = [['#/formulas', 'Kho công thức', 'bulb'], ['#/assess', 'Đánh giá năng lực', 'target'], ['#/shared', 'Thư viện đề', 'inbox'], ['#/casio', 'Casio', 'calc'], ['#/casio-sim', 'Mô phỏng Casio', 'calc'], ['#/cheat', 'Phát hiện gian lận', 'shield'], ['#/stats', 'Thống kê', 'chart'], ['#/plan', 'Lộ trình', 'cal']];
+  var NAV2 = [['#/formulas', 'Kho công thức', 'bulb'], ['#/assess', 'Đánh giá năng lực', 'target'], ['#/shared', 'Thư viện đề', 'inbox'], ['#/graph', 'Vẽ đồ thị', 'chart'], ['#/casio', 'Casio', 'calc'], ['#/casio-sim', 'Mô phỏng Casio', 'calc'], ['#/cheat', 'Phát hiện gian lận', 'shield'], ['#/stats', 'Thống kê', 'chart'], ['#/plan', 'Lộ trình', 'cal']];
   function isOn(href, p) { return href === '#/' ? p === '/' : ('#' + p).indexOf(href) === 0 && (href !== '#/casio' || p === '/casio'); }
   function setSbc(on) { document.body.classList.toggle('sbc', on); try { localStorage.setItem('sbc', on ? '1' : '0'); } catch (_) {} }
   try { if (localStorage.getItem('sbc') === '1') document.body.classList.add('sbc'); } catch (_) {}
@@ -212,7 +216,7 @@
     hd.appendChild(themeBtn('hbtn'));
     if (u) {
       hd.appendChild(h('a', { class: 'hbtn', href: '#/account', 'aria-label': 'Tài khoản: ' + u.name, 'data-tip': u.name }, (window.MTAuth ? MTAuth.avatarEl(u) : h('span', { class: 'avatar' }, (u.name || '?').trim().charAt(0).toUpperCase()))));
-      hd.appendChild(h('button', { class: 'hbtn d-only', type: 'button', 'aria-label': 'Đăng xuất', 'data-tip': 'Đăng xuất', onclick: function () { (window.MTAuth ? MTAuth.signOut() : App.post('/api/auth/logout').then(function () { App.state.user = null; App.go('#/'); })); } }, App.icon('out')));
+      hd.appendChild(h('button', { class: 'hbtn d-only', type: 'button', 'aria-label': 'Đăng xuất', 'data-tip': 'Đăng xuất', onclick: function () { App.confirmLogout(); } }, App.icon('out')));
     } else hd.appendChild(h('a', { class: 'btn sm pri', href: '#/login' }, 'Đăng nhập'));
 
     // Bottom nav (mobile)
@@ -235,7 +239,7 @@
     if (u) m.appendChild(h('a', { href: '#/account', onclick: function () { App.closeSheet(true); } }, App.icon('user'), 'Tài khoản'));
     if (window.MTStatic) m.appendChild(h('a', { href: '#/settings', onclick: function () { App.closeSheet(true); } }, App.icon('gear'), 'Cài đặt AI và dữ liệu'));
     m.appendChild(h('a', { href: '#/status', onclick: function () { App.closeSheet(true); } }, App.icon('check'), 'Trạng thái chức năng'));
-    if (u) m.appendChild(h('button', { type: 'button', onclick: function () { App.closeSheet(true); (window.MTAuth ? MTAuth.signOut() : App.post('/api/auth/logout').then(function () { App.state.user = null; App.go('#/'); })); } }, App.icon('out'), 'Đăng xuất'));
+    if (u) m.appendChild(h('button', { type: 'button', onclick: function () { App.closeSheet(true); App.confirmLogout(); } }, App.icon('out'), 'Đăng xuất'));
     else m.appendChild(h('a', { href: '#/login', onclick: function () { App.closeSheet(true); } }, App.icon('user'), 'Đăng nhập'));
     App.sheet('Menu', m);
   };

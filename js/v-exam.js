@@ -266,14 +266,44 @@
         r.analysis.forEach(function (x) { root.appendChild(h('div', { class: 'card', style: { marginBottom: '8px' } }, h('b', null, x.name + ' – ' + App.pct(x.accuracy)), x.unanswered ? h('div', { class: 'small' }, x.unanswered + ' câu bỏ trống.') : null, h('div', { class: 'small muted' }, x.note), h('ul', null, x.likelyCauses.map(function (c) { return h('li', null, App.mdInline(c)); })), h('a', { class: 'btn sm', href: '#/lesson/' + x.lesson }, 'Ôn lại bài này'))); });
       }
       root.appendChild(h('h2', { style: { marginTop: '18px' } }, 'Chi tiết từng câu'));
+      var aiQueue = [], aiSlots = {};
+      function aiNote(slot, g) {
+        App.clear(slot);
+        slot.appendChild(h('div', { class: 'alert ' + (g.fraction >= 0.5 ? 'ok' : 'warn') }, h('b', null, 'AI chấm: ' + Math.round(g.fraction * 100) + '% số điểm'), g.comment ? h('div', { style: { marginTop: '4px' } }, g.comment) : null,
+          g.errors && g.errors.length ? h('ul', { class: 'small', style: { margin: '6px 0 0 18px' } }, g.errors.map(function (x) { return h('li', null, x); })) : null,
+          h('div', { class: 'small muted', style: { marginTop: '4px' } }, 'Điểm do AI đề xuất; bạn có thể bấm "Tự chấm lại" nếu thấy chưa hợp lý.'),
+          h('button', { class: 'btn sm', type: 'button', style: { marginTop: '6px' }, onclick: function () { selfUI(slot, aiRowOf(slot)); } }, 'Tự chấm lại')));
+      }
+      var rowOfSlot = new Map(); function aiRowOf(slot) { return rowOfSlot.get(slot); }
+      function selfUI(slot, row) {
+        App.clear(slot);
+        var sel = h('select', { 'aria-label': 'Tự chấm' }, [0, 0.25, 0.5, 0.75, 1].map(function (f) { return h('option', { value: f }, 'Tự chấm: ' + Math.round(f * 100) + '% số điểm'); }));
+        slot.appendChild(h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, sel, h('button', { class: 'btn sm', type: 'button', onclick: function () { App.post('/api/attempts/' + p.id + '/self-grade', { questionId: row.question.id, fraction: Number(sel.value) }).then(function () { App.render(); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Lưu điểm tự chấm')));
+      }
+      var rowsById = {}; r.rows.forEach(function (rw) { rowsById[rw.question.id] = rw; });
       r.rows.forEach(function (row) {
         var b = App.questionBlock({ position: row.position, points: row.points, question: row.question, saved: { answer: row.answer } }, { readOnly: true, result: { answer: row.answer, correct: row.correct, score: row.score, reveal: row.reveal }, onAsk: function (q) { App.go('#/tutor?q=' + q.id + (row.correct === false ? '&action=zero' : '')); }, onReport: true });
-        if (row.question.type === 'essay' && row.score === null) {
-          var sel = h('select', null, [0, 0.25, 0.5, 0.75, 1].map(function (f) { return h('option', { value: f }, 'Tự chấm: ' + Math.round(f * 100) + '% số điểm'); }));
-          b.el.appendChild(h('div', { class: 'row' }, sel, h('button', { class: 'btn sm', onclick: function () { App.post('/api/attempts/' + p.id + '/self-grade', { questionId: row.question.id, fraction: Number(sel.value) }).then(function () { App.render(); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Lưu điểm tự chấm')));
+        if (row.question.type === 'essay') {
+          var slot = h('div', { class: 'ai-grade', 'aria-live': 'polite' }); b.el.appendChild(slot);
+          if (row.score === null) aiQueue.push({ row: row, slot: slot }); else aiSlots[row.question.id] = slot;
         }
         root.appendChild(b.el);
       });
+      aiQueue.forEach(function (x) { rowOfSlot.set(x.slot, x.row); x.slot.appendChild(h('div', { class: 'small muted' }, '⏳ AI đang chấm câu tự luận…')); });
+      Object.keys(aiSlots).forEach(function (qid) { /* câu đã có điểm: nạp lại nhận xét AI nếu có */ });
+      App.get('/api/nd/ai-grades?attemptId=' + p.id).then(function (r) {
+        r.grades.forEach(function (g) { var sl = aiSlots[g.questionId]; if (sl) { var row = r2row(g.questionId); rowOfSlot.set(sl, row); aiNote(sl, g); } });
+      }).catch(function () {});
+      function r2row(qid) { return rowsById[qid]; }
+      var chain = Promise.resolve(), graded = 0;
+      aiQueue.forEach(function (x) {
+        chain = chain.then(function () {
+          return App.post('/api/nd/ai-grade', { attemptId: p.id, questionId: x.row.question.id }).then(function (g) { graded++; aiNote(x.slot, g); }).catch(function (e) {
+            selfUI(x.slot, x.row); x.slot.insertBefore(h('div', { class: 'small muted', style: { marginBottom: '6px' } }, 'Chưa chấm được bằng AI: ' + e.message), x.slot.firstChild);
+          });
+        });
+      });
+      if (aiQueue.length) chain.then(function () { if (graded) setTimeout(function () { App.render(); }, 4500); });
       return root;
     });
   }, { auth: true });

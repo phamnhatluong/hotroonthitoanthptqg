@@ -323,8 +323,14 @@
       var root = h('div');
       root.appendChild(h('div', { class: 'page-head' }, h('div', null, h('a', { class: 'small', href: '#/exams' }, '← Đề thi'), h('h1', { style: { margin: '4px 0 0' } }, SPEC.title))));
       var hero = h('div', { class: 'card col nd-hero' }, h('p', { style: { margin: 0 } }, 'Đề gồm ', h('b', null, '21 câu / 10 điểm / ' + SPEC.durationMin + ' phút'), ': 12 trắc nghiệm (3đ) · 2 đúng/sai (2đ) · 4 trả lời ngắn (2đ) · 3 tự luận (3đ). Mỗi lần bấm là một đề mới, số liệu khác nhau nhưng giữ nguyên ma trận. Câu có hình (bảng biến thiên, đồ thị) được vẽ tự động; mọi đáp án đều được kiểm chứng số trước khi ra đề.'));
-      var go = h('button', { class: 'btn pri lg', type: 'button', onclick: function () { buildExam(go, SPEC, 'Giữa kì 1 – THPT Nguyễn Du – ' + new Date().toLocaleDateString('vi-VN')); } }, 'Tạo đề mới theo ma trận');
-      hero.appendChild(h('div', { class: 'row', style: { gap: '10px', flexWrap: 'wrap' } }, go));
+      var rwChk = h('input', { type: 'checkbox', id: 'nd-rw' });
+      var go = h('button', { class: 'btn pri lg', type: 'button', onclick: function () {
+        var sp = JSON.parse(JSON.stringify(SPEC)); var name = 'Giữa kì 1 – THPT Nguyễn Du – ' + new Date().toLocaleDateString('vi-VN');
+        if (rwChk.checked) { sp.sections.forEach(function (sec) { sec.items.forEach(function (it) { if (it.rw) it.keys = ['nd.rw_short']; }); }); name += ' (nhiều bài thực tế)'; }
+        buildExam(go, sp, name);
+      } }, 'Tạo đề mới theo ma trận');
+      hero.appendChild(h('label', { class: 'row', for: 'nd-rw', style: { gap: '8px', cursor: 'pointer' } }, rwChk, h('span', null, 'Tăng bài toán thực tế (câu 12 Phần I và câu 4 Phần III là bài toán tối ưu/thực tế; hai câu tự luận cuối luôn là bài thực tế)')));
+      hero.appendChild(h('div', { class: 'row', style: { gap: '10px', flexWrap: 'wrap' } }, go, h('a', { class: 'btn', href: '#/graph' }, 'Vẽ & khảo sát đồ thị')));
       root.appendChild(hero);
       root.appendChild(h('details', { class: 'card', style: { marginTop: '14px' } }, h('summary', { style: { fontWeight: 700 } }, 'Xem ma trận đặc tả'), specTable(SPEC)));
       var grid = h('div', { class: 'col', style: { gap: '14px', marginTop: '14px' } });

@@ -15,6 +15,7 @@
     var lo = all[Math.floor(all.length * 0.02)], hi = all[Math.floor(all.length * 0.98)];
     if (lo === hi) { lo -= 1; hi += 1; }
     var pad = (hi - lo) * 0.1; var ymin = lo - pad, ymax = hi + pad;
+    if (typeof fig.ymin === 'number' && typeof fig.ymax === 'number' && fig.ymax > fig.ymin) { ymin = fig.ymin; ymax = fig.ymax; }
     var X = function (x) { return L + (x - xmin) / (xmax - xmin) * (W - L - R); }, Y = function (y) { return T + (ymax - y) / (ymax - ymin) * (H - T - B); };
     var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Đồ thị hàm số' });
     var sx = niceStep(xmax - xmin, 8), sy = niceStep(ymax - ymin, 6);
@@ -27,6 +28,19 @@
       var d = '', pen = false;
       var prev = null; a.forEach(function (p) { if (!isFinite(p[1]) || p[1] < ymin - (ymax - ymin) || p[1] > ymax + (ymax - ymin)) { pen = false; prev = null; return; } if (prev !== null && Math.abs(p[1] - prev) > (ymax - ymin) * 0.7) pen = false; d += (pen ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); pen = true; prev = p[1]; });
       svg.appendChild(s('path', { d: d, fill: 'none', style: 'stroke:' + colors[k % 2] + ';stroke-width:2.2' }));
+    });
+    // Tiệm cận (nét đứt): {x:a} đứng, {y:b} ngang, {m:.., n:..} xiên y=mx+n
+    (fig.asymptotes || []).forEach(function (a) {
+      var st = 'stroke:var(--warn);stroke-width:1.4;stroke-dasharray:5 4;fill:none';
+      if (typeof a.x === 'number' && a.x >= xmin && a.x <= xmax) svg.appendChild(s('line', { x1: X(a.x), x2: X(a.x), y1: T, y2: H - B, style: st }));
+      else if (typeof a.y === 'number' && a.y >= ymin && a.y <= ymax) svg.appendChild(s('line', { x1: L, x2: W - R, y1: Y(a.y), y2: Y(a.y), style: st }));
+      else if (typeof a.m === 'number') { var ya = a.m * xmin + a.n, yb = a.m * xmax + a.n; svg.appendChild(s('line', { x1: X(xmin), y1: Math.max(T, Math.min(H - B, Y(ya))), x2: X(xmax), y2: Math.max(T, Math.min(H - B, Y(yb))), style: st })); }
+    });
+    // Điểm đánh dấu có nhãn (cực trị, giao trục, tâm đối xứng…)
+    (fig.points || []).forEach(function (p) {
+      if (p.x < xmin || p.x > xmax || p.y < ymin || p.y > ymax) return;
+      svg.appendChild(s('circle', { cx: X(p.x), cy: Y(p.y), r: 4, style: 'fill:var(--bad);stroke:var(--surface);stroke-width:1.5' }));
+      if (p.label) { var lb = s('text', { x: Math.min(W - R - 2, X(p.x) + 6), y: Math.max(T + 10, Y(p.y) - 7), style: 'fill:var(--ink);font-size:10.5px;font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:3px' }); lb.textContent = p.label; svg.appendChild(lb); }
     });
     return h('div', { class: 'fig' }, svg);
   }

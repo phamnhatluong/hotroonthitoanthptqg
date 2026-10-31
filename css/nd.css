@@ -41,3 +41,20 @@ body.gate main { margin: 0 auto; max-width: 480px; padding-top: 6vh; }
 a.nd-hero { text-decoration: none; color: inherit; margin-bottom: 14px; }
 .nd-badge { align-self: flex-start; font-size: .7rem; font-weight: 800; letter-spacing: .08em; padding: 3px 9px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
 @media (max-width: 520px) { .av-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ===== Nút dễ bấm hơn ===== */
+.btn { min-height: 44px; }
+.btn.sm { min-height: 40px; padding-inline: 14px; }
+.hbtn { min-width: 44px; min-height: 44px; }
+.btn:focus-visible, .hbtn:focus-visible, .sbtn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.btn:active { transform: scale(.97); }
+.btn.block { width: 100%; }
+/* Thanh điều hướng câu hỏi: Câu trước ở trái, Câu sau ở phải, luôn trên một hàng */
+@media (min-width: 900px) {
+  .xfoot { display: flex !important; align-items: center; gap: 10px; }
+  .xfoot .grid-btn { margin-right: auto; }
+  .xfoot .btn.pri { margin-left: auto; min-width: 150px; justify-content: center; }
+  .xfoot .btn:not(.pri):not(.grid-btn) { min-width: 130px; justify-content: center; }
+}
+.ai-grade { margin-top: 10px; }
+.ai-grade .alert { margin: 0; }
