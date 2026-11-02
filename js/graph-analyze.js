@@ -141,6 +141,14 @@
     asym.forEach(function (a) { if (typeof a.y === 'number') { if (a.y < vlo) vlo = a.y; if (a.y > vhi) vhi = a.y; } });
     if (vlo === vhi) { vlo -= 2; vhi += 2; }
     var padY = (vhi - vlo) * 0.15, ymin = vlo - padY, ymax = vhi + padY;
+    if (poles.length) { // khung đủ cao để hai nhánh áp sát tiệm cận đứng (cách đường dọc ≲ 0,8)
+      var mid2 = vals.length ? vals[Math.floor(vals.length / 2)] : 0, dev = 0;
+      poles.forEach(function (pp) { [-0.8, 0.8].forEach(function (dx) { var v = f(pp + dx); if (ok(v)) dev = Math.max(dev, Math.abs(v - mid2)); }); });
+      var Hh = Math.max(4, Math.min(9, dev * 1.05)); ymin = Math.min(ymin, Math.floor(mid2 - Hh)); ymax = Math.max(ymax, Math.ceil(mid2 + Hh));
+      if (ymax - ymin > 22) { ymin = Math.floor(mid2 - 11); ymax = Math.ceil(mid2 + 11); extra.forEach(function (e) { if (e < ymin) ymin = Math.floor(e - 1); if (e > ymax) ymax = Math.ceil(e + 1); }); }
+    }
+    // giới hạn một phía tại mỗi tiệm cận đứng
+    var poleInfo = poles.map(function (pp) { var l = f(pp - 1e-6), r = f(pp + 1e-6); return { x: pp, left: ok(l) ? (l > 0 ? Infinity : -Infinity) : NaN, right: ok(r) ? (r > 0 ? Infinity : -Infinity) : NaN }; });
 
     var points = crit.map(function (c) { return { x: c.x, y: c.y, label: (c.kind === 'max' ? 'CĐ' : 'CT') + '(' + str(c.x) + '; ' + str(c.y) + ')' }; });
     roots.slice(0, 4).forEach(function (r) { points.push({ x: r, y: 0, label: str(r) }); });
@@ -156,7 +164,7 @@
       bbt = { kind: 'bbt', xs: xsB, ys: ysB, dirs: mono.map(function (m) { return m.dir === 'inc' ? '+' : '-'; }) };
       if (bbt.dirs.length !== xsB.length - 1) bbt = null;
     }
-    return { src: src, crit: crit, poles: poles, roots: roots, yint: yint, left: left, right: right, asymptotes: asym, center: center, even: even, mono: mono, figure: figure, bbt: bbt, fmt: { str: str, tex: tex } };
+    return { src: src, crit: crit, poles: poles, poleInfo: poleInfo, roots: roots, yint: yint, left: left, right: right, asymptotes: asym, center: center, even: even, mono: mono, figure: figure, bbt: bbt, fmt: { str: str, tex: tex } };
   }
   root.MTGraph = { analyze: analyze, nice: nice, str: str, tex: tex };
   if (typeof module !== 'undefined') module.exports = root.MTGraph;

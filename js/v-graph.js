@@ -19,12 +19,15 @@
     items.push(['Cực trị', r.crit.length ? r.crit.map(function (c) { return (c.kind === 'max' ? 'Cực đại' : 'Cực tiểu') + ' tại x = ' + MG.str(c.x) + ', y = ' + MG.str(c.y); }).join(' · ') : 'Hàm số không có cực trị']);
     var as = [];
     var addA = function (t) { if (as.indexOf(t) < 0) as.push(t); };
-    r.poles.forEach(function (p) { addA('TCĐ: x = ' + MG.str(p)); });
-    [r.left, r.right].forEach(function (b) {
-      if (b.kind === 'horizontal') addA('TCN: y = ' + MG.str(b.y));
+    r.poleInfo.forEach(function (p) { addA('TCĐ: x = ' + MG.str(p.x) + ' (lim x→' + MG.str(p.x) + '⁻ y = ' + MG.str(p.left) + '; lim x→' + MG.str(p.x) + '⁺ y = ' + MG.str(p.right) + ')'); });
+    var sameH = r.left.kind === 'horizontal' && r.right.kind === 'horizontal' && r.left.y === r.right.y;
+    if (sameH) addA('TCN: y = ' + MG.str(r.left.y) + ' (lim x→±∞ y = ' + MG.str(r.left.y) + ')');
+    (sameH ? [[r.left, '−∞', true], [r.right, '+∞', true]] : [[r.left, '−∞'], [r.right, '+∞']]).forEach(function (pair) {
+      var b = pair[0], side = pair[1];
+      if (b.kind === 'horizontal' && !pair[2]) addA('TCN: y = ' + MG.str(b.y) + ' (lim x→' + side + ' y = ' + MG.str(b.y) + ')');
       if (b.kind === 'slant') addA('TCX: y = ' + (b.m === 1 ? '' : b.m === -1 ? '−' : MG.str(b.m)) + 'x' + (b.n === 0 ? '' : (b.n < 0 ? ' − ' : ' + ') + MG.str(Math.abs(b.n))));
     });
-    items.push(['Tiệm cận', as.length ? as.join(' · ') : 'Không có tiệm cận']);
+    items.push(['Tiệm cận', as.length ? h('div', null, as.map(function (t) { return h('div', { style: { marginBottom: '3px' } }, t); })) : 'Không có tiệm cận']);
     items.push(['Giao với trục', 'Oy: ' + (r.yint === null ? 'không cắt' : '(0; ' + MG.str(r.yint) + ')') + ' · Ox: ' + (r.roots.length ? r.roots.map(function (x) { return '(' + MG.str(x) + '; 0)'; }).join(', ') : 'không cắt')]);
     items.push(['Đối xứng', (r.center ? 'Tâm đối xứng I(' + MG.str(r.center.x) + '; ' + MG.str(r.center.y) + ')' : r.even ? 'Hàm số chẵn: đồ thị đối xứng qua trục Oy' : 'Không phát hiện tâm/trục đối xứng')]);
     var tb = h('table', { class: 't' }, h('tbody', null, items.map(function (it) { return h('tr', null, h('th', { style: { textAlign: 'left', whiteSpace: 'nowrap', verticalAlign: 'top' } }, it[0]), h('td', null, it[1])); })));
