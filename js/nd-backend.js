@@ -111,6 +111,24 @@
       });
     }
 
+
+    // ---------------- Tóm tắt vi phạm giám sát của một lượt thi (từ proctor_events) ----------------
+    function integrity(user, aid) {
+      var out = { warnings: 0, camera: 0, copy: 0, byType: {}, hasSession: false };
+      try {
+        var att = db.get('SELECT id FROM exam_attempts WHERE id=? AND user_id=?', aid, user.id); if (!att) return out;
+        var ss = db.all('SELECT id FROM proctor_sessions WHERE attempt_id=? AND user_id=?', aid, user.id); out.hasSession = ss.length > 0;
+        ss.forEach(function (s) {
+          db.all('SELECT type,severity FROM proctor_events WHERE session_id=?', s.id).forEach(function (e) {
+            if (e.severity === 'warning') { out.warnings++; out.byType[e.type] = (out.byType[e.type] || 0) + 1; }
+            else if (/^pose_/.test(e.type)) { out.camera++; out.byType[e.type] = (out.byType[e.type] || 0) + 1; }
+            else if (e.type === 'copy_attempt') { out.copy++; out.byType[e.type] = (out.byType[e.type] || 0) + 1; }
+          });
+        });
+      } catch (_) {}
+      return out;
+    }
+
     backend.request = async function (method, url, body) {
       var u = new URL(url, 'http://x');
       if (u.pathname.indexOf('/api/nd/') === 0) {
@@ -119,6 +137,7 @@
           if (!user) throw HttpErr(401, 'Bạn cần đăng nhập.');
           if (method === 'GET' && u.pathname === '/api/nd/info') return { status: 200, json: info() };
           if (method === 'POST' && u.pathname === '/api/nd/build') return { status: 200, json: build(user, body || {}) };
+          if (method === 'GET' && u.pathname === '/api/nd/integrity') { return { status: 200, json: integrity(user, Number(u.searchParams.get('attemptId'))) }; }
           if (method === 'POST' && u.pathname === '/api/nd/ai-grade') return { status: 200, json: await aiGrade(user, body || {}) };
           if (method === 'GET' && u.pathname === '/api/nd/ai-grades') { var aid2 = Number(u.searchParams.get('attemptId')); return { status: 200, json: { grades: db.all('SELECT question_id q, fraction f, comment c, errors e FROM nd_ai_grades WHERE attempt_id=? AND attempt_id IN (SELECT id FROM exam_attempts WHERE user_id=?)', aid2, user.id).map(function (r) { return { questionId: r.q, fraction: r.f, comment: r.c, errors: JSON.parse(r.e || '[]') }; }) } }; }
           return { status: 404, json: { error: 'Không có chức năng này.' } };

@@ -74,7 +74,7 @@
   (function () {
     var cur = App.state.user || null;
     Object.defineProperty(App.state, 'user', { configurable: true, enumerable: true, get: function () { return cur; }, set: function (v) {
-      if (v && cur && cur.uid && !v.uid && lower(v.email) === lower(cur.email)) v = Object.assign({}, v, { uid: cur.uid, emailVerified: cur.emailVerified });
+      if (v && cur && cur.uid && !v.uid && lower(v.email) === lower(cur.email)) v = Object.assign({}, v, { uid: cur.uid, emailVerified: cur.emailVerified, profile: cur.profile, profileOk: cur.profileOk });
       cur = v;
     } });
   })();
@@ -94,7 +94,7 @@
       var u = Object.assign({}, r.user || {}, { uid: fu.uid, email: fu.email, emailVerified: !!fu.emailVerified, role: role, name: (r.user && r.user.name) || name });
       App.state.user = u;
       if (!A.getAvatar(fu.uid) && window.MTCloud && MTCloud.firebaseReady()) MTCloud.loadAvatar().then(function (d) { if (d) { putLocal(fu.uid, { t: 'img', d: d }); if (App.renderHeader) App.renderHeader(); } }).catch(function () {});
-    }).catch(function (e) { A.error = e.message; });
+    }).then(function () { return window.MTProfile ? MTProfile.load(App.state.user) : null; }).catch(function (e) { A.error = e.message; });
   }
   A.start = function () {
     if (A.started) return A.promise; A.started = true;
@@ -129,6 +129,9 @@
       if (!PUBLIC.test(path)) { var nxt = location.hash && location.hash.length > 2 ? '?next=' + encodeURIComponent(location.hash.slice(1)) : ''; location.replace('#/login' + nxt); return; }
     } else {
       document.body.classList.remove('gate');
+      // Chưa có lớp/trường → chỉ được vào trang hoàn tất hồ sơ
+      if (App.state.user.profileOk === false) { document.body.classList.add('gate'); if (path !== '/setup') { location.replace('#/setup'); return; } }
+      else if (path === '/setup') { location.replace('#/'); return; }
       if (PUBLIC.test(path)) { var m = /[?&]next=([^&]+)/.exec(location.hash); location.replace(m ? '#' + decodeURIComponent(m[1]) : '#/'); return; }
     }
     return render0.apply(this, arguments);
