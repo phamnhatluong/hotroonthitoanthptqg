@@ -132,7 +132,7 @@
       // Chưa có lớp/trường → chỉ được vào trang hoàn tất hồ sơ
       if (App.state.user.profileOk === false) { document.body.classList.add('gate'); if (path !== '/setup') { location.replace('#/setup'); return; } }
       else if (path === '/setup') { location.replace('#/'); return; }
-      if (PUBLIC.test(path)) { var m = /[?&]next=([^&]+)/.exec(location.hash); location.replace(m ? '#' + decodeURIComponent(m[1]) : '#/'); return; }
+      if (PUBLIC.test(path)) { location.replace('#/'); return; } // đã đăng nhập mà đang ở trang đăng nhập/đăng ký → về Trang chủ
     }
     return render0.apply(this, arguments);
   };

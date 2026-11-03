@@ -113,7 +113,8 @@
     return h('div', { class: 'auth' }, h('div', { class: 'brand' }, h('a', { class: 'logo', href: '#/' }, h('b', null, 'π'), h('span', { style: { display: 'inline' } }, 'MathTutor'))), h('h1', null, title), sub ? h('p', { class: 'sub' }, sub) : null,
       h('div', { class: 'card' }, form), footer ? h('div', { class: 'links small' }, footer) : null);
   }
-  function afterLogin(q) { App.go('#' + (q && q.next ? q.next : '/')); }
+  /** Đăng nhập/đăng ký xong luôn về Trang chủ (bài đang làm dở vẫn mở lại được từ Trang chủ). */
+  function afterLogin() { if (location.hash === '#/' || location.hash === '') { App.render(); } else { App.go('#/'); } window.scrollTo(0, 0); }
   function fbErr() { return window.MTAuth && MTAuth.error ? h('div', { class: 'alert bad', role: 'alert' }, MTAuth.error, ' ', h('button', { class: 'btn sm', type: 'button', onclick: function () { location.reload(); } }, 'Tải lại')) : null; }
   function googleBtn(q) {
     var c = window.MTCloud && MTCloud.cfg && MTCloud.cfg();
