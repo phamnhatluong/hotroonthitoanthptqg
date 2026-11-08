@@ -20,3 +20,27 @@
 - Đây là website tĩnh: "máy chủ" và dữ liệu chạy ngay trong trình duyệt. Việc ẩn/chặn quản trị ngăn người dùng bình thường, **không** ngăn được người rành kỹ thuật can thiệp vào trình duyệt của chính họ. Muốn quản trị thật sự an toàn và dữ liệu dùng chung nhiều người cần máy chủ có CSDL (xem DEPLOY.md).
 - Đọc PDF trong trình duyệt cần mạng (nạp pdf.js từ cdnjs); PDF dạng ảnh scan không đọc được chữ. Mức độ Biết/Hiểu/Vận dụng không đọc được từ PDF nên chỉ là gợi ý — hãy rà lại ở bảng xem trước.
 - Phần tải PDF và AI thực tế chưa thử với dịch vụ thật trong môi trường làm việc này (không có mạng/khóa AI); phần còn lại đã chạy thử bằng Chromium với Firebase giả lập.
+
+## 4. Gửi điểm về Firestore + xem điểm người dùng (nd3)
+- Sau mỗi bài thi, trang kết quả tự gửi **tên, email, tên đề, điểm, thang 10, số câu đạt điểm tối đa, thời gian làm, chế độ** lên Firestore (bộ sưu tập `examScores`). Một lượt làm bài luôn là một tài liệu; khi AI chấm xong tự luận và điểm đổi, tài liệu được cập nhật chứ không nhân đôi. Trang kết quả có dòng "✔ đã gửi điểm" hoặc nút "Gửi lại" kèm lý do nếu lỗi.
+- Quản trị xem tại **Quản trị → Điểm người dùng**: thống kê, tìm theo tên/email, lọc theo đề, xếp hạng, xuất CSV (mở được bằng Excel), xóa bản ghi.
+- **Việc cần làm một lần**: Firebase Console → Build → Firestore Database → *Create database* → tab Rules → dán `firestore.rules` (thay `THAY-BANG-EMAIL-QUAN-TRI@example.com` bằng email quản trị, trùng `adminEmails` trong `cloud-config.js`) → Publish.
+- Quy tắc bảo vệ: học sinh chỉ ghi/đọc điểm của chính mình, điểm phải trong thang (0 ≤ điểm ≤ điểm tối đa ≤ 100), chỉ quản trị đọc tất cả và xóa.
+- **Giới hạn**: điểm được tính trong trình duyệt của học sinh nên người rành kỹ thuật có thể làm giả điểm gửi lên; rules chỉ chặn dữ liệu sai dạng. Muốn điểm không thể làm giả cần máy chủ chấm bài.
+
+## 5. Đồ thị trong đề (nd3)
+Ngoài bậc ba, đề có thêm câu **có hình đồ thị**: hàm trùng phương (đọc đơn điệu, cực trị, số nghiệm f(x)=k, nhận dạng công thức, tìm hệ số), phân thức bậc nhất (tiệm cận, nhận dạng), phân thức có tiệm cận xiên hoặc hai tiệm cận đứng (đếm tiệm cận, cực trị), và Đúng/Sai dựa trên các đồ thị đó. Các câu này đã được gắn vào ma trận Nguyễn Du (câu 1, 2, 3, 4, 11 Phần I; câu 2 Phần II; câu 3 Phần III) và nằm trong danh sách "Dạng toán sẽ sinh" khi bạn tải ma trận riêng.
+
+## 6. Hồ sơ học sinh (lớp, trường) + quản trị xem người dùng, lượt thi, vi phạm (nd5)
+- **Tài khoản mới phải nhập Họ tên, Lớp, Trường** rồi mới vào được web (trang `#/setup`; chưa điền thì mọi trang khác đều bị chuyển về đây). Tài khoản cũ chưa có lớp/trường cũng được hỏi một lần. Quản trị viên được miễn. Học sinh sửa lại ở Tài khoản → "Hồ sơ học sinh".
+- Hồ sơ lưu ở Firestore `userProfiles/{uid}` (kèm ngày tham gia, lần đăng nhập gần nhất) và có bản sao trên máy. Nếu lúc lưu mà Firestore lỗi, học sinh vẫn vào được và hệ thống tự thử đồng bộ lại ở lần đăng nhập sau.
+- **Quản trị → "Học sinh (lớp, trường, vi phạm)"**: danh sách mọi người dùng với trường, lớp, số lượt thi, điểm TB, điểm cao nhất, số cảnh báo vi phạm; lọc theo trường/lớp, tìm kiếm, sắp xếp (điểm, vi phạm, số lượt thi, gần nhất); bấm một dòng để xem từng lần thi (đề, điểm, chế độ, vi phạm chi tiết, thời gian, nộp lúc); tải CSV. Tab "Điểm người dùng" cũng có thêm lớp, trường, vi phạm.
+- **Số lần vi phạm** lấy từ hệ thống giám sát khi thi nghiêm túc: *cảnh báo* = thoát toàn màn hình / rời tab / tải lại trang; *dấu hiệu camera* = liếc, cúi, quay ra sau (nếu học sinh bật camera); *sao chép*. Đây là DẤU HIỆU để thầy cô xem lại, không phải kết luận gian lận. Bài luyện tập không có giám sát nên vi phạm bằng 0.
+- **Việc cần làm**: dán lại `firestore.rules` mới (có thêm `userProfiles` và các trường lớp/trường/vi phạm trong `examScores`) rồi Publish; nhớ thay email quản trị trong file.
+- Giới hạn: hồ sơ và số liệu vi phạm do trình duyệt học sinh gửi lên nên người rành kỹ thuật có thể sửa; rules chỉ chặn dữ liệu sai dạng.
+
+## 7. Luyện giữa kì 1 Nguyễn Du: hai nút + đề theo đề cương nguyên bản (nd7)
+- **1. Luyện theo đề cương**: 210 câu của đề cương (21 dạng × 10 câu mẫu) được đưa nguyên bản vào web dưới dạng ảnh (công thức, bảng biến thiên, đồ thị giữ nguyên, không đổi số). "Đề k" (k = 1…10) = câu mẫu thứ k của từng dạng, xếp đúng ma trận 12 TN + 2 Đ/S + 4 TLN + 3 tự luận = 10 điểm; có thêm "Ngẫu nhiên". Ảnh nằm ở `img/dc/` (phải tải lên cùng website).
+- Đáp án 180 câu (TN, Đ/S, trả lời ngắn) do mình giải và đối chiếu thủ công từ ảnh đề, đã kiểm tra bộ chấm nhận đúng mọi đáp án. Đề cương không kèm đáp án nên **thầy cô nên duyệt lại**; sai câu nào, sửa trong `js/dc-data.js` (mã câu → đáp án). Phần IV (tự luận) không có đáp án sẵn: AI nhận chính ảnh đề để chấm.
+- **2. AI tạo đề theo đề cương**: cùng form và ma trận nhưng đổi số liệu bằng bộ sinh có kiểm chứng; bài toán thực tế luôn bật (đã bỏ ô tích).
+- Vẽ đồ thị: trục có mũi tên, lưới ô vuông tỉ lệ 1:1, số chia cạnh trục, nhãn điểm không đè nhau, nét vẽ trơn; khung nhìn tự vừa quanh cực trị/tiệm cận.

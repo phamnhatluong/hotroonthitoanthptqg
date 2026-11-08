@@ -42,3 +42,27 @@
   root.MT_ND_SPEC = SPEC;
   if (typeof module !== 'undefined') module.exports = SPEC;
 })(typeof window !== 'undefined' ? window : globalThis);
+
+/*
+ * "Luyện theo đề cương": đề ghép từ 210 câu của đề cương theo đúng ma trận (21 câu / 10 điểm). variant = 1..10 → "Đề số k" (mọi dạng lấy câu mẫu thứ k, giữ nguyên số liệu và hình);
+ * variant = 'random' → mỗi dạng bốc ngẫu nhiên một trong 10 câu mẫu. Ánh xạ ma trận → dạng trong đề cương: Phần III (đề cương) = 1: hệ số, 2: chuyển động, 3: cực trị, 4: tiệm cận xiên.
+ */
+(function (root) {
+  'use strict';
+  var ROW = { mcq: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (r) { return ['I', r]; }), tf: [['II', 1], ['II', 2]], short: [['III', 3], ['III', 4], ['III', 1], ['III', 2]], essay: [['IV', 1], ['IV', 2], ['IV', 3]] };
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  root.MT_DC_SPEC = function (variant) {
+    var base = root.MT_ND_SPEC, rnd = variant === 'random';
+    var sp = JSON.parse(JSON.stringify(base));
+    sp.id = 'dc-' + (rnd ? 'random' : variant); sp.fixedDc = true;
+    sp.title = 'LUYỆN THEO ĐỀ CƯƠNG – ' + (rnd ? 'Đề ngẫu nhiên (mỗi dạng một câu mẫu)' : 'Đề số ' + variant);
+    sp.sections.forEach(function (sec) {
+      sec.items.forEach(function (it, i) {
+        var pr = ROW[sec.type][i]; if (!pr) return;
+        var keys = []; for (var j = 1; j <= 10; j++) if (rnd || j === variant) keys.push('dc.' + pr[0] + '-' + pad(pr[1]) + '-' + pad(j));
+        it.keys = keys; it.rw = false; it.dc = pr[0] + '-' + pad(pr[1]);
+      });
+    });
+    return sp;
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -128,9 +128,9 @@
     // ---- khung nhìn
     var inter = crit.map(function (c) { return c.x; }).concat(poles, roots); if (center) inter.push(center.x);
     var xmin = -5, xmax = 5;
-    if (inter.length) { xmin = Math.min.apply(null, inter) - 2.5; xmax = Math.max.apply(null, inter) + 2.5; }
-    xmin = Math.min(xmin, -2); xmax = Math.max(xmax, 2);
-    if (xmax - xmin < 8) { var cc2 = (xmin + xmax) / 2; xmin = cc2 - 4; xmax = cc2 + 4; }
+    if (inter.length) { xmin = Math.min.apply(null, inter) - 2; xmax = Math.max.apply(null, inter) + 2; }
+    xmin = Math.min(xmin, -1); xmax = Math.max(xmax, 1);
+    if (xmax - xmin < 7) { var cc2 = (xmin + xmax) / 2; xmin = cc2 - 3.5; xmax = cc2 + 3.5; }
     if (xmax - xmin > 40) { xmin = Math.max(xmin, -20); xmax = Math.min(xmax, 20); }
     xmin = Math.floor(xmin); xmax = Math.ceil(xmax);
     var vals = []; for (i = 0; i <= 400; i++) { var xv = xmin + (xmax - xmin) * i / 400; if (nearPole(xv) || poles.some(function (p) { return Math.abs(xv - p) < 0.35; })) continue; var yv = f(xv); if (ok(yv)) vals.push(yv); }
@@ -141,6 +141,11 @@
     asym.forEach(function (a) { if (typeof a.y === 'number') { if (a.y < vlo) vlo = a.y; if (a.y > vhi) vhi = a.y; } });
     if (vlo === vhi) { vlo -= 2; vhi += 2; }
     var padY = (vhi - vlo) * 0.15, ymin = vlo - padY, ymax = vhi + padY;
+    if (!poles.length && crit.length) { // hàm đa thức có cực trị: khung vừa đủ quanh các cực trị, hai nhánh ra khỏi khung
+      var ys0 = crit.map(function (c) { return c.y; }); if (yint !== null) ys0.push(yint); roots.forEach(function () {}); if (roots.length) ys0.push(0);
+      var lo0 = Math.min.apply(null, ys0), hi0 = Math.max.apply(null, ys0), sp = Math.max(hi0 - lo0, 2), pd = Math.max(1.5, sp * 0.45);
+      ymin = Math.floor(lo0 - pd); ymax = Math.ceil(hi0 + pd);
+    }
     if (poles.length) { // khung đủ cao để hai nhánh áp sát tiệm cận đứng (cách đường dọc ≲ 0,8)
       var mid2 = vals.length ? vals[Math.floor(vals.length / 2)] : 0, dev = 0;
       poles.forEach(function (pp) { [-0.8, 0.8].forEach(function (dx) { var v = f(pp + dx); if (ok(v)) dev = Math.max(dev, Math.abs(v - mid2)); }); });
@@ -150,10 +155,11 @@
     // giới hạn một phía tại mỗi tiệm cận đứng
     var poleInfo = poles.map(function (pp) { var l = f(pp - 1e-6), r = f(pp + 1e-6); return { x: pp, left: ok(l) ? (l > 0 ? Infinity : -Infinity) : NaN, right: ok(r) ? (r > 0 ? Infinity : -Infinity) : NaN }; });
 
-    var points = crit.map(function (c) { return { x: c.x, y: c.y, label: (c.kind === 'max' ? 'CĐ' : 'CT') + '(' + str(c.x) + '; ' + str(c.y) + ')' }; });
-    roots.slice(0, 4).forEach(function (r) { points.push({ x: r, y: 0, label: str(r) }); });
-    if (yint !== null) points.push({ x: 0, y: yint, label: '(0; ' + str(yint) + ')' });
-    if (center) points.push({ x: center.x, y: center.y, label: 'I(' + str(center.x) + '; ' + str(center.y) + ')' });
+    var points = [], addPt = function (x, y, label) { if (!points.some(function (p) { return Math.abs(p.x - x) < 1e-6 && Math.abs(p.y - y) < 1e-6; })) points.push({ x: x, y: y, label: label }); };
+    crit.forEach(function (c) { addPt(c.x, c.y, (c.kind === 'max' ? 'CĐ' : 'CT') + '(' + str(c.x) + '; ' + str(c.y) + ')'); });
+    if (center) addPt(center.x, center.y, 'I(' + str(center.x) + '; ' + str(center.y) + ')');
+    if (yint !== null) addPt(0, yint, '(0; ' + str(yint) + ')');
+    roots.slice(0, 4).forEach(function (r) { addPt(r, 0, str(r)); });
     var figure = { kind: 'graph', exprs: [src], xmin: xmin, xmax: xmax, ymin: ymin, ymax: ymax, asymptotes: asym, points: points };
 
     // ---- bảng biến thiên (khi không có tiệm cận đứng)

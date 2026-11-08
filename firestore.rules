@@ -1,0 +1,47 @@
+rules_version = '2';
+// Dán toàn bộ vào Firebase Console → Firestore Database → Rules → Publish.
+// QUAN TRỌNG: thay email bên dưới bằng email quản trị (phải trùng adminEmails trong cloud-config.js).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in ['THAY-BANG-EMAIL-QUAN-TRI@example.com'];
+    }
+    function validScore(d) {
+      return d.keys().hasOnly(['uid','name','email','examId','examName','attemptId','score','maxScore','score10','percent','questions','fullMark','mode','startedAt','submittedAt','durationSec','pendingEssays','className','school','cheatWarnings','cheatCamera','cheatCopy','cheatDetail','updatedAt'])
+        && d.uid == request.auth.uid
+        && d.name is string && d.name.size() <= 80
+        && d.email is string && d.email.size() <= 120
+        && d.examName is string && d.examName.size() <= 160
+        && d.score is number && d.maxScore is number && d.maxScore > 0 && d.maxScore <= 100
+        && d.score >= 0 && d.score <= d.maxScore
+        && d.score10 is number && d.score10 >= 0 && d.score10 <= 10
+        && (!('className' in d) || (d.className is string && d.className.size() <= 40))
+        && (!('school' in d) || (d.school is string && d.school.size() <= 100))
+        && (!('cheatWarnings' in d) || (d.cheatWarnings is number && d.cheatWarnings >= 0 && d.cheatWarnings <= 1000))
+        && (!('cheatDetail' in d) || d.cheatDetail is map);
+    }
+    function validProfile(d) {
+      return d.keys().hasOnly(['uid','name','email','className','school','createdAt','lastLoginAt','updatedAt'])
+        && d.uid == request.auth.uid
+        && d.name is string && d.name.size() >= 2 && d.name.size() <= 80
+        && d.email is string && d.email.size() <= 120
+        && d.className is string && d.className.size() >= 1 && d.className.size() <= 40
+        && d.school is string && d.school.size() >= 2 && d.school.size() <= 100;
+    }
+    // Điểm thi: học sinh chỉ ghi/đọc điểm CỦA MÌNH; quản trị đọc/xóa tất cả.
+    match /examScores/{id} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create, update: if signedIn() && id.matches(request.auth.uid + '_.*') && validScore(request.resource.data);
+      allow delete: if isAdmin();
+    }
+    // Hồ sơ học sinh (tên, lớp, trường): chỉ chủ tài khoản ghi/đọc; quản trị đọc tất cả và xóa.
+    match /userProfiles/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if signedIn() && request.auth.uid == uid && validProfile(request.resource.data);
+      allow delete: if isAdmin();
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

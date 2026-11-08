@@ -4911,7 +4911,7 @@ module.exports = [arith, geom, limitSeq, trig, derivative, expLog, probability, 
 
 }, {"./kit":"src/generators/kit.js"}],
 "src/generators/g12.js": [function (module, exports, require, __dirname, __filename) {
-'use strict'; module.exports = [...require('./g12_calc'), ...require('./g12_geo'), ...((typeof window !== 'undefined' && typeof window.MT_ND_GEN === 'function') ? window.MT_ND_GEN(require('./kit')) : [])];
+'use strict'; module.exports = [...require('./g12_calc'), ...require('./g12_geo'), ...((typeof window !== 'undefined' && typeof window.MT_ND_GEN === 'function') ? window.MT_ND_GEN(require('./kit')) : []), ...((typeof window !== 'undefined' && typeof window.MT_DC_GEN === 'function') ? window.MT_DC_GEN(require('./kit')) : [])];
 
 }, {"./g12_calc":"src/generators/g12_calc.js","./g12_geo":"src/generators/g12_geo.js","./kit":"src/generators/kit.js"}],
 "src/generators/g12_calc.js": [function (module, exports, require, __dirname, __filename) {
@@ -6861,6 +6861,7 @@ function gradeOne(q, ans, scoring) {
     return { fraction: scoring.tf[k] / scoring.tf[4], correct: k === 4, partial: k, detail: st.map((s, i) => ans.values ? ans.values[i] === s.truth : false) };
   }
   if (q.type === 'short') {
+    if (!Number.isFinite(Number(q.answer)) && String(q.answer || '').length) { const nm = (x) => String(x || '').toLowerCase().replace(/\s+/g, '').replace(/−/g, '-').replace(/^y=/, ''); const ok = nm(ans.text) === nm(q.answer); return { fraction: ok ? 1 : 0, correct: ok, blank: !String(ans.text || '').trim() }; }
     const u = parseNumber(ans.text); const t = Number(q.answer);
     if (!Number.isFinite(u) || !Number.isFinite(t)) return { fraction: 0, correct: false, blank: !String(ans.text || '').trim(), unparsed: !!String(ans.text || '').trim() };
     const tol = Math.max(q.tolerance || 0, 1e-9 * Math.abs(t), 1e-9);

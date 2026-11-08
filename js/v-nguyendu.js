@@ -322,15 +322,21 @@
       if (!gens.some(function (g) { return g.key === 'g12.max_min'; })) gens.push({ key: 'g12.max_min', title: 'GTLN, GTNN trên đoạn (bộ sinh có sẵn)', types: ['mcq'] });
       var root = h('div');
       root.appendChild(h('div', { class: 'page-head' }, h('div', null, h('a', { class: 'small', href: '#/exams' }, '← Đề thi'), h('h1', { style: { margin: '4px 0 0' } }, SPEC.title))));
-      var hero = h('div', { class: 'card col nd-hero' }, h('p', { style: { margin: 0 } }, 'Đề gồm ', h('b', null, '21 câu / 10 điểm / ' + SPEC.durationMin + ' phút'), ': 12 trắc nghiệm (3đ) · 2 đúng/sai (2đ) · 4 trả lời ngắn (2đ) · 3 tự luận (3đ). Mỗi lần bấm là một đề mới, số liệu khác nhau nhưng giữ nguyên ma trận. Câu có hình (bảng biến thiên, đồ thị) được vẽ tự động; mọi đáp án đều được kiểm chứng số trước khi ra đề.'));
-      var rwChk = h('input', { type: 'checkbox', id: 'nd-rw' });
-      var go = h('button', { class: 'btn pri lg', type: 'button', onclick: function () {
-        var sp = JSON.parse(JSON.stringify(SPEC)); var name = 'Giữa kì 1 – THPT Nguyễn Du – ' + new Date().toLocaleDateString('vi-VN');
-        if (rwChk.checked) { sp.sections.forEach(function (sec) { sec.items.forEach(function (it) { if (it.rw) it.keys = ['nd.rw_short']; }); }); name += ' (nhiều bài thực tế)'; }
-        buildExam(go, sp, name);
-      } }, 'Tạo đề mới theo ma trận');
-      hero.appendChild(h('label', { class: 'row', for: 'nd-rw', style: { gap: '8px', cursor: 'pointer' } }, rwChk, h('span', null, 'Tăng bài toán thực tế (câu 12 Phần I và câu 4 Phần III là bài toán tối ưu/thực tế; hai câu tự luận cuối luôn là bài thực tế)')));
-      hero.appendChild(h('div', { class: 'row', style: { gap: '10px', flexWrap: 'wrap' } }, go, h('a', { class: 'btn', href: '#/graph' }, 'Vẽ & khảo sát đồ thị')));
+      var hero = h('div', { class: 'card col nd-hero' }, h('p', { style: { margin: 0 } }, 'Mọi đề đều theo đúng ma trận: ', h('b', null, '21 câu / 10 điểm / ' + SPEC.durationMin + ' phút'), ' — 12 trắc nghiệm (3đ) · 2 đúng/sai (2đ) · 4 trả lời ngắn (2đ) · 3 tự luận (3đ). Câu tự luận được AI chấm ngay sau khi nộp.'));
+      var dcBox = h('div', { class: 'col', style: { gap: '8px', display: 'none' } });
+      var dcBtn = h('button', { class: 'btn pri nd-bigbtn', type: 'button', 'aria-expanded': 'false', onclick: function () { var on = dcBox.style.display === 'none'; dcBox.style.display = on ? 'flex' : 'none'; dcBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); } },
+        h('span', { class: 'nd-bt' }, '1. Luyện theo đề cương'), h('span', { class: 'nd-bs' }, 'Đề đúng như trong đề cương và ma trận: giữ nguyên số liệu, bảng biến thiên và đồ thị. Có 10 đề (Đề 1 – Đề 10).'));
+      var aiBtn = h('button', { class: 'btn nd-bigbtn', type: 'button', onclick: function () {
+        var sp = JSON.parse(JSON.stringify(SPEC)); // bài toán thực tế luôn bật: câu 12 Phần I và câu 4 Phần III ưu tiên bài thực tế đã duyệt, hai câu tự luận cuối luôn là bài thực tế
+        buildExam(aiBtn, sp, 'AI tạo đề theo đề cương – ' + new Date().toLocaleDateString('vi-VN') + ' ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }));
+      } }, h('span', { class: 'nd-bt' }, '2. AI tạo đề theo đề cương'), h('span', { class: 'nd-bs' }, 'Đúng form đề cương và ma trận nhưng đổi số liệu: dạng bài giữ nguyên, mỗi lần bấm ra một đề mới (kèm bài toán thực tế).'));
+      hero.appendChild(h('div', { class: 'nd-main-btns' }, dcBtn, aiBtn));
+      var pick = h('div', { class: 'nd-pick' });
+      for (var dk = 1; dk <= 10; dk++) (function (k) { var b = h('button', { class: 'btn', type: 'button', onclick: function () { buildExam(b, window.MT_DC_SPEC(k), 'Luyện theo đề cương – Đề số ' + k); } }, 'Đề ' + k); pick.appendChild(b); })(dk);
+      var rb = h('button', { class: 'btn', type: 'button', onclick: function () { buildExam(rb, window.MT_DC_SPEC('random'), 'Luyện theo đề cương – Đề ngẫu nhiên'); } }, 'Ngẫu nhiên');
+      pick.appendChild(rb);
+      dcBox.appendChild(h('div', { class: 'small muted' }, 'Chọn một đề: Đề k gồm câu mẫu thứ k của từng dạng trong đề cương (đúng nguyên văn). "Ngẫu nhiên" lấy mỗi dạng một câu mẫu bất kỳ.'));
+      dcBox.appendChild(pick); hero.appendChild(dcBox);
       root.appendChild(hero);
       root.appendChild(h('details', { class: 'card', style: { marginTop: '14px' } }, h('summary', { style: { fontWeight: 700 } }, 'Xem ma trận đặc tả'), specTable(SPEC)));
       var grid = h('div', { class: 'col', style: { gap: '14px', marginTop: '14px' } });

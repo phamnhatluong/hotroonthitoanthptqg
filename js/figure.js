@@ -7,7 +7,7 @@
 
   function graph(fig) {
     var fns = fig.exprs.map(function (e) { return MathExpr.toFunction(e, 'x'); });
-    var W = 440, H = 300, L = 34, R = 10, T = 10, B = 24, N = 360, xmin = fig.xmin, xmax = fig.xmax;
+    var W = 520, H = 340, L = 30, R = 24, T = 18, B = 26, N = 480, xmin = fig.xmin, xmax = fig.xmax;
     var all = [];
     var pts = fns.map(function (f) { var a = []; for (var i = 0; i <= N; i++) { var x = xmin + (xmax - xmin) * i / N, y; try { y = f(x); } catch (_) { y = NaN; } a.push([x, y]); if (isFinite(y)) all.push(y); } return a; });
     if (!all.length) return h('div', { class: 'muted' }, '(Không vẽ được đồ thị)');
@@ -36,18 +36,35 @@
       }
       return out;
     });
+    // Tỉ lệ chuẩn: 1 đơn vị trên Ox bằng 1 đơn vị trên Oy khi có thể (ô lưới vuông), giới hạn chiều cao hợp lý
+    if (fig.equal !== false) H = Math.max(230, Math.min(430, T + B + (ymax - ymin) * (W - L - R) / (xmax - xmin)));
     var X = function (x) { return L + (x - xmin) / (xmax - xmin) * (W - L - R); }, Y = function (y) { return T + (ymax - y) / (ymax - ymin) * (H - T - B); };
     var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Đồ thị hàm số' });
-    var sx = niceStep(xmax - xmin, 8), sy = niceStep(ymax - ymin, 6);
-    for (var gx = Math.ceil(xmin / sx) * sx; gx <= xmax; gx += sx) { svg.appendChild(s('line', { x1: X(gx), x2: X(gx), y1: T, y2: H - B, style: 'stroke:var(--line);stroke-width:1' })); var t = s('text', { x: X(gx), y: H - 8, 'text-anchor': 'middle', style: 'fill:var(--muted);font-size:10px' }); t.textContent = fmt(gx); svg.appendChild(t); }
-    for (var gy = Math.ceil(ymin / sy) * sy; gy <= ymax; gy += sy) { svg.appendChild(s('line', { x1: L, x2: W - R, y1: Y(gy), y2: Y(gy), style: 'stroke:var(--line);stroke-width:1' })); var t2 = s('text', { x: L - 4, y: Y(gy) + 3, 'text-anchor': 'end', style: 'fill:var(--muted);font-size:10px' }); t2.textContent = fmt(gy); svg.appendChild(t2); }
-    if (xmin <= 0 && xmax >= 0) svg.appendChild(s('line', { x1: X(0), x2: X(0), y1: T, y2: H - B, style: 'stroke:var(--ink);stroke-width:1.5' }));
-    if (ymin <= 0 && ymax >= 0) svg.appendChild(s('line', { x1: L, x2: W - R, y1: Y(0), y2: Y(0), style: 'stroke:var(--ink);stroke-width:1.5' }));
+    var uid = 'c' + Math.floor(Math.random() * 1e9);
+    var defs = s('defs'); var cp = s('clipPath', { id: uid }); cp.appendChild(s('rect', { x: L, y: T, width: W - L - R, height: H - T - B })); defs.appendChild(cp); svg.appendChild(defs);
+    var sx = niceStep(xmax - xmin, 10), sy = niceStep(ymax - ymin, 8);
+    var ax0 = (xmin <= 0 && xmax >= 0), ay0 = (ymin <= 0 && ymax >= 0), xAxisY = ay0 ? Y(0) : H - B, yAxisX = ax0 ? X(0) : L;
+    var MN = function (t) { return t.replace('-', '−'); };
+    // lưới ô vuông: đường nhạt mỗi bước, đậm hơn tại bội của 5 bước
+    for (var gx = Math.ceil(xmin / sx - 1e-9) * sx; gx <= xmax + 1e-9; gx += sx) { svg.appendChild(s('line', { x1: X(gx), x2: X(gx), y1: T, y2: H - B, style: 'stroke:var(--line);stroke-width:1;stroke-opacity:.9' })); }
+    for (var gy = Math.ceil(ymin / sy - 1e-9) * sy; gy <= ymax + 1e-9; gy += sy) { svg.appendChild(s('line', { x1: L, x2: W - R, y1: Y(gy), y2: Y(gy), style: 'stroke:var(--line);stroke-width:1;stroke-opacity:.9' })); }
+    svg.appendChild(s('rect', { x: L, y: T, width: W - L - R, height: H - T - B, fill: 'none', style: 'stroke:var(--line);stroke-width:1' }));
+    // trục Ox, Oy có mũi tên
+    var ink = 'stroke:var(--ink);stroke-width:1.6;fill:none';
+    svg.appendChild(s('line', { x1: L, x2: W - R + 6, y1: xAxisY, y2: xAxisY, style: ink })); svg.appendChild(s('polygon', { points: (W - R + 10) + ',' + xAxisY + ' ' + (W - R + 2) + ',' + (xAxisY - 3.5) + ' ' + (W - R + 2) + ',' + (xAxisY + 3.5), style: 'fill:var(--ink)' }));
+    svg.appendChild(s('line', { x1: yAxisX, x2: yAxisX, y1: H - B, y2: T - 6, style: ink })); svg.appendChild(s('polygon', { points: yAxisX + ',' + (T - 10) + ' ' + (yAxisX - 3.5) + ',' + (T - 2) + ' ' + (yAxisX + 3.5) + ',' + (T - 2), style: 'fill:var(--ink)' }));
+    var lab = function (txt, x, y, anchor, st) { var t = s('text', { x: x, y: y, 'text-anchor': anchor, style: 'fill:var(--ink);font-size:11px;' + (st || '') }); t.textContent = txt; svg.appendChild(t); };
+    lab('x', W - R + 4, xAxisY + 15, 'end', 'font-style:italic;font-weight:600'); lab('y', yAxisX + 9, T - 4, 'start', 'font-style:italic;font-weight:600');
+    if (ax0 && ay0) lab('O', yAxisX - 5, xAxisY + 13, 'end', 'font-style:italic');
+    // vạch chia và số trên trục (đặt cạnh trục)
+    for (var tx = Math.ceil(xmin / sx - 1e-9) * sx; tx <= xmax + 1e-9; tx += sx) { if (Math.abs(tx) < 1e-9) continue; svg.appendChild(s('line', { x1: X(tx), x2: X(tx), y1: xAxisY - 3, y2: xAxisY + 3, style: 'stroke:var(--ink);stroke-width:1.2' })); lab(MN(fmt(tx)), X(tx), xAxisY + 15, 'middle', 'fill:var(--muted);font-size:10px'); }
+    for (var ty = Math.ceil(ymin / sy - 1e-9) * sy; ty <= ymax + 1e-9; ty += sy) { if (Math.abs(ty) < 1e-9) continue; svg.appendChild(s('line', { x1: yAxisX - 3, x2: yAxisX + 3, y1: Y(ty), y2: Y(ty), style: 'stroke:var(--ink);stroke-width:1.2' })); lab(MN(fmt(ty)), yAxisX - 6, Y(ty) + 3.5, 'end', 'fill:var(--muted);font-size:10px'); }
     var colors = ['var(--accent)', 'var(--warn)'];
+    var gcurve = s('g', { 'clip-path': 'url(#' + uid + ')' }); svg.appendChild(gcurve);
     pts.forEach(function (a, k) {
       var d = '', pen = false;
       var prev = null; a.forEach(function (p) { if (!isFinite(p[1]) || p[1] < ymin - (ymax - ymin) || p[1] > ymax + (ymax - ymin)) { pen = false; prev = null; return; } if (prev !== null && Math.abs(p[1] - prev) > (ymax - ymin) * 0.7) pen = false; d += (pen ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); pen = true; prev = p[1]; });
-      svg.appendChild(s('path', { d: d, fill: 'none', style: 'stroke:' + colors[k % 2] + ';stroke-width:2.2' }));
+      gcurve.appendChild(s('path', { d: d, fill: 'none', 'stroke-linejoin': 'round', 'stroke-linecap': 'round', style: 'stroke:' + colors[k % 2] + ';stroke-width:2.5' }));
     });
     // Tiệm cận (nét đứt): {x:a} đứng, {y:b} ngang, {m:.., n:..} xiên y=mx+n
     (fig.asymptotes || []).forEach(function (a) {
@@ -59,14 +76,27 @@
       else if (typeof a.m === 'number') { var ya = a.m * xmin + a.n, yb = a.m * xmax + a.n; svg.appendChild(s('line', { x1: X(xmin), y1: Math.max(T, Math.min(H - B, Y(ya))), x2: X(xmax), y2: Math.max(T, Math.min(H - B, Y(yb))), style: st })); lab(a.label || 'y = ' + (a.m === 1 ? '' : a.m === -1 ? '−' : mn(a.m)) + 'x' + (a.n === 0 ? '' : (a.n < 0 ? ' − ' : ' + ') + mn(Math.abs(a.n))), W - R - 3, Math.max(T + 22, Math.min(H - B - 6, Y(yb) + (a.m > 0 ? 16 : -6))), 'end'); }
     });
     // Điểm đánh dấu có nhãn (cực trị, giao trục, tâm đối xứng…)
+    var boxes = [];
     (fig.points || []).forEach(function (p) {
       if (p.x < xmin || p.x > xmax || p.y < ymin || p.y > ymax) return;
       svg.appendChild(s('circle', { cx: X(p.x), cy: Y(p.y), r: 4, style: 'fill:var(--bad);stroke:var(--surface);stroke-width:1.5' }));
-      if (p.label) { var lb = s('text', { x: Math.min(W - R - 2, X(p.x) + 6), y: Math.max(T + 10, Y(p.y) - 7), style: 'fill:var(--ink);font-size:10.5px;font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:3px' }); lb.textContent = p.label; svg.appendChild(lb); }
+      if (p.label) {
+        var wl = p.label.length * 5.9, lx = Math.min(W - R - wl - 2, X(p.x) + 7), ly = Math.max(T + 11, Y(p.y) - 8);
+        var spots = [[lx, ly], [lx, Y(p.y) + 16], [X(p.x) - wl - 7, ly], [X(p.x) - wl - 7, Y(p.y) + 16]], placed = null;
+        for (var q = 0; q < spots.length && !placed; q++) { var bx = { x0: spots[q][0], x1: spots[q][0] + wl, y0: spots[q][1] - 11, y1: spots[q][1] + 2 }; if (bx.x0 < L || bx.x1 > W - R) continue; if (!boxes.some(function (o) { return !(bx.x1 < o.x0 || bx.x0 > o.x1 || bx.y1 < o.y0 || bx.y0 > o.y1); })) placed = { bx: bx, pos: spots[q] }; }
+        if (placed) { boxes.push(placed.bx); var lb = s('text', { x: placed.pos[0], y: placed.pos[1], style: 'fill:var(--ink);font-size:10.5px;font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:3px' }); lb.textContent = p.label; svg.appendChild(lb); }
+      }
     });
     return h('div', { class: 'fig' }, svg);
   }
 
+  /** Ảnh đề nguyên bản (đề cương). Nền trắng để công thức/đồ thị đen-trắng luôn rõ, kể cả chế độ tối. */
+  function imageFig(fig) {
+    var img = h('img', { src: fig.src, alt: fig.alt || 'Đề bài', loading: 'lazy', decoding: 'async', class: 'dc-img' });
+    if (fig.w && fig.h) { img.setAttribute('width', fig.w); img.setAttribute('height', fig.h); }
+    img.addEventListener('error', function () { img.replaceWith(h('div', { class: 'alert bad' }, 'Không tải được ảnh đề (' + fig.src + '). Kiểm tra thư mục img/dc đã được tải lên chưa.')); });
+    return h('div', { class: 'fig fig-img' }, img);
+  }
   function num(v) { return String(Math.round(v * 10000) / 10000).replace('.', ','); }
   function bbt(fig) {
     var n = fig.xs.length;
@@ -175,5 +205,5 @@
     return h('div', null, h('div', { class: 'fig' }, svg), cap);
   }
 
-  App.figure = function (fig) { if (!fig) return null; try { return fig.kind === 'bbt' ? bbt(fig) : fig.kind === 'geo2d' ? geo2d(fig) : fig.kind === 'geo3d' ? geo3d(fig) : graph(fig); } catch (e) { return h('div', { class: 'muted' }, '(Không hiển thị được hình)'); } };
+  App.figure = function (fig) { if (!fig) return null; try { return fig.kind === 'image' ? imageFig(fig) : fig.kind === 'bbt' ? bbt(fig) : fig.kind === 'geo2d' ? geo2d(fig) : fig.kind === 'geo3d' ? geo3d(fig) : graph(fig); } catch (e) { return h('div', { class: 'muted' }, '(Không hiển thị được hình)'); } };
 })();

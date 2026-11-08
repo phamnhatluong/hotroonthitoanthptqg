@@ -42,10 +42,10 @@
     function hyper(rng) {
       var a = rng.nonzero(-3, 3), d = rng.nonzero(-3, 3), b, g = 0;
       do { b = rng.int(-4, 4); g++; } while (a * d - b === 0 && g < 100);
-      if (a * d - b === 0) retry();
+      if (a * d - b === 0 || Math.abs(b - a * d) > 8) retry(); // |k| = |b − ad| nhỏ để hai nhánh áp sát tiệm cận đứng trong khung
       return { fam: 'hyper', a: a, b: b, d: d, expr: '((' + a + ')*x+(' + b + '))/(x+(' + d + '))', tex: '\\dfrac{' + polyTex([b, a]) + '}{' + polyTex([d, 1]) + '}' };
     }
-    function hyperFig(H) { return { kind: 'graph', exprs: [H.expr], xmin: -H.d - 6, xmax: -H.d + 6, ymin: H.a - 5, ymax: H.a + 5 }; }
+    function hyperFig(H) { var k = Math.abs(H.b - H.a * H.d), hh = Math.max(5, Math.min(9, Math.ceil(k / 0.8))); return { kind: 'graph', exprs: [H.expr], xmin: -H.d - 6, xmax: -H.d + 6, ymin: H.a - hh, ymax: H.a + hh }; }
     function slant(rng, ext) {
       var m = rng.pick([1, -1]), n = rng.int(-2, 2), k = rng.int(-2, 2), s = rng.pick([1, 1, 2]), r = (ext ? 1 : -1) * m * s * s;
       return { fam: 'slant', m: m, n: n, k: k, r: r, s: s, ext: ext, expr: '(' + m + ')*x+(' + n + ')+(' + r + ')/(x-(' + k + '))', tex: polyTex([n, m]) + (r > 0 ? '+' : '-') + '\\dfrac{' + Math.abs(r) + '}{' + polyTex([-k, 1]) + '}' };
@@ -197,7 +197,7 @@
         out.stem = 'Cho hàm số $y=f(x)$ có đồ thị như hình vẽ. Đường tiệm cận ' + (vert ? 'đứng' : 'ngang') + ' của đồ thị là';
         out.figure = hyperFig(F); out.finalMd = '$' + (vert ? 'x=' : 'y=') + ans + '$';
         out.ver = (vert ? A.poles[0] === ans : A.right.kind === 'horizontal' && A.right.y === ans) ? pass('khảo sát số: giới hạn tại vô cực và điểm bùng nổ của hàm', '') : failv('khảo sát', '');
-        out.parts = mkParts({ restate: 'Tìm đường thẳng mà hai nhánh đồ thị tiến sát.', given: ['Đồ thị hàm phân thức.'], ask: 'tiệm cận ' + (vert ? 'đứng' : 'ngang') + '.', terms: ['Tiệm cận đứng là đường dọc, tiệm cận ngang là đường ngang mà đồ thị tiến sát.'], why: 'Đọc trực tiếp trên hình.', signs: 'Đề hỏi tiệm cận từ đồ thị.', work: ['Đồ thị tiến sát đường ' + (vert ? '$x=' : '$y=') + ans + '$.'], check: ['Đường dọc là $x=\\ldots$, đường ngang là $y=\\ldots$.'], recap: 'Đọc đường mà đồ thị tiến sát.', mistakes: ['Nhầm $x=$ với $y=$.'] });
+        out.parts = mkParts({ restate: 'Tìm đường thẳng mà hai nhánh đồ thị tiến sát.', given: ['Đồ thị hàm phân thức.'], ask: 'tiệm cận ' + (vert ? 'đứng' : 'ngang') + '.', terms: ['Tiệm cận đứng là đường dọc, tiệm cận ngang là đường ngang mà đồ thị tiến sát.'], why: 'Đọc trực tiếp trên hình.', signs: 'Đề hỏi tiệm cận từ đồ thị.', work: ['Đồ thị tiến sát đường ' + (vert ? '$x=' : '$y=') + ans + '$.'].concat(vert ? ['Khi $x\\to' + ans + '^-$ nhánh bên trái đi xuống $-\\infty$ hoặc lên $+\\infty$; khi $x\\to' + ans + '^+$ nhánh bên phải đi theo chiều ngược lại — hai nhánh cùng áp sát đường thẳng đứng $x=' + ans + '$ (đường này không thuộc đồ thị).'] : ['Khi $x\\to\\pm\\infty$ đồ thị tiến sát đường ngang $y=' + ans + '$ (hai nhánh cùng hướng về giá trị này).']), check: ['Đường dọc là $x=\\ldots$, đường ngang là $y=\\ldots$.'], recap: 'Đọc đường mà đồ thị tiến sát.', mistakes: ['Nhầm $x=$ với $y=$.'] });
         return out;
       },
     };

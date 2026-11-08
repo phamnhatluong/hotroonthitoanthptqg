@@ -120,7 +120,7 @@
   A.signOut = function () { return MTCloud.signOut().then(function () { window.MT_CUR = null; App.state.user = null; if (App.renderHeader) App.renderHeader(); App.go('#/login'); }); };
 
   // ---------------- Cổng: chưa đăng nhập thì chỉ vào được trang đăng nhập ----------------
-  var PUBLIC = /^\/(login|register|forgot)$/;
+  var PUBLIC = /^\/(login|register|forgot|terms)$/, AUTH_ONLY = /^\/(login|register|forgot)$/; // /terms mở được cả khi chưa và đã đăng nhập
   var render0 = App.render;
   App.render = function () {
     var path = (location.hash || '#/').slice(1).split('?')[0] || '/';
@@ -132,7 +132,7 @@
       // Chưa có lớp/trường → chỉ được vào trang hoàn tất hồ sơ
       if (App.state.user.profileOk === false) { document.body.classList.add('gate'); if (path !== '/setup') { location.replace('#/setup'); return; } }
       else if (path === '/setup') { location.replace('#/'); return; }
-      if (PUBLIC.test(path)) { location.replace('#/'); return; } // đã đăng nhập mà đang ở trang đăng nhập/đăng ký → về Trang chủ
+      if (AUTH_ONLY.test(path)) { location.replace('#/'); return; } // đã đăng nhập mà đang ở trang đăng nhập/đăng ký → về Trang chủ
     }
     return render0.apply(this, arguments);
   };

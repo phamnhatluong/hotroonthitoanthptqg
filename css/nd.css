@@ -58,3 +58,22 @@ a.nd-hero { text-decoration: none; color: inherit; margin-bottom: 14px; }
 }
 .ai-grade { margin-top: 10px; }
 .ai-grade .alert { margin: 0; }
+
+/* Ảnh đề cương nguyên bản */
+.fig-img { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px; overflow-x: auto; }
+.fig-img img.dc-img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.fig svg { max-width: 100%; height: auto; }
+/* Hai nút chính của mục luyện thi Nguyễn Du */
+.nd-main-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 640px) { .nd-main-btns { grid-template-columns: 1fr; } }
+.nd-bigbtn { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; padding: 18px 18px; min-height: 120px; }
+.nd-bigbtn .nd-bt { font-size: 1.15rem; font-weight: 800; }
+.nd-bigbtn .nd-bs { font-size: .88rem; font-weight: 500; opacity: .85; }
+.nd-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-top: 10px; }
+
+/* Ô chấp nhận điều khoản */
+.tos-row { margin: 4px 0 2px; }
+label.tos { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: .92rem; line-height: 1.4; }
+label.tos input[type=checkbox] { width: 20px; height: 20px; margin-top: 1px; flex: none; accent-color: var(--accent); }
+.terms-page { max-width: 760px; margin: 0 auto; padding: 14px 4px 40px; }
+label.tos input[aria-invalid=true] { outline: 2px solid var(--bad); outline-offset: 2px; }

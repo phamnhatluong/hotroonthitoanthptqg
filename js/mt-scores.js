@@ -87,9 +87,30 @@
       body.appendChild(h('div', { class: 'tbl-wrap' }, h('table', { class: 't' }, h('thead', null, h('tr', null, ['Học sinh', 'Đề', 'Điểm', 'Câu đạt tối đa', 'Vi phạm', 'Thời gian', 'Nộp lúc', ''].map(function (t) { return h('th', null, t); }))), tbody)));
       body.appendChild(rank); root.appendChild(body); draw();
       return root;
-    }).catch(function (e) { return h('div', { class: 'alert bad', role: 'alert' }, 'Không đọc được điểm: ' + e.message); });
+    }).catch(function (e) { return MTScores.errorBox('Không đọc được điểm: ', e); });
   }
   App.extAdmin = (App.extAdmin || []).filter(function (x) { return x[0] !== 'scores'; }).concat([['scores', 'Điểm người dùng', adminTab]]);
+
+  // ---------------- Hộp báo lỗi Firestore có chẩn đoán + nút sao chép rules đã điền sẵn email ----------------
+  var RULES_TPL = "rules_version = '2';\n// Dán toàn bộ vào Firebase Console → Firestore Database → Rules → Publish.\n// QUAN TRỌNG: thay email bên dưới bằng email quản trị (phải trùng adminEmails trong cloud-config.js).\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    function signedIn() { return request.auth != null; }\n    function isAdmin() {\n      return signedIn() && request.auth.token.email_verified == true\n        && request.auth.token.email.lower() in ['THAY-BANG-EMAIL-QUAN-TRI@example.com'];\n    }\n    function validScore(d) {\n      return d.keys().hasOnly(['uid','name','email','examId','examName','attemptId','score','maxScore','score10','percent','questions','fullMark','mode','startedAt','submittedAt','durationSec','pendingEssays','className','school','cheatWarnings','cheatCamera','cheatCopy','cheatDetail','updatedAt'])\n        && d.uid == request.auth.uid\n        && d.name is string && d.name.size() <= 80\n        && d.email is string && d.email.size() <= 120\n        && d.examName is string && d.examName.size() <= 160\n        && d.score is number && d.maxScore is number && d.maxScore > 0 && d.maxScore <= 100\n        && d.score >= 0 && d.score <= d.maxScore\n        && d.score10 is number && d.score10 >= 0 && d.score10 <= 10\n        && (!('className' in d) || (d.className is string && d.className.size() <= 40))\n        && (!('school' in d) || (d.school is string && d.school.size() <= 100))\n        && (!('cheatWarnings' in d) || (d.cheatWarnings is number && d.cheatWarnings >= 0 && d.cheatWarnings <= 1000))\n        && (!('cheatDetail' in d) || d.cheatDetail is map);\n    }\n    function validProfile(d) {\n      return d.keys().hasOnly(['uid','name','email','className','school','createdAt','lastLoginAt','updatedAt'])\n        && d.uid == request.auth.uid\n        && d.name is string && d.name.size() >= 2 && d.name.size() <= 80\n        && d.email is string && d.email.size() <= 120\n        && d.className is string && d.className.size() >= 1 && d.className.size() <= 40\n        && d.school is string && d.school.size() >= 2 && d.school.size() <= 100;\n    }\n    // Điểm thi: học sinh chỉ ghi/đọc điểm CỦA MÌNH; quản trị đọc/xóa tất cả.\n    match /examScores/{id} {\n      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());\n      allow create, update: if signedIn() && id.matches(request.auth.uid + '_.*') && validScore(request.resource.data);\n      allow delete: if isAdmin();\n    }\n    // Hồ sơ học sinh (tên, lớp, trường): chỉ chủ tài khoản ghi/đọc; quản trị đọc tất cả và xóa.\n    match /userProfiles/{uid} {\n      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());\n      allow create, update: if signedIn() && request.auth.uid == uid && validProfile(request.resource.data);\n      allow delete: if isAdmin();\n    }\n    match /{document=**} { allow read, write: if false; }\n  }\n}\n";
+  function rulesText(email) { return RULES_TPL.replace('THAY-BANG-EMAIL-QUAN-TRI@example.com', String(email || '').toLowerCase()); }
+  function errorBox(prefix, e) {
+    var u = (window.MTCloud && MTCloud.state.user) || {}, denied = /permission-denied/.test(e.message);
+    var box = h('div', { class: 'alert bad', role: 'alert', style: { display: 'flex', flexDirection: 'column', gap: '8px' } }, h('div', null, prefix + e.message));
+    if (denied) {
+      box.appendChild(h('div', { class: 'small' }, 'Email đang đăng nhập: ', h('b', null, u.email || '(không rõ)'), ' · đã xác minh email: ', h('b', null, u.emailVerified ? 'có' : 'chưa'), '.'));
+      box.appendChild(h('ol', { class: 'small', style: { margin: '0 0 0 18px' } },
+        h('li', null, 'Bấm "Sao chép rules" bên dưới (rules đã điền sẵn email của bạn).'),
+        h('li', null, 'Firebase Console → Firestore Database → tab Rules → xóa hết nội dung cũ → dán vào → Publish.'),
+        h('li', null, 'Chờ khoảng 1 phút, tải lại trang này. Nếu vẫn lỗi: email trong rules phải trùng email ở trên và email phải đã xác minh.')));
+      var b = h('button', { class: 'btn sm', type: 'button', onclick: function () {
+        var t = rulesText(u.email), done = function () { App.toast('Đã sao chép rules cho ' + u.email, 'ok'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done).catch(function () { prompt('Sao chép (Ctrl+C) nội dung rules:', t); }); else prompt('Sao chép (Ctrl+C) nội dung rules:', t);
+      } }, 'Sao chép rules (đã điền email của tôi)');
+      box.appendChild(h('div', null, b));
+    }
+    return box;
+  }
   var LBL = { fullscreen_exit: 'Thoát toàn màn hình', tab_hidden: 'Rời tab / đổi cửa sổ', reload: 'Tải lại trang', copy_attempt: 'Cố sao chép', pose_glance: 'Liếc sang bên (camera)', pose_bow: 'Cúi thấp (camera)', pose_turn_back: 'Quay ra sau (camera)' };
   function cheatText(x) { var d = x.cheatDetail || {}; return Object.keys(d).map(function (k) { return (LBL[k] || k) + ' ×' + d[k]; }).join('; '); }
   function cheatBadge(x) {
@@ -98,5 +119,5 @@
     var tip = cheatText(x);
     return h('span', { title: tip }, h('span', { class: 'tag ' + (w > 3 ? 'bad' : w ? 'warn' : '') , style: { marginRight: '4px' } }, w + ' cảnh báo'), c ? h('span', { class: 'tag', style: { marginRight: '4px' } }, c + ' camera') : null, k ? h('span', { class: 'tag' }, k + ' sao chép') : null, h('div', { class: 'small muted' }, tip));
   }
-  window.MTScores = { push: push, note: note, cheatBadge: cheatBadge, cheatText: cheatText, label: LBL };
+  window.MTScores = { push: push, note: note, errorBox: errorBox, rulesText: rulesText, cheatBadge: cheatBadge, cheatText: cheatText, label: LBL };
 })();

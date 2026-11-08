@@ -26,8 +26,8 @@
         u.last = a.reduce(function (m, x) { return Math.max(m, x.submittedAt || 0); }, 0); a.sort(function (p, q) { return (q.submittedAt || 0) - (p.submittedAt || 0); }); return u;
       });
       var root = h('div', { class: 'col', style: { gap: '12px' } });
-      if (perr) root.appendChild(h('div', { class: 'alert warn' }, 'Không đọc được hồ sơ (lớp/trường): ' + perr));
-      if (serr) root.appendChild(h('div', { class: 'alert warn' }, 'Không đọc được điểm thi: ' + serr));
+      if (perr) root.appendChild(MTScores.errorBox('Không đọc được hồ sơ (lớp/trường): ', { message: perr }));
+      if (serr) root.appendChild(MTScores.errorBox('Không đọc được điểm thi: ', { message: serr }));
       var q = h('input', { type: 'search', placeholder: 'Tìm theo tên, email, lớp, trường…', 'aria-label': 'Tìm học sinh' });
       var schools = list.map(function (u) { return u.school || ''; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).sort();
       var fs = h('select', { 'aria-label': 'Lọc theo trường' }, h('option', { value: '' }, 'Tất cả trường'), schools.map(function (s) { return h('option', { value: s }, s); }));
@@ -71,7 +71,7 @@
       root.appendChild(h('div', { class: 'tbl-wrap' }, h('table', { class: 't' }, h('thead', null, h('tr', null, ['Học sinh', 'Trường', 'Lớp', 'Lượt thi', 'Điểm TB', 'Cao nhất', 'Vi phạm', 'Gần nhất'].map(function (t) { return h('th', null, t); }))), tbody)));
       fillClasses(); draw();
       return root;
-    }).catch(function (e) { return h('div', { class: 'alert bad', role: 'alert' }, 'Không đọc được danh sách học sinh: ' + e.message); });
+    }).catch(function (e) { return MTScores.errorBox('Không đọc được danh sách học sinh: ', e); });
   }
   App.extAdmin = (App.extAdmin || []).filter(function (x) { return x[0] !== 'students'; }).concat([['students', 'Học sinh (lớp, trường, vi phạm)', tab]]);
 })();

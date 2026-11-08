@@ -116,20 +116,39 @@
   /** Đăng nhập/đăng ký xong luôn về Trang chủ (bài đang làm dở vẫn mở lại được từ Trang chủ). */
   function afterLogin() { if (location.hash === '#/' || location.hash === '') { App.render(); } else { App.go('#/'); } window.scrollTo(0, 0); }
   function fbErr() { return window.MTAuth && MTAuth.error ? h('div', { class: 'alert bad', role: 'alert' }, MTAuth.error, ' ', h('button', { class: 'btn sm', type: 'button', onclick: function () { location.reload(); } }, 'Tải lại')) : null; }
-  function googleBtn(q) {
+  function googleBtn(q, tos) {
     var c = window.MTCloud && MTCloud.cfg && MTCloud.cfg();
     if (!c || c.enableGoogleLogin === false) return null;
-    var b = h('button', { class: 'btn block', type: 'button', onclick: function () { App.btnBusy(b, function () { return MTAuth.google(); }).then(function () { afterLogin(q); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Tiếp tục với Google');
+    var b = h('button', { class: 'btn block', type: 'button', onclick: function () {
+      if (tos && !tos.input.checked) { tos.show(true); return; }
+      App.btnBusy(b, function () { return MTAuth.google(); }).then(function () { tosAccepted(); afterLogin(q); }).catch(function (e) { App.toast(e.message, 'err'); });
+    } }, 'Tiếp tục với Google');
     return b;
   }
-  function authPage(title, fields, label, onSubmit, links, sub, q, withGoogle) {
+  /** Ô "Tôi chấp nhận Điều khoản dịch vụ" — bắt buộc tích mới đăng nhập/đăng ký được. */
+  var TOS_V = 'v1';
+  function tosAccepted() { try { localStorage.setItem('mt_tos', JSON.stringify({ v: TOS_V, at: Date.now() })); } catch (_) {} }
+  function tosWasAccepted() { try { var x = JSON.parse(localStorage.getItem('mt_tos') || 'null'); return !!(x && x.v === TOS_V); } catch (_) { return false; } }
+  function makeTos(prechecked) {
+    var input = h('input', { type: 'checkbox', id: 'af-tos', 'aria-describedby': 'af-tos-e' });
+    if (prechecked) input.checked = true;
+    var err = h('div', { class: 'err', id: 'af-tos-e', hidden: true });
+    var show = function (inline) { if (inline) { err.hidden = false; App.clear(err); err.appendChild(App.icon('alert')); err.appendChild(document.createTextNode('Bạn cần chấp nhận Điều khoản dịch vụ để tiếp tục.')); } input.setAttribute('aria-invalid', 'true'); input.focus(); };
+    input.addEventListener('change', function () { if (input.checked) { err.hidden = true; input.removeAttribute('aria-invalid'); } });
+    var row = h('div', { class: 'fld tos-row' }, h('label', { class: 'tos', for: 'af-tos' }, input, h('span', null, 'Tôi chấp nhận ', h('a', { href: '#/terms', target: '_blank', rel: 'noopener' }, 'Điều khoản dịch vụ'), '.')), err);
+    return { row: row, input: input, show: show };
+  }
+  function authPage(title, fields, label, onSubmit, links, sub, q, withGoogle, needTos) {
     var box = h('div'); var e = fbErr(); if (e) box.appendChild(e);
-    box.appendChild(authForm(title, fields, label, onSubmit, links, sub));
-    var g = withGoogle ? googleBtn(q) : null; if (g) box.appendChild(h('div', { class: 'auth', style: { marginTop: '-8px' } }, h('div', { class: 'or small muted' }, 'hoặc'), g));
+    var tos = needTos ? makeTos(needTos === 'pre' && tosWasAccepted()) : null;
+    var submit = tos ? function (v) { if (!tos.input.checked) { tos.show(false); return Promise.reject(new Error('Bạn cần chấp nhận Điều khoản dịch vụ để tiếp tục.')); } return onSubmit(v).then(function (r) { tosAccepted(); return r; }); } : onSubmit;
+    var card = authForm(title, fields, label, submit, links, sub); box.appendChild(card);
+    if (tos) { var form = card.querySelector('form'), anchor = form && form.querySelector('.alert'); if (form) form.insertBefore(tos.row, anchor || null); }
+    var g = withGoogle ? googleBtn(q, tos) : null; if (g) box.appendChild(h('div', { class: 'auth', style: { marginTop: '-8px' } }, h('div', { class: 'or small muted' }, 'hoặc'), g));
     return box;
   }
-  App.route('/login', function (p, q) { return authPage('Đăng nhập', [{ name: 'email', type: 'email', label: 'Email', ac: 'username' }, { name: 'password', type: 'password', label: 'Mật khẩu', ac: 'current-password' }], 'Đăng nhập', function (v) { return MTAuth.signIn(v.email.trim(), v.password).then(function () { afterLogin(q); }); }, [h('a', { href: '#/register' }, 'Chưa có tài khoản? Đăng ký'), h('a', { href: '#/forgot' }, 'Quên mật khẩu?')], 'Đăng nhập để vào website luyện thi.', q, true); });
-  App.route('/register', function (p, q) { return authPage('Tạo tài khoản', [{ name: 'name', type: 'text', label: 'Tên hiển thị', ac: 'name' }, { name: 'email', type: 'email', label: 'Email', ac: 'username' }, { name: 'password', type: 'password', label: 'Mật khẩu (≥ 8 ký tự, có chữ và số)', ac: 'new-password' }], 'Tạo tài khoản', function (v) { return MTAuth.signUp(v.name.trim(), v.email.trim(), v.password).then(function () { afterLogin(q); }); }, [h('a', { href: '#/login' }, 'Đã có tài khoản? Đăng nhập')], 'Miễn phí, chỉ mất một phút.', q, true); });
+  App.route('/login', function (p, q) { return authPage('Đăng nhập', [{ name: 'email', type: 'email', label: 'Email', ac: 'username' }, { name: 'password', type: 'password', label: 'Mật khẩu', ac: 'current-password' }], 'Đăng nhập', function (v) { return MTAuth.signIn(v.email.trim(), v.password).then(function () { afterLogin(q); }); }, [h('a', { href: '#/register' }, 'Chưa có tài khoản? Đăng ký'), h('a', { href: '#/forgot' }, 'Quên mật khẩu?')], 'Đăng nhập để vào website luyện thi.', q, true, 'pre'); });
+  App.route('/register', function (p, q) { return authPage('Tạo tài khoản', [{ name: 'name', type: 'text', label: 'Tên hiển thị', ac: 'name' }, { name: 'email', type: 'email', label: 'Email', ac: 'username' }, { name: 'password', type: 'password', label: 'Mật khẩu (≥ 8 ký tự, có chữ và số)', ac: 'new-password' }], 'Tạo tài khoản', function (v) { return MTAuth.signUp(v.name.trim(), v.email.trim(), v.password).then(function () { afterLogin(q); }); }, [h('a', { href: '#/login' }, 'Đã có tài khoản? Đăng nhập')], 'Miễn phí, chỉ mất một phút.', q, true, 'yes'); });
   App.route('/forgot', function () { return authPage('Quên mật khẩu', [{ name: 'email', type: 'email', label: 'Email' }], 'Gửi email đặt lại mật khẩu', function (v) { return MTAuth.reset(v.email.trim()).then(function () { App.toast('Nếu email đã đăng ký, bạn sẽ nhận được thư hướng dẫn đặt lại mật khẩu.', 'ok'); }); }, [h('a', { href: '#/login' }, 'Quay lại đăng nhập')], null, {}, false); });
   App.route('/reset', function (p, q) { return authForm('Đặt lại mật khẩu', [{ name: 'password', type: 'password', label: 'Mật khẩu mới', ac: 'new-password' }], 'Đặt lại', function (v) { return App.post('/api/auth/reset', { token: q.token, password: v.password }).then(function () { App.toast('Đã đổi mật khẩu, hãy đăng nhập.', 'ok'); App.go('#/login'); }); }); });
 
