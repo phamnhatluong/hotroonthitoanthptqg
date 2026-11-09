@@ -176,7 +176,12 @@
   function saveProfile(uid, data) { return needFs().then(function () { var F = S.FS; return F.setDoc(F.doc(S.db, 'userProfiles', uid), Object.assign({}, data, { updatedAt: F.serverTimestamp() }), { merge: true }); }).catch(function (e) { throw fsErr(e); }); }
   function listProfiles(max) { return needFs().then(function () { var F = S.FS; return F.getDocs(F.query(F.collection(S.db, 'userProfiles'), F.limit(max || 2000))); }).then(function (snap) { return snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); }).catch(function (e) { throw fsErr(e); }); }
 
-  return { getProfile: getProfile, saveProfile: saveProfile, listProfiles: listProfiles, saveScore: saveScore, listScores: listScores, deleteScore: deleteScore, sendVerification: sendVerification, reloadUser: reloadUser, setDisplayName: setDisplayName, saveAvatar: saveAvatar, loadAvatar: loadAvatar, deleteAvatar: deleteAvatar, state: state, cfg: cfg, firebaseReady: firebaseReady, cloudinaryReady: cloudinaryReady, deleteReady: function () { return !!cfg().deleteEndpoint; }, folderRoot: folderRoot, init: init, onAuth: onAuth, signIn: signIn, signUp: signUp, signInGoogle: signInGoogle, resetPassword: resetPassword, signOut: signOut,
+
+  // ------------------------------------------------------------------ Truy cập Firestore trực tiếp cho diễn đàn / trò chuyện
+  /** Trả về {F: SDK Firestore, db, uid} sau khi đăng nhập; module diễn đàn dùng F.collection/doc/query/onSnapshot... trực tiếp. */
+  function fsApi() { return needFs().then(function (st) { return { F: st.FS, db: st.db, uid: state.user && state.user.uid }; }); }
+
+  return { fsApi: fsApi, getProfile: getProfile, saveProfile: saveProfile, listProfiles: listProfiles, saveScore: saveScore, listScores: listScores, deleteScore: deleteScore, sendVerification: sendVerification, reloadUser: reloadUser, setDisplayName: setDisplayName, saveAvatar: saveAvatar, loadAvatar: loadAvatar, deleteAvatar: deleteAvatar, state: state, cfg: cfg, firebaseReady: firebaseReady, cloudinaryReady: cloudinaryReady, deleteReady: function () { return !!cfg().deleteEndpoint; }, folderRoot: folderRoot, init: init, onAuth: onAuth, signIn: signIn, signUp: signUp, signInGoogle: signInGoogle, resetPassword: resetPassword, signOut: signOut,
     uploadImage: uploadImage, deleteImages: deleteImages, saveReport: saveReport, listReports: listReports, getReport: getReport, deleteReport: deleteReport,
     buildReport: buildReport, sanitizeReport: sanitizeReport, thumbUrl: thumbUrl, validImageUrl: validImageUrl, publicIdOk: publicIdOk, safeUid: safeUid, parseReportName: parseReportName, reportName: reportName, makeQueue: makeQueue, errMsg: errMsg, isPlaceholder: isPlaceholder };
 });

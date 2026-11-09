@@ -181,7 +181,7 @@
     App.modal('Đăng xuất?', h('p', null, 'Bạn sẽ cần đăng nhập lại để tiếp tục. Bài đang làm dở sẽ được giữ lại nếu đã tự lưu.'), [{ label: 'Ở lại' }, { label: 'Đăng xuất', cls: 'pri', onclick: function (close) { close(); (window.MTAuth ? MTAuth.signOut() : App.post('/api/auth/logout').then(function () { App.state.user = null; App.go('#/'); })); } }]);
   };
   var NAV = [
-    ['#/', 'Trang chủ', 'home'], ['#/learn', 'Học theo chương', 'book'], ['#/practice', 'Luyện tập', 'target'], ['#/exams', 'Đề thi', 'file'], ['#/tutor', 'Gia sư AI', 'chat']
+    ['#/', 'Trang chủ', 'home'], ['#/learn', 'Học theo chương', 'book'], ['#/practice', 'Luyện tập', 'target'], ['#/exams', 'Đề thi', 'file'], ['#/forum', 'Diễn đàn', 'book'], ['#/chat', 'Trò chuyện', 'chat'], ['#/tutor', 'Gia sư AI', 'bulb']
   ];
   var NAV2 = [['#/formulas', 'Kho công thức', 'bulb'], ['#/assess', 'Đánh giá năng lực', 'target'], ['#/shared', 'Thư viện đề', 'inbox'], ['#/graph', 'Vẽ đồ thị', 'chart'], ['#/casio', 'Casio', 'calc'], ['#/casio-sim', 'Mô phỏng Casio', 'calc'], ['#/cheat', 'Phát hiện gian lận', 'shield'], ['#/stats', 'Thống kê', 'chart'], ['#/plan', 'Lộ trình', 'cal']];
   function isOn(href, p) { return href === '#/' ? p === '/' : ('#' + p).indexOf(href) === 0 && (href !== '#/casio' || p === '/casio'); }
