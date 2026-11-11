@@ -118,3 +118,46 @@ label.tos input[aria-invalid=true] { outline: 2px solid var(--bad); outline-offs
   .chat-back { display: inline-flex; }
 }
 .chat-input textarea { min-height: 44px; height: 44px; }
+
+/* ===== Mạng xã hội: avatar, ảnh, thích, thông báo, hộp chat nổi, trang cá nhân ===== */
+.sa { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; color: #fff; font-weight: 800; overflow: hidden; position: relative; flex: none; }
+.sa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sname { font-weight: 700; color: inherit; text-decoration: none; }
+.sname:hover { text-decoration: underline; }
+.compose-open { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer; margin-bottom: 10px; padding: 12px 14px; font: inherit; }
+.forum-snippet { overflow-wrap: anywhere; }
+.post-img { max-width: 100%; max-height: 340px; border-radius: 12px; object-fit: cover; cursor: zoom-in; align-self: flex-start; }
+.post-img.big { max-height: 560px; }
+.like-btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.forum-comment.reply { margin-left: 28px; background: var(--surface2); }
+.lightbox { position: fixed; inset: 0; z-index: 400; background: rgba(0, 0, 0, .86); display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
+.lightbox img { max-width: 94vw; max-height: 90vh; border-radius: 8px; }
+.lightbox-x { position: absolute; top: 14px; right: 14px; }
+.msg-row { display: flex; gap: 8px; align-items: flex-end; max-width: min(86%, 600px); align-self: flex-start; }
+.msg-row .msg { max-width: 100%; }
+.msg-img { display: block; max-width: 240px; max-height: 240px; border-radius: 10px; cursor: zoom-in; margin-top: 4px; }
+.notif-panel { position: fixed; top: 58px; right: 12px; width: min(380px, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto; z-index: 300; padding: 0; box-shadow: 0 12px 40px rgba(0, 0, 0, .25); }
+.notif-item { display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.notif-item:hover { background: var(--surface2); }
+.notif-item.unread { background: var(--accent-soft); }
+#mt-bell { position: relative; }
+.bell-badge { position: absolute; top: -4px; right: -4px; }
+.fab { position: fixed; right: 16px; bottom: 18px; z-index: 250; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(0, 0, 0, .28); cursor: pointer; }
+.fab .ico { width: 24px; height: 24px; }
+.fab .nav-badge { position: absolute; top: -2px; right: -2px; }
+.mini-chat { position: fixed; right: 16px; bottom: 80px; z-index: 250; width: min(340px, calc(100vw - 24px)); height: min(440px, 62vh); display: flex; flex-direction: column; padding: 0; overflow: hidden; box-shadow: 0 12px 40px rgba(0, 0, 0, .3); }
+.mini-msgs { flex: 1; min-height: 0; }
+.mini-chat .chat-input textarea { min-height: 36px; height: 36px; }
+@media (max-width: 760px) { .fab { bottom: 76px; } .mini-chat { bottom: 138px; } }
+.profile { display: flex; flex-direction: column; gap: 12px; }
+.p-cover { height: 190px; border-radius: 16px; background: linear-gradient(135deg, var(--accent), #7c3aed 60%, #06b6d4); background-size: cover; background-position: center; }
+.p-head { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; margin-top: -46px; padding: 0 16px; }
+.p-ava { border: 4px solid var(--surface); border-radius: 50%; background: var(--surface); line-height: 0; flex: none; }
+.p-info { flex: 1; min-width: 200px; padding-top: 50px; }
+.p-bio { margin: 6px 0 0; overflow-wrap: anywhere; }
+.p-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.p-tab { background: none; border: 0; padding: 10px 16px; font: inherit; font-weight: 700; cursor: pointer; color: var(--muted); border-bottom: 3px solid transparent; }
+.p-tab.on { color: var(--accent); border-bottom-color: var(--accent); }
+.p-body { display: flex; flex-direction: column; gap: 12px; }
+.p-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.p-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; }

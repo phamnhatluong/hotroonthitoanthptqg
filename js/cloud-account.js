@@ -181,7 +181,14 @@
   /** Trả về {F: SDK Firestore, db, uid} sau khi đăng nhập; module diễn đàn dùng F.collection/doc/query/onSnapshot... trực tiếp. */
   function fsApi() { return needFs().then(function (st) { return { F: st.FS, db: st.db, uid: state.user && state.user.uid }; }); }
 
-  return { fsApi: fsApi, getProfile: getProfile, saveProfile: saveProfile, listProfiles: listProfiles, saveScore: saveScore, listScores: listScores, deleteScore: deleteScore, sendVerification: sendVerification, reloadUser: reloadUser, setDisplayName: setDisplayName, saveAvatar: saveAvatar, loadAvatar: loadAvatar, deleteAvatar: deleteAvatar, state: state, cfg: cfg, firebaseReady: firebaseReady, cloudinaryReady: cloudinaryReady, deleteReady: function () { return !!cfg().deleteEndpoint; }, folderRoot: folderRoot, init: init, onAuth: onAuth, signIn: signIn, signUp: signUp, signInGoogle: signInGoogle, resetPassword: resetPassword, signOut: signOut,
+
+  /** Tải ảnh (Blob JPEG) lên Firebase Storage rồi trả về URL tải về. Đường dẫn phải nằm trong social/<uid>/… hoặc chat/<uid>/… (xem storage.rules). */
+  function uploadImage(path, blob) {
+    return needUser().then(function () { return S.St.uploadBytes(S.St.ref(S.storage, path), blob, { contentType: 'image/jpeg' }); }).then(function (r) { return S.St.getDownloadURL(r.ref); })
+      .catch(function (e) { throw Object.assign(new Error(/unauthorized|permission/i.test((e && (e.code || e.message)) || '') ? 'Storage từ chối tải ảnh. Hãy dán storage.rules mới vào Firebase Console → Storage → Rules và Publish.' : errMsg(e)), { code: e && e.code }); });
+  }
+
+  return { uploadImage: uploadImage, fsApi: fsApi, getProfile: getProfile, saveProfile: saveProfile, listProfiles: listProfiles, saveScore: saveScore, listScores: listScores, deleteScore: deleteScore, sendVerification: sendVerification, reloadUser: reloadUser, setDisplayName: setDisplayName, saveAvatar: saveAvatar, loadAvatar: loadAvatar, deleteAvatar: deleteAvatar, state: state, cfg: cfg, firebaseReady: firebaseReady, cloudinaryReady: cloudinaryReady, deleteReady: function () { return !!cfg().deleteEndpoint; }, folderRoot: folderRoot, init: init, onAuth: onAuth, signIn: signIn, signUp: signUp, signInGoogle: signInGoogle, resetPassword: resetPassword, signOut: signOut,
     uploadImage: uploadImage, deleteImages: deleteImages, saveReport: saveReport, listReports: listReports, getReport: getReport, deleteReport: deleteReport,
     buildReport: buildReport, sanitizeReport: sanitizeReport, thumbUrl: thumbUrl, validImageUrl: validImageUrl, publicIdOk: publicIdOk, safeUid: safeUid, parseReportName: parseReportName, reportName: reportName, makeQueue: makeQueue, errMsg: errMsg, isPlaceholder: isPlaceholder };
 });

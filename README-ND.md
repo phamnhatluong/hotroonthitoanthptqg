@@ -44,3 +44,21 @@ Ngoài bậc ba, đề có thêm câu **có hình đồ thị**: hàm trùng ph�
 - Đáp án 180 câu (TN, Đ/S, trả lời ngắn) do mình giải và đối chiếu thủ công từ ảnh đề, đã kiểm tra bộ chấm nhận đúng mọi đáp án. Đề cương không kèm đáp án nên **thầy cô nên duyệt lại**; sai câu nào, sửa trong `js/dc-data.js` (mã câu → đáp án). Phần IV (tự luận) không có đáp án sẵn: AI nhận chính ảnh đề để chấm.
 - **2. AI tạo đề theo đề cương**: cùng form và ma trận nhưng đổi số liệu bằng bộ sinh có kiểm chứng; bài toán thực tế luôn bật (đã bỏ ô tích).
 - Vẽ đồ thị: trục có mũi tên, lưới ô vuông tỉ lệ 1:1, số chia cạnh trục, nhãn điểm không đè nhau, nét vẽ trơn; khung nhìn tự vừa quanh cực trị/tiệm cận.
+
+## 8. Diễn đàn + trò chuyện (nd9)
+- **Diễn đàn** (`#/forum`): đăng bài theo chuyên mục (Hỏi bài, Thảo luận, Chia sẻ tài liệu, Thông báo – chỉ quản trị), bình luận thời gian thực, tìm kiếm/lọc, báo cáo, nút "✉ Nhắn riêng" tới tác giả. Nội dung hỗ trợ **in đậm** và công thức `$x^2$`; HTML bị chặn. Quản trị ghim/xóa bài; chủ bài xóa bài của mình.
+- **Trò chuyện** (`#/chat`): **Phòng chung** cho mọi người + **tin nhắn riêng** 1-1, thời gian thực, chấm xanh tin chưa đọc ở menu, tìm người theo tên/lớp ("＋ Tin nhắn mới"). Dùng được trên điện thoại.
+- **Quản trị → "Diễn đàn & chat"**: xử lý báo cáo (xóa nội dung, cấm người đăng, bỏ qua), cấm/gỡ cấm người dùng, xem bài mới.
+- **Việc cần làm**: dán lại `firestore.rules` mới (thêm `forumPosts`, `chatGeneral`, `dmThreads`, `publicUsers`, `bans`, `forumReports`) rồi Publish.
+- **Quyền riêng tư**: tin nhắn riêng chỉ hai người đọc được — quản trị viên cũng không đọc được (đây là lựa chọn; nếu nhà trường cần giám sát an toàn cho học sinh thì phải đổi luật và nói rõ trong điều khoản). Danh bạ công khai chỉ có họ tên, lớp, trường và chỉ gồm người đã mở Diễn đàn/Trò chuyện.
+- **Giới hạn**: giới hạn tốc độ (đăng bài 20 giây/lần, chat 0,8 giây/tin) làm ở trình duyệt nên chỉ ngăn nhầm lẫn; không có bộ lọc từ ngữ tự động; tin nhắn riêng không có chức năng báo cáo; xóa bài không tự xóa bình luận con (không còn hiển thị).
+
+## 9. Nâng cấp mạng xã hội, tích hợp ý tưởng từ dự án Koobekaf (nd10)
+Đã đọc dự án Koobekaf (mạng xã hội kiểu Facebook: bảng tin có ảnh, thích, bình luận lồng nhau, chat chung, trang cá nhân) và đưa các chức năng đó vào Diễn đàn/Trò chuyện của web này. **Không** dùng mã gốc vì nó đăng nhập giả bằng localStorage, chèn nội dung bằng innerHTML (lỗ hổng XSS) và gọi khóa Firebase/Cloudinary của chủ repo kia; ở đây dùng đăng nhập Firebase thật, hiển thị an toàn và Storage của chính web.
+- **Bảng tin** (`#/forum`): ô "Bạn đang nghĩ gì?", bài có **ảnh**, nút **Thích** (có số lượt), sửa/xóa bài của mình, ghim (quản trị), tìm kiếm/lọc.
+- **Bình luận**: có **ảnh**, **trả lời** (lồng 1 cấp), **thích**, báo cáo, xóa.
+- **Thông báo** (biểu tượng chuông ở thanh trên): có người bình luận bài của bạn, trả lời bình luận của bạn, thích bài/bình luận của bạn. Bấm để mở đúng bài; có "Đánh dấu đã đọc tất cả".
+- **Trang cá nhân** (`#/u/<id>`, menu "Trang cá nhân"): ảnh đại diện, ảnh bìa, giới thiệu, tab Bài viết / Giới thiệu / Ảnh; nút Nhắn tin. Tên trong bài, bình luận, chat đều bấm được để xem trang cá nhân.
+- **Chat**: gửi **ảnh** ở Phòng chung và tin nhắn riêng, avatar cạnh tin nhắn, bấm ảnh để phóng to; **hộp chat nổi** (nút tròn góc phải dưới) vào Phòng chung ở mọi trang.
+- **Việc cần làm**: dán lại **cả hai** `firestore.rules` và `storage.rules` (thêm `notifications`, ảnh `social/` và `chat/`) rồi Publish. Chưa dán `storage.rules` thì tải ảnh báo lỗi nhưng chữ vẫn dùng được.
+- **Giới hạn**: ảnh tự thu nhỏ (bài ≤ 700 KB, chat ≤ 500 KB, đại diện ≤ 150 KB) nhưng Storage vẫn tốn dung lượng — nên theo dõi hạn mức miễn phí; địa chỉ ảnh có thể chia sẻ cho người ngoài nếu ai đó sao chép liên kết; chưa có xóa ảnh cũ khi xóa bài; thông báo do máy người thực hiện tạo nên người rành kỹ thuật có thể gửi thông báo giả (rules chỉ giới hạn khuôn dạng).
