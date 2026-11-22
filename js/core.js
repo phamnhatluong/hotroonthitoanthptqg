@@ -183,6 +183,7 @@
   var NAV = [
     ['#/', 'Trang chủ', 'home'], ['#/learn', 'Học theo chương', 'book'], ['#/practice', 'Luyện tập', 'target'], ['#/exams', 'Đề thi', 'file'], ['#/forum', 'Diễn đàn', 'book'], ['#/chat', 'Trò chuyện', 'chat'], ['#/u/me', 'Trang cá nhân', 'user'], ['#/tutor', 'Gia sư AI', 'bulb']
   ];
+  var BN_MAIN = ['Trang chủ', 'Luyện tập', 'Đề thi', 'Diễn đàn'];
   var NAV2 = [['#/formulas', 'Kho công thức', 'bulb'], ['#/assess', 'Đánh giá năng lực', 'target'], ['#/shared', 'Thư viện đề', 'inbox'], ['#/graph', 'Vẽ đồ thị', 'chart'], ['#/casio', 'Casio', 'calc'], ['#/casio-sim', 'Mô phỏng Casio', 'calc'], ['#/cheat', 'Phát hiện gian lận', 'shield'], ['#/stats', 'Thống kê', 'chart'], ['#/plan', 'Lộ trình', 'cal']];
   function isOn(href, p) { return href === '#/' ? p === '/' : ('#' + p).indexOf(href) === 0 && (href !== '#/casio' || p === '/casio'); }
   function setSbc(on) { document.body.classList.toggle('sbc', on); try { localStorage.setItem('sbc', on ? '1' : '0'); } catch (_) {} }
@@ -221,8 +222,10 @@
 
     // Bottom nav (mobile)
     var bn = App.clear(document.getElementById('bnav'));
-    NAV.forEach(function (n) { var on = isOn(n[0], p); bn.appendChild(h('a', { href: n[0], class: on ? 'on' : '', 'aria-current': on ? 'page' : null }, App.icon(n[2]), h('span', null, n[1] === 'Học theo chương' ? 'Học' : n[1]))); });
-    var moreOn = ['/casio', '/casio-sim', '/cheat', '/stats', '/plan', '/account', '/settings', '/status'].some(function (x) { return p.indexOf(x) === 0; }) || p.indexOf('/admin') === 0;
+    // Chỉ 4 mục chính + "Thêm" để dễ bấm trên điện thoại; các mục còn lại nằm trong menu "Thêm"
+    var extraOn = false;
+    NAV.forEach(function (n) { var on = isOn(n[0], p); if (BN_MAIN.indexOf(n[1]) < 0) { if (on) extraOn = true; return; } bn.appendChild(h('a', { href: n[0], class: on ? 'on' : '', 'aria-current': on ? 'page' : null }, App.icon(n[2]), h('span', null, n[1]))); });
+    var moreOn = extraOn || ['/casio', '/casio-sim', '/cheat', '/stats', '/plan', '/account', '/settings', '/status'].some(function (x) { return p.indexOf(x) === 0; }) || p.indexOf('/admin') === 0;
     bn.appendChild(h('button', { type: 'button', class: moreOn ? 'on' : '', 'aria-haspopup': 'dialog', onclick: function () { App.moreMenu(); } }, App.icon('more'), h('span', null, 'Thêm')));
 
     // Footer
@@ -234,6 +237,7 @@
   };
   App.moreMenu = function () {
     var u = App.state.user; var m = h('div', { class: 'more' });
+    NAV.forEach(function (n) { if (BN_MAIN.indexOf(n[1]) < 0) m.appendChild(h('a', { href: n[0], onclick: function () { App.closeSheet(true); } }, App.icon(n[2]), n[1])); });
     NAV2.forEach(function (n) { m.appendChild(h('a', { href: n[0], onclick: function () { App.closeSheet(true); } }, App.icon(n[2]), n[1])); });
     if (u && u.role === 'admin') m.appendChild(h('a', { href: '#/admin', onclick: function () { App.closeSheet(true); } }, App.icon('shield'), 'Quản trị'));
     if (u) m.appendChild(h('a', { href: '#/account', onclick: function () { App.closeSheet(true); } }, App.icon('user'), 'Tài khoản'));

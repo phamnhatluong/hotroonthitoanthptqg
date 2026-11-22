@@ -198,6 +198,7 @@
     var u = App.state.user;
     if (W.on && (!u || !u.uid || W.uid !== u.uid)) stopWatch();
     if (u && u.uid) { if (!W.on && (W.fails || 0) < 3) startWatch(); }
+    var more = document.querySelector('#bnav button'); if (more) { var mb = more.querySelector('.nav-badge'); if (W.badge > 0) { if (!mb) { mb = document.createElement('span'); mb.className = 'nav-badge'; more.appendChild(mb); } mb.textContent = W.badge > 9 ? '9+' : String(W.badge); } else if (mb) mb.remove(); }
     document.querySelectorAll('a[href="#/chat"]').forEach(function (a) { var b = a.querySelector('.nav-badge'); if (W.badge > 0) { if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; a.appendChild(b); } b.textContent = W.badge > 9 ? '9+' : String(W.badge); } else if (b) b.remove(); });
   }, 1500);
 

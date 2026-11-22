@@ -1,10 +1,10 @@
 /*
  * MTSocial — phần "mạng xã hội" dùng chung cho diễn đàn/trò chuyện (tham khảo ý tưởng chức năng của dự án Koobekaf, viết lại cho web này):
- *   • tiện ích Firestore (api, me, users), ảnh (chọn → thu nhỏ → tải lên Storage), avatar, bong bóng chat, xem ảnh phóng to
+ *   • tiện ích Firestore (api, me, users), ảnh (chọn → thu nhỏ → tải lên Cloudinary), avatar, bong bóng chat, xem ảnh phóng to
  *   • Thông báo (chuông ở thanh trên): bình luận, trả lời, lượt thích — lưu ở notifications/<uid>/items
  *   • Trang cá nhân #/u/:uid (ảnh đại diện, ảnh bìa, giới thiệu, tab Bài viết / Giới thiệu / Ảnh)
  *   • Hộp chat nổi (góc phải dưới) vào Phòng chung ở mọi trang
- * Khác với bản gốc: đăng nhập thật bằng Firebase Auth, nội dung hiển thị qua MDRender (không chèn HTML), ảnh thu nhỏ rồi lưu ở Storage của CHÍNH web này.
+ * Khác với bản gốc: đăng nhập thật bằng Firebase Auth, nội dung hiển thị qua MDRender (không chèn HTML), ảnh thu nhỏ rồi lưu ở Cloudinary của CHÍNH web này.
  */
 (function () {
   'use strict';
@@ -32,7 +32,7 @@
     var m = S.me(), sig = [m.name, m.className, m.school].join('|'); if (pubSig === sig) return Promise.resolve();
     var ref = A.F.doc(A.db, 'publicUsers', m.uid);
     return A.F.getDoc(ref).then(function (d) { S.mine = d.exists() ? d.data() : {}; }).catch(function () {}).then(function () {
-      return A.F.setDoc(ref, { uid: m.uid, name: m.name, className: m.className, school: m.school, updatedAt: Date.now() }, { merge: true }).then(function () { pubSig = sig; }).catch(function () {});
+      return A.F.setDoc(ref, { uid: m.uid, name: m.name, className: window.MTNorm ? MTNorm.cls(m.className) : m.className, school: window.MTNorm ? MTNorm.schoolLocal(m.school) : m.school, updatedAt: Date.now() }, { merge: true }).then(function () { pubSig = sig; }).catch(function () {});
     });
   };
   S.users = function (A) { if (usersCache && Date.now() - usersAt < 60000) return Promise.resolve(usersCache); return A.F.getDocs(A.F.query(A.F.collection(A.db, 'publicUsers'), A.F.limit(800))).then(function (s) { usersCache = S.docs(s); usersAt = Date.now(); return usersCache; }); };

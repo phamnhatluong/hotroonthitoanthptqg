@@ -20,6 +20,12 @@
       var users = {};
       profs.forEach(function (p) { users[p.uid || p.id] = { uid: p.uid || p.id, name: p.name, email: p.email, className: p.className, school: p.school, createdAt: p.createdAt, lastLoginAt: p.lastLoginAt, attempts: [] }; });
       scores.forEach(function (x) { var u = users[x.uid] || (users[x.uid] = { uid: x.uid, name: x.name, email: x.email, className: x.className, school: x.school, attempts: [] }); if (!u.className && x.className) u.className = x.className; if (!u.school && x.school) u.school = x.school; u.attempts.push(x); });
+      // Gộp các cách gõ khác nhau của cùng một lớp/trường (mt-norm.js) để lọc và thống kê đúng
+      if (window.MTNorm) {
+        var rawSchools = []; Object.keys(users).forEach(function (k) { var u = users[k]; if (u.school) rawSchools.push(u.school); u.attempts.forEach(function (x) { if (x.school) rawSchools.push(x.school); }); });
+        var sidx = MTNorm.index(rawSchools);
+        Object.keys(users).forEach(function (k) { var u = users[k]; u.school = u.school ? sidx.canon(u.school) : u.school; u.className = u.className ? MTNorm.cls(u.className) : u.className; u.attempts.forEach(function (x) { if (x.school) x.school = sidx.canon(x.school); if (x.className) x.className = MTNorm.cls(x.className); }); });
+      }
       var list = Object.keys(users).map(function (k) {
         var u = users[k], a = u.attempts; u.n = a.length; u.best = a.length ? Math.max.apply(null, a.map(function (x) { return x.score10; })) : null; u.avg = a.length ? a.reduce(function (s, x) { return s + x.score10; }, 0) / a.length : null;
         u.warn = a.reduce(function (s, x) { return s + (x.cheatWarnings || 0); }, 0); u.cam = a.reduce(function (s, x) { return s + (x.cheatCamera || 0); }, 0); u.copy = a.reduce(function (s, x) { return s + (x.cheatCopy || 0); }, 0);

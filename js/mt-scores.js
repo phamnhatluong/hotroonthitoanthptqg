@@ -54,6 +54,7 @@
   function csvCell(v) { v = String(v == null ? '' : v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   function adminTab() {
     return MTCloud.init().then(function () { return MTCloud.listScores(2000); }).then(function (rows) {
+      if (window.MTNorm) { var six = MTNorm.index(rows.map(function (x) { return x.school; }).filter(Boolean)); rows.forEach(function (x) { if (x.school) x.school = six.canon(x.school); if (x.className) x.className = MTNorm.cls(x.className); }); }
       var root = h('div', { class: 'col', style: { gap: '12px' } }), body = h('div', { class: 'col', style: { gap: '12px' } });
       var q = h('input', { type: 'search', placeholder: 'Tìm theo tên hoặc email…', 'aria-label': 'Tìm người dùng' }), ex = h('select', { 'aria-label': 'Lọc theo đề' }, h('option', { value: '' }, 'Tất cả đề'));
       var names = rows.map(function (x) { return x.examName; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(); names.forEach(function (n) { ex.appendChild(h('option', { value: n }, n)); });

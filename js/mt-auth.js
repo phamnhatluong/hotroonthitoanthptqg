@@ -47,9 +47,10 @@
     var u = App.state.user; if (!u || !u.uid) return Promise.resolve();
     putLocal(u.uid, v); if (window.App && App.renderHeader) App.renderHeader();
     if (!(window.MTCloud && MTCloud.firebaseReady())) return Promise.resolve();
-    // đồng bộ lên Firebase Storage nếu quy tắc đã được dán (không bắt buộc)
-    if (v && v.t === 'img') return MTCloud.saveAvatar(v.d).catch(function () {});
-    return MTCloud.deleteAvatar().catch(function () {});
+    // đồng bộ: ảnh lên Cloudinary, URL lưu ở publicUsers/<uid>.avatarUrl (không cần Firebase Storage; không bắt buộc, lỗi thì chỉ còn ảnh trên máy này)
+    var setMine = function (url) { if (window.MTSocial && MTSocial.mine) MTSocial.mine.avatarUrl = url || ''; };
+    if (v && v.t === 'img') { var pr = u.profile || {}; return MTCloud.saveAvatar(v.d, { name: u.name, className: window.MTNorm ? MTNorm.cls(pr.className) : pr.className, school: window.MTNorm ? MTNorm.schoolLocal(pr.school) : pr.school }).then(setMine).catch(function () {}); }
+    return MTCloud.deleteAvatar().then(function () { setMine(''); }).catch(function () {});
   }
   A.avatarCard = function () {
     var u = App.state.user, box = h('div', { class: 'card col' }), prev = h('div', { class: 'av-prev' });

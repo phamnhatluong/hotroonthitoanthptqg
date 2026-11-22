@@ -3,7 +3,7 @@
  * Cấu hình ở cloud-config.js (window.MT_CLOUD). Chưa cấu hình → mọi hàm "lưu" từ chối nhẹ nhàng, giao diện báo "chưa cấu hình".
  *
  * Bố cục dữ liệu:
- *   Firebase Storage : users/<uid>/cheat-reports/<thời-gian>-<camera|video>-<mã>.json   (chỉ chủ tài khoản đọc/ghi: storage.rules)
+ *   Firebase Storage : (chỉ báo cáo JSON) users/<uid>/cheat-reports/<thời-gian>-<camera|video>-<mã>.json   (chỉ chủ tài khoản đọc/ghi: storage.rules)
  *   Cloudinary       : <folder>/<uid>/cheat/<mã-ngẫu-nhiên>    (tag: mathtutor, uid_<uid>)
  * Phần thuần logic (không DOM/Firebase) kiểm thử bằng Node: tests/cloud-core.js
  */
@@ -90,18 +90,33 @@
 
   // ------------------------------------------------------------------ Cloudinary (tải ảnh lên, có hàng đợi để không làm giật khi đang nhận diện)
   var upQ = makeQueue(2);
-  function uploadImage(blob) {
+  /** Tải một Blob ảnh lên Cloudinary (unsigned preset), có hàng đợi + thử lại 1 lần. Trả {url, public_id}. */
+  function cdUpload(blob, pid, tags) {
     if (!cloudinaryReady()) return Promise.reject(new Error('Chưa cấu hình Cloudinary (xem README-CLOUD.md).'));
-    return needUser().then(function (u) {
-      var c = cfg().cloudinary, pid = folderRoot() + '/' + u.uid + '/cheat/' + Date.now().toString(36) + rnd(8);
-      function once() {
-        var fd = new FormData(); fd.append('file', blob, 'evidence.jpg'); fd.append('upload_preset', c.uploadPreset); fd.append('public_id', pid); fd.append('tags', 'mathtutor,uid_' + u.uid);
-        return fetch('https://api.cloudinary.com/v1_1/' + encodeURIComponent(c.cloudName) + '/image/upload', { method: 'POST', body: fd }).then(function (r) {
-          return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.secure_url) throw new Error('Cloudinary: ' + (j.error && j.error.message || r.status)); return { url: j.secure_url, public_id: j.public_id || pid }; });
-        });
-      }
-      return upQ.add(function () { return once().catch(function () { return once(); }); });
-    });
+    var c = cfg().cloudinary;
+    function once() {
+      var fd = new FormData(); fd.append('file', blob, 'image.jpg'); fd.append('upload_preset', c.uploadPreset); fd.append('public_id', pid); fd.append('tags', tags);
+      return fetch('https://api.cloudinary.com/v1_1/' + encodeURIComponent(c.cloudName) + '/image/upload', { method: 'POST', body: fd }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.secure_url) throw new Error('Cloudinary: ' + (j.error && j.error.message || r.status)); return { url: j.secure_url, public_id: j.public_id || pid }; });
+      });
+    }
+    return upQ.add(function () { return once().catch(function () { return once(); }); });
+  }
+  function cleanSeg(x) { return String(x || '').replace(/\.[A-Za-z0-9]+$/, '').replace(/[^A-Za-z0-9_\-]/g, '-').slice(0, 60) || 'img'; }
+  /**
+   * Tải ảnh lên Cloudinary.
+   *  - uploadImage(blob)        : ảnh minh chứng của công cụ "Phát hiện gian lận" → {url, public_id}   (<folder>/<uid>/cheat/…)
+   *  - uploadImage(path, blob)  : ảnh diễn đàn / chat / trang cá nhân (path dạng "social/<uid>/p-123.jpg" hoặc "chat/<uid>/…") → trả về URL (chuỗi)  (<folder>/<uid>/social|chat/…)
+   */
+  function uploadImage(a, b) {
+    if (typeof a === 'string') {
+      var parts = a.split('/').filter(Boolean), kind = parts[0] === 'chat' ? 'chat' : 'social';
+      return needUser().then(function (u) {
+        var pid = folderRoot() + '/' + u.uid + '/' + kind + '/' + cleanSeg(parts[parts.length - 1]) + '-' + rnd(5);
+        return cdUpload(b, pid, 'mathtutor,uid_' + u.uid + ',' + kind).then(function (r) { return r.url; });
+      });
+    }
+    return needUser().then(function (u) { return cdUpload(a, folderRoot() + '/' + u.uid + '/cheat/' + Date.now().toString(36) + rnd(8), 'mathtutor,uid_' + u.uid); });
   }
   function deleteImages(ids) {
     var ep = cfg().deleteEndpoint; if (!ids.length) return Promise.resolve({ deleted: [] });
@@ -145,14 +160,35 @@
   function sendVerification() { return needUser().then(function () { return S.A.sendEmailVerification(S.auth.currentUser); }).catch(function (e) { throw Object.assign(new Error(errMsg(e)), { code: e && e.code }); }); }
   function reloadUser() { return needUser().then(function () { return S.auth.currentUser.reload(); }).then(function () { return S.auth.currentUser.getIdToken(true).catch(function () {}); }).then(function () { var u = S.auth.currentUser; setUser(u); return state.user; }); }
   function setDisplayName(name) { return needUser().then(function () { return S.A.updateProfile(S.auth.currentUser, { displayName: String(name || '').slice(0, 60) }); }).then(function () { setUser(S.auth.currentUser); }); }
-  var AV = function (uid) { return 'users/' + uid + '/avatar/avatar.jpg'; };
-  function saveAvatar(dataUrl) { return needUser().then(function (u) { if (String(dataUrl).length > 180000) throw new Error('Ảnh quá lớn.'); return S.St.uploadString(S.St.ref(S.storage, AV(u.uid)), dataUrl, 'data_url', { contentType: 'image/jpeg' }); }); }
-  function loadAvatar() {
-    return needUser().then(function (u) { return S.St.getBytes(S.St.ref(S.storage, AV(u.uid)), 200 * 1024); }).then(function (buf) {
-      var bytes = new Uint8Array(buf), s = ''; for (var i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192)); return 'data:image/jpeg;base64,' + btoa(s);
+  function dataUrlToBlob(d) {
+    var m = /^data:([^;,]+)(;base64)?,(.*)$/.exec(String(d || '')); if (!m) throw new Error('Ảnh không hợp lệ.');
+    var bin = m[2] ? atob(m[3]) : decodeURIComponent(m[3]), n = bin.length, u8 = new Uint8Array(n); for (var i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
+    return new Blob([u8], { type: m[1] });
+  }
+  /** Ghi avatarUrl vào hồ sơ công khai (publicUsers/<uid>) — cùng chỗ trang cá nhân/diễn đàn đọc. `extra` = {name, className, school} để tạo hồ sơ nếu chưa có. */
+  function setPublicAvatar(uid, url, extra) {
+    return needFs().then(function () {
+      var F = S.FS, d = { uid: uid, avatarUrl: url, updatedAt: Date.now() }; extra = extra || {};
+      if (extra.name) d.name = String(extra.name).slice(0, 80); if (extra.className) d.className = String(extra.className).slice(0, 40); if (extra.school) d.school = String(extra.school).slice(0, 100);
+      return F.setDoc(F.doc(S.db, 'publicUsers', uid), d, { merge: true });
     });
   }
-  function deleteAvatar() { return needUser().then(function (u) { return S.St.deleteObject(S.St.ref(S.storage, AV(u.uid))); }); }
+  /** Tải ảnh đại diện (data URL JPEG) lên Cloudinary rồi lưu URL vào publicUsers. Trả về URL ảnh. */
+  function saveAvatar(dataUrl, extra) {
+    return needUser().then(function (u) {
+      if (String(dataUrl).length > 180000) throw new Error('Ảnh quá lớn.');
+      return cdUpload(dataUrlToBlob(dataUrl), folderRoot() + '/' + u.uid + '/avatar/' + Date.now().toString(36) + rnd(5), 'mathtutor,uid_' + u.uid + ',avatar')
+        .then(function (r) { return setPublicAvatar(u.uid, r.url, extra).then(function () { return r.url; }); });
+    });
+  }
+  /** Đọc URL ảnh đại diện đã lưu (null nếu chưa có). */
+  function loadAvatar() {
+    return needFs().then(function () { return S.FS.getDoc(S.FS.doc(S.db, 'publicUsers', state.user.uid)); }).then(function (d) {
+      var u = d.exists() ? d.data().avatarUrl : ''; return validImageUrl(u) ? u : null;
+    });
+  }
+  /** Xóa liên kết ảnh đại diện (ảnh trên Cloudinary không bị xóa vì preset không ký). */
+  function deleteAvatar() { return needUser().then(function (u) { return setPublicAvatar(u.uid, '', null); }); }
 
 
   // ------------------------------------------------------------------ Điểm thi lên Firestore (bộ sưu tập examScores)
@@ -182,11 +218,6 @@
   function fsApi() { return needFs().then(function (st) { return { F: st.FS, db: st.db, uid: state.user && state.user.uid }; }); }
 
 
-  /** Tải ảnh (Blob JPEG) lên Firebase Storage rồi trả về URL tải về. Đường dẫn phải nằm trong social/<uid>/… hoặc chat/<uid>/… (xem storage.rules). */
-  function uploadImage(path, blob) {
-    return needUser().then(function () { return S.St.uploadBytes(S.St.ref(S.storage, path), blob, { contentType: 'image/jpeg' }); }).then(function (r) { return S.St.getDownloadURL(r.ref); })
-      .catch(function (e) { throw Object.assign(new Error(/unauthorized|permission/i.test((e && (e.code || e.message)) || '') ? 'Storage từ chối tải ảnh. Hãy dán storage.rules mới vào Firebase Console → Storage → Rules và Publish.' : errMsg(e)), { code: e && e.code }); });
-  }
 
   return { uploadImage: uploadImage, fsApi: fsApi, getProfile: getProfile, saveProfile: saveProfile, listProfiles: listProfiles, saveScore: saveScore, listScores: listScores, deleteScore: deleteScore, sendVerification: sendVerification, reloadUser: reloadUser, setDisplayName: setDisplayName, saveAvatar: saveAvatar, loadAvatar: loadAvatar, deleteAvatar: deleteAvatar, state: state, cfg: cfg, firebaseReady: firebaseReady, cloudinaryReady: cloudinaryReady, deleteReady: function () { return !!cfg().deleteEndpoint; }, folderRoot: folderRoot, init: init, onAuth: onAuth, signIn: signIn, signUp: signUp, signInGoogle: signInGoogle, resetPassword: resetPassword, signOut: signOut,
     uploadImage: uploadImage, deleteImages: deleteImages, saveReport: saveReport, listReports: listReports, getReport: getReport, deleteReport: deleteReport,

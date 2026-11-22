@@ -1,3 +1,10 @@
+## nd12 — thanh dưới mobile gọn, chuẩn hóa lớp/trường, ảnh lên Cloudinary (2026-11-22)
+- **Thanh điều hướng dưới (mobile):** chỉ còn 4 mục (Trang chủ, Luyện tập, Đề thi, Diễn đàn) + "Thêm"; nút cao ≥58px. Các mục khác (Học, Trò chuyện, Trang cá nhân, Gia sư AI…) nằm trong menu "Thêm"; tin nhắn chưa đọc hiện chấm đỏ ở nút "Thêm". CSS chỉ áp dụng cho màn hình < 900px.
+- **Chuẩn hóa lớp/trường (`js/mt-norm.js`):** "12a1 / 12 A1 / Lớp 12-A1" → `12A1`; "Trường THPT Nguyễn Du / thpt nguyen du / T.H.P.T Nguyễn Du / Nguyễn Du" → `THPT Nguyễn Du`. Áp dụng khi lưu hồ sơ (có gợi ý trường đã có và dòng "Sẽ được lưu là…"), tự sửa hồ sơ cũ khi đăng nhập, ghi danh bạ công khai, và gộp dữ liệu cũ ở tab Quản trị (danh sách người dùng, điểm).
+- **Ảnh lưu ở Cloudinary, không dùng Firebase Storage:** ảnh đại diện (URL lưu ở `publicUsers/<uid>.avatarUrl`), ảnh diễn đàn, chat, ảnh bìa và ảnh trang cá nhân → `<folder>/<uid>/avatar|social|chat/…`.
+- **Sửa lỗi:** `cloud-account.js` có hai hàm cùng tên `uploadImage` (bản Cloudinary cho "Phát hiện gian lận" bị bản Storage ghi đè) → gộp thành một hàm nhận `(blob)` hoặc `(path, blob)`.
+- Chưa đổi: báo cáo JSON của công cụ "Phát hiện gian lận" vẫn lưu ở Firebase Storage (không phải ảnh).
+
 ## nd1 — Đăng nhập bắt buộc, quản trị riêng, ảnh đại diện, Luyện thi giữa kì 1 Nguyễn Du
 Xem README-ND.md.
 
