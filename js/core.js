@@ -200,12 +200,48 @@
   App.confirmLogout = function () {
     App.modal('Đăng xuất?', h('p', null, 'Bạn sẽ cần đăng nhập lại để tiếp tục. Bài đang làm dở sẽ được giữ lại nếu đã tự lưu.'), [{ label: 'Ở lại' }, { label: 'Đăng xuất', cls: 'pri', onclick: function (close) { close(); (window.MTAuth ? MTAuth.signOut() : App.post('/api/auth/logout').then(function () { App.state.user = null; App.go('#/'); })); } }]);
   };
-  var NAV = [
-    ['#/', 'Trang chủ', 'home'], ['#/learn', 'Học theo chương', 'book'], ['#/practice', 'Luyện tập', 'target'], ['#/exams', 'Đề thi', 'file'], ['#/forum', 'Diễn đàn', 'book'], ['#/chat', 'Trò chuyện', 'chat'], ['#/u/me', 'Trang cá nhân', 'user'], ['#/tutor', 'Gia sư AI', 'bulb'],
-    ['#/rewards', 'Trung tâm thưởng', 'gift'], ['#/arena', 'Đấu trường xếp hạng', 'trophy'], ['#/world', 'MathTutor World', 'cube']
+  var NAV_GROUPS = [
+    {
+      title: 'Học tập',
+      items: [
+        ['#/', 'Trang chủ', 'home', 'Trang chủ'],
+        ['#/learn', 'Học theo chương', 'book', 'Học'],
+        ['#/practice', 'Luyện tập', 'target', 'Luyện tập'],
+        ['#/exams', 'Đề thi', 'file', 'Đề thi']
+      ]
+    },
+    {
+      title: 'Trợ giúp',
+      items: [
+        ['#/tutor', 'Gia sư AI', 'bulb'],
+        ['#/formulas', 'Kho công thức', 'list'],
+        ['#/casio', 'Casio', 'calc'],
+        ['#/graph', 'Vẽ đồ thị', 'trend']
+      ]
+    },
+    {
+      title: 'Cộng đồng',
+      items: [
+        ['#/forum', 'Diễn đàn', 'inbox'],
+        ['#/chat', 'Trò chuyện', 'chat'],
+        ['#/rewards', 'Trung tâm thưởng', 'gift'],
+        ['#/world', 'MathTutor World', 'cube']
+      ]
+    }
   ];
-  var BN_MAIN = ['Trang chủ', 'Luyện tập', 'Đề thi', 'Diễn đàn'];
-  var NAV2 = [['#/formulas', 'Kho công thức', 'bulb'], ['#/assess', 'Đánh giá năng lực', 'target'], ['#/shared', 'Thư viện đề', 'inbox'], ['#/graph', 'Vẽ đồ thị', 'chart'], ['#/casio', 'Casio', 'calc'], ['#/casio-sim', 'Mô phỏng Casio', 'calc'], ['#/cheat', 'Phát hiện gian lận', 'shield'], ['#/stats', 'Thống kê', 'chart'], ['#/plan', 'Lộ trình', 'cal']];
+  var NAV_MORE = [
+    ['#/assess', 'Đánh giá năng lực', 'target'],
+    ['#/plan', 'Lộ trình', 'cal'],
+    ['#/stats', 'Thống kê', 'chart'],
+    ['#/shared', 'Thư viện đề', 'file'],
+    ['#/casio-sim', 'Mô phỏng Casio', 'calc'],
+    ['#/arena', 'Đấu trường xếp hạng', 'trophy'],
+    ['#/u/me', 'Trang cá nhân', 'user'],
+    ['#/cheat', 'Phát hiện gian lận', 'shield']
+  ];
+  var BN_MAIN = NAV_GROUPS[0].items;
+  App._hdrHooks = [];
+  App.onHeaderRender = function (fn) { if (typeof fn === 'function') App._hdrHooks.push(fn); };
   function isOn(href, p) { return href === '#/' ? p === '/' : ('#' + p).indexOf(href) === 0 && (href !== '#/casio' || p === '/casio'); }
   function setSbc(on) { document.body.classList.toggle('sbc', on); try { localStorage.setItem('sbc', on ? '1' : '0'); } catch (_) {} }
   try { if (localStorage.getItem('sbc') === '1') document.body.classList.add('sbc'); } catch (_) {}
@@ -217,13 +253,24 @@
     var p = App.parseHash().path; var u = App.state.user; var isAdmin = u && u.role === 'admin'; var st = App.state.status;
     var logo = function () { return h('a', { class: 'logo', href: '#/', 'aria-label': 'MathTutor – trang chủ' }, h('b', null, 'π'), h('span', null, 'MathTutor')); };
 
-    // Sidebar (desktop)
+    // Sidebar (desktop): 3 nhóm gọn (tối đa 4 mục/nhóm) + nhóm mở rộng thu gọn
     var sb = App.clear(document.getElementById('sb'));
     sb.appendChild(logo());
     var nav = h('nav', { 'aria-label': 'Điều hướng chính' });
-    NAV.forEach(function (n) { var on = isOn(n[0], p); nav.appendChild(h('a', { href: n[0], class: on ? 'on' : '', 'aria-current': on ? 'page' : null, 'data-tip': n[1] }, App.icon(n[2]), h('span', { class: 'lbl' }, n[1]))); });
-    nav.appendChild(h('div', { class: 'sect' }, 'Công cụ'));
-    NAV2.forEach(function (n) { var on = isOn(n[0], p); nav.appendChild(h('a', { href: n[0], class: on ? 'on' : '', 'aria-current': on ? 'page' : null, 'data-tip': n[1] }, App.icon(n[2]), h('span', { class: 'lbl' }, n[1]))); });
+    NAV_GROUPS.forEach(function (grp, gi) {
+      if (gi > 0) nav.appendChild(h('div', { class: 'sect' }, grp.title));
+      grp.items.forEach(function (n) {
+        var on = isOn(n[0], p);
+        nav.appendChild(h('a', { href: n[0], class: on ? 'on' : '', 'aria-current': on ? 'page' : null, 'data-tip': n[1] }, App.icon(n[2]), h('span', { class: 'lbl' }, n[1])));
+      });
+    });
+    var moreHasActive = NAV_MORE.some(function (n) { return isOn(n[0], p); });
+    var moreDet = h('details', { class: 'sb-more', open: moreHasActive || null }, h('summary', null, 'Mở rộng'));
+    NAV_MORE.forEach(function (n) {
+      var on = isOn(n[0], p);
+      moreDet.appendChild(h('a', { href: n[0], class: on ? 'on' : '', 'aria-current': on ? 'page' : null, 'data-tip': n[1] }, App.icon(n[2]), h('span', { class: 'lbl' }, n[1])));
+    });
+    nav.appendChild(moreDet);
     if (isAdmin) { var on = p.indexOf('/admin') === 0; nav.appendChild(h('a', { href: '#/admin', class: on ? 'on' : '', 'aria-current': on ? 'page' : null, 'data-tip': 'Quản trị' }, App.icon('shield'), h('span', { class: 'lbl' }, 'Quản trị'))); }
     sb.appendChild(nav);
     var foot = h('div', { class: 'sb-foot' });
@@ -242,29 +289,39 @@
       hd.appendChild(h('button', { class: 'hbtn d-only', type: 'button', 'aria-label': 'Đăng xuất', 'data-tip': 'Đăng xuất', onclick: function () { App.confirmLogout(); } }, App.icon('out')));
     } else hd.appendChild(h('a', { class: 'btn sm pri', href: '#/login' }, 'Đăng nhập'));
 
-    // Bottom nav (mobile)
+    // Bottom nav (mobile): 4 lối học chính (Trang chủ, Học, Luyện tập, Đề thi) + Thêm
     var bn = App.clear(document.getElementById('bnav'));
-    // Chỉ 4 mục chính + "Thêm" để dễ bấm trên điện thoại; các mục còn lại nằm trong menu "Thêm"
-    var extraOn = false;
-    NAV.forEach(function (n) { var on = isOn(n[0], p); if (BN_MAIN.indexOf(n[1]) < 0) { if (on) extraOn = true; return; } bn.appendChild(h('a', { href: n[0], class: on ? 'on' : '', 'aria-current': on ? 'page' : null }, App.icon(n[2]), h('span', null, n[1]))); });
-    var moreOn = extraOn || ['/casio', '/casio-sim', '/cheat', '/stats', '/plan', '/account', '/settings', '/status'].some(function (x) { return p.indexOf(x) === 0; }) || p.indexOf('/admin') === 0;
+    var mainHit = false;
+    BN_MAIN.forEach(function (n) {
+      var on = isOn(n[0], p);
+      if (on) mainHit = true;
+      bn.appendChild(h('a', { href: n[0], class: on ? 'on' : '', 'aria-current': on ? 'page' : null }, App.icon(n[2]), h('span', null, n[3] || n[1])));
+    });
+    var moreOn = !mainHit && p !== '/';
     bn.appendChild(h('button', { type: 'button', class: moreOn ? 'on' : '', 'aria-haspopup': 'dialog', onclick: function () { App.moreMenu(); } }, App.icon('more'), h('span', null, 'Thêm')));
 
     // Footer
     var f = App.clear(document.getElementById('ftr'));
-    f.appendChild(document.createTextNode('MathTutor – nội dung câu hỏi do bộ sinh tham số hóa, có kiểm chứng tự động. '));
-    if (st) f.appendChild(h('span', { class: 'tag ' + (st.ai.ready ? (st.ai.mock ? 'warn' : 'ok') : 'warn') }, st.ai.ready ? (st.ai.mock ? 'AI: MOCK (không phải AI thật)' : 'AI: đã kết nối') : 'AI: chưa kết nối'));
+    f.appendChild(document.createTextNode('MathTutor – câu hỏi kiểm chứng tự động. '));
+    if (st) f.appendChild(h('span', { class: 'tag ' + (st.ai.ready ? (st.ai.mock ? 'warn' : 'ok') : 'warn') }, st.ai.ready ? (st.ai.mock ? 'AI: chế độ thử nghiệm' : 'AI: sẵn sàng') : 'AI: chưa bật'));
     f.appendChild(document.createTextNode(' '));
-    f.appendChild(h('a', { href: '#/status' }, 'Trạng thái chức năng'));
+    f.appendChild(h('a', { href: '#/status' }, 'Trạng thái & kiểm chứng'));
+    App._hdrHooks.forEach(function (fn) { try { fn(); } catch (_) {} });
   };
   App.moreMenu = function () {
     var u = App.state.user; var m = h('div', { class: 'more' });
-    NAV.forEach(function (n) { if (BN_MAIN.indexOf(n[1]) < 0) m.appendChild(h('a', { href: n[0], onclick: function () { App.closeSheet(true); } }, App.icon(n[2]), n[1])); });
-    NAV2.forEach(function (n) { m.appendChild(h('a', { href: n[0], onclick: function () { App.closeSheet(true); } }, App.icon(n[2]), n[1])); });
+    function addSec(title, arr) {
+      m.appendChild(h('div', { class: 'more-sec' }, title));
+      arr.forEach(function (n) { m.appendChild(h('a', { href: n[0], onclick: function () { App.closeSheet(true); } }, App.icon(n[2]), n[1])); });
+    }
+    addSec('Trợ giúp Toán', NAV_GROUPS[1].items);
+    addSec('Cộng đồng & Thưởng', NAV_GROUPS[2].items);
+    addSec('Mở rộng', NAV_MORE);
+    m.appendChild(h('div', { class: 'more-sec' }, 'Tài khoản & Hệ thống'));
     if (u && u.role === 'admin') m.appendChild(h('a', { href: '#/admin', onclick: function () { App.closeSheet(true); } }, App.icon('shield'), 'Quản trị'));
     if (u) m.appendChild(h('a', { href: '#/account', onclick: function () { App.closeSheet(true); } }, App.icon('user'), 'Tài khoản'));
-    if (window.MTStatic) m.appendChild(h('a', { href: '#/settings', onclick: function () { App.closeSheet(true); } }, App.icon('gear'), 'Cài đặt AI và dữ liệu'));
-    m.appendChild(h('a', { href: '#/status', onclick: function () { App.closeSheet(true); } }, App.icon('check'), 'Trạng thái chức năng'));
+    if (window.MTStatic) m.appendChild(h('a', { href: '#/settings', onclick: function () { App.closeSheet(true); } }, App.icon('gear'), 'Cài đặt dữ liệu'));
+    m.appendChild(h('a', { href: '#/status', onclick: function () { App.closeSheet(true); } }, App.icon('check'), 'Trạng thái & kiểm chứng'));
     if (u) m.appendChild(h('button', { type: 'button', onclick: function () { App.closeSheet(true); App.confirmLogout(); } }, App.icon('out'), 'Đăng xuất'));
     else m.appendChild(h('a', { href: '#/login', onclick: function () { App.closeSheet(true); } }, App.icon('user'), 'Đăng nhập'));
     App.sheet('Menu', m);

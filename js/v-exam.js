@@ -64,23 +64,43 @@
       if (q.template) { var t = r[1].templates.filter(function (x) { return x.code === q.template; })[0]; if (t) { Object.assign(cfg, t.config, { name: t.name.split(' (')[0].split(' – ')[0], purpose: t.purpose }); } }
       if (App.draft) { Object.assign(cfg, App.draft.config); App.draft = null; }
       var root = h('div'); root.appendChild(h('div', { class: 'page-head' }, h('h1', null, 'Tạo đề thi')));
+      var presets = [
+        ['Ôn nhanh 15 phút (10 TN)', { name: 'Ôn nhanh 15 phút', mcq: 10, tf: 0, short: 0, dur: 15, mode: 'practice' }],
+        ['Luyện tập 30 phút (15 TN + 2 Đ/S)', { name: 'Luyện tập 30 phút', mcq: 15, tf: 2, short: 0, dur: 30, mode: 'practice' }],
+        ['Thi thử 90 phút (chuẩn 2025)', { name: 'Đề thi thử 90 phút', mcq: 12, tf: 4, short: 6, dur: 90, mode: 'strict' }]
+      ];
       var form = h('div', { class: 'grid g2' }); var left = h('div', { class: 'card' }); var right = h('div', { class: 'card' });
       var name = h('input', { type: 'text', value: cfg.name, maxlength: 120 });
       var grade = h('select', null, h('option', { value: '' }, 'Tất cả các lớp'), [9, 10, 11, 12].map(function (g) { return h('option', { value: g, selected: cfg.grade === g || null }, g === 9 ? 'Nền tảng (THCS)' : 'Lớp ' + g); }));
-      var cnt = {}; var cntRow = h('div', { class: 'grid g4' });
-      ['mcq', 'tf', 'short', 'essay'].forEach(function (k) { cnt[k] = h('input', { type: 'number', min: 0, max: 60, value: cfg.count[k] || 0, disabled: k === 'essay' || null }); cntRow.appendChild(App.field(App.TYPES[k] + (k === 'essay' ? ' (không tự tạo)' : ''), cnt[k])); });
+      var cnt = {}; var cntRow = h('div', { class: 'grid g3' });
+      ['mcq', 'tf', 'short'].forEach(function (k) { cnt[k] = h('input', { type: 'number', min: 0, max: 60, value: cfg.count[k] || 0 }); cntRow.appendChild(App.field(App.TYPES[k], cnt[k])); });
       var lv = {}; var lvRow = h('div', { class: 'grid g4' });
       [1, 2, 3, 4].forEach(function (l) { lv[l] = h('input', { type: 'number', min: 0, max: 100, value: Math.round((cfg.levelMix[l] || 0) * 100) }); lvRow.appendChild(App.field(App.LEVELS[l] + ' (%)', lv[l])); });
       var dur = h('input', { type: 'number', min: 5, max: 240, value: cfg.durationMin });
       var mode = h('select', null, h('option', { value: 'practice', selected: cfg.mode === 'practice' || null }, 'Luyện tập (có gợi ý)'), h('option', { value: 'strict', selected: cfg.mode === 'strict' || null }, 'Thi nghiêm túc (không gợi ý)'));
       var hints = h('input', { type: 'checkbox', checked: cfg.hints !== false || null }); var calc = h('input', { type: 'checkbox', checked: cfg.calculator !== false || null });
-      var rw = h('input', { type: 'checkbox', disabled: true }); var weak = h('input', { type: 'checkbox', checked: cfg.focusWeak || null });
+      var weak = h('input', { type: 'checkbox', checked: cfg.focusWeak || null });
       var src = h('select', null, h('option', { value: 'generate' }, 'Sinh câu mới'), h('option', { value: 'bank', selected: cfg.sourcePref === 'bank' || null }, 'Ưu tiên lấy từ ngân hàng'));
+      var presetBar = h('div', { class: 'quick-chips', style: { marginBottom: '12px' } }, presets.map(function (pr) {
+        return h('button', { type: 'button', onclick: function () {
+          var v = pr[1]; name.value = v.name; cnt.mcq.value = v.mcq; cnt.tf.value = v.tf; cnt.short.value = v.short; dur.value = v.dur; mode.value = v.mode;
+          errBox.hidden = true; App.toast('Đã áp dụng mẫu: ' + pr[0], 'ok');
+        } }, pr[0]);
+      }));
+      var errBox = h('div', { class: 'alert bad', role: 'alert', hidden: true });
+      left.appendChild(h('label', null, 'Chọn nhanh cấu hình mẫu')); left.appendChild(presetBar);
       left.appendChild(App.field('Tên đề', name)); left.appendChild(App.field('Lớp', grade));
       left.appendChild(h('label', null, 'Số câu theo loại')); left.appendChild(cntRow);
-      left.appendChild(h('label', null, 'Phân bổ mức độ (tỉ lệ tương đối)')); left.appendChild(lvRow);
       left.appendChild(h('div', { class: 'grid g2' }, App.field('Thời gian (phút)', dur), App.field('Chế độ', mode)));
-      left.appendChild(h('div', { class: 'col' }, h('label', null, hints, ' Cho phép gợi ý (chỉ chế độ luyện tập)'), h('label', null, calc, ' Cho phép dùng máy tính (hiện chỉ ảnh hưởng hiển thị mục Casio)'), h('label', null, rw, ' Câu hỏi thực tế — ', h('span', { class: 'tag warn' }, 'chưa hỗ trợ lọc tự động')), h('label', null, weak, ' Ưu tiên chủ đề tôi hay sai'), App.field('Nguồn câu hỏi', src)));
+      var adv = h('details', { class: 'acc-d', style: { marginTop: '10px' } },
+        h('summary', null, 'Tùy chỉnh nâng cao (mức độ, gợi ý, nguồn câu)'),
+        h('div', { class: 'body col' },
+          h('label', null, 'Phân bổ mức độ (tỉ lệ tương đối)'), lvRow,
+          h('label', null, hints, ' Cho phép gợi ý (chỉ chế độ luyện tập)'),
+          h('label', null, calc, ' Hiển thị mục hướng dẫn Casio'),
+          h('label', null, weak, ' Ưu tiên chủ đề tôi hay sai'),
+          App.field('Nguồn câu hỏi', src)));
+      left.appendChild(adv); left.appendChild(errBox);
       right.appendChild(h('h3', null, 'Phạm vi bài học'));
       right.appendChild(h('p', { class: 'small muted' }, 'Không chọn bài nào = lấy mọi bài trong lớp đã chọn.'));
       var checks = {};
@@ -91,14 +111,21 @@
       });
       function read() {
         var mixTotal = 0; var mix = {}; [1, 2, 3, 4].forEach(function (l) { mix[l] = Math.max(0, Number(lv[l].value) || 0) / 100; mixTotal += mix[l]; });
-        return { name: name.value, purpose: cfg.purpose, grade: grade.value ? Number(grade.value) : null, lessons: Object.keys(checks).filter(function (c) { return checks[c].checked; }),
-          count: { mcq: Number(cnt.mcq.value) || 0, tf: Number(cnt.tf.value) || 0, short: Number(cnt.short.value) || 0, essay: 0 }, levelMix: mix, durationMin: Number(dur.value) || 30, mode: mode.value,
+        return { name: name.value.trim() || 'Đề luyện tập', purpose: cfg.purpose, grade: grade.value ? Number(grade.value) : null, lessons: Object.keys(checks).filter(function (c) { return checks[c].checked; }),
+          count: { mcq: Math.max(0, Number(cnt.mcq.value) || 0), tf: Math.max(0, Number(cnt.tf.value) || 0), short: Math.max(0, Number(cnt.short.value) || 0), essay: 0 }, levelMix: mix, _mixTotal: mixTotal, durationMin: Math.max(5, Number(dur.value) || 30), mode: mode.value,
           hints: hints.checked, calculator: calc.checked, realWorld: false, sourcePref: src.value, focusWeak: weak.checked, scoring: cfg.scoring };
       }
+      function validate(c) {
+        errBox.hidden = true;
+        var total = c.count.mcq + c.count.tf + c.count.short;
+        if (total < 1) { errBox.textContent = 'Hãy nhập ít nhất 1 câu hỏi (Trắc nghiệm, Đúng/Sai hoặc Trả lời ngắn).'; errBox.hidden = false; cnt.mcq.focus(); return false; }
+        if (c._mixTotal <= 0) { errBox.textContent = 'Tổng tỉ lệ mức độ phải lớn hơn 0%. Hãy mở "Tùy chỉnh nâng cao" để điều chỉnh.'; errBox.hidden = false; adv.open = true; return false; }
+        delete c._mixTotal; return true;
+      }
       var prev = h('div');
-      var bPrev = h('button', { class: 'btn', type: 'button', onclick: function () { App.clear(prev).appendChild(App.loading(1)); App.post('/api/exams/preview', { config: read() }).then(function (m) { App.clear(prev).appendChild(matrixTable(m.matrix)); }).catch(function (e) { App.clear(prev).appendChild(App.errorBox(e)); }); } }, 'Xem ma trận đề (chủ đề × mức độ)');
-      var bMake = h('button', { class: 'btn pri', type: 'button', onclick: function () { App.btnBusy(bMake, function () { return App.post('/api/exams', { config: read() }); }).then(function (res) { App.toast('Đã tạo đề', 'ok'); App.go('#/exam/' + res.id); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Tạo đề');
-      bMake.classList.add('lg'); form.appendChild(left); form.appendChild(right); root.appendChild(form);
+      var bPrev = h('button', { class: 'btn', type: 'button', onclick: function () { var c = read(); if (!validate(c)) return; App.clear(prev).appendChild(App.loading(1)); App.post('/api/exams/preview', { config: c }).then(function (m) { App.clear(prev).appendChild(matrixTable(m.matrix)); }).catch(function (e) { App.clear(prev).appendChild(App.errorBox(e)); }); } }, 'Xem ma trận đề');
+      var bMake = h('button', { class: 'btn pri lg', type: 'button', onclick: function () { var c = read(); if (!validate(c)) return; App.btnBusy(bMake, function () { return App.post('/api/exams', { config: c }); }).then(function (res) { App.toast('Đã tạo đề', 'ok'); App.go('#/exam/' + res.id); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Tạo đề');
+      form.appendChild(left); form.appendChild(right); root.appendChild(form);
       root.appendChild(h('div', { class: 'row', style: { margin: '14px 0' } }, bPrev, bMake)); root.appendChild(prev);
       return root;
     });
@@ -115,14 +142,29 @@
       function start(mode) { App.post('/api/exams/' + e.id + '/attempts', { mode: mode }).then(function (r) { App.go('#/attempt/' + r.attempt.id); }).catch(function (er) { App.toast(er.message, 'err'); }); }
       var open = mine.attempts.filter(function (a) { return a.status === 'in_progress'; })[0];
       if (open) acts.appendChild(h('a', { class: 'btn pri lg', href: '#/attempt/' + open.id }, App.icon('play'), 'Tiếp tục bài đang làm'));
-      else { acts.appendChild(h('button', { class: 'btn pri lg', type: 'button', onclick: function () { start('practice'); } }, App.icon('play'), 'Làm bài – luyện tập (có gợi ý)')); acts.appendChild(h('button', { class: 'btn', onclick: function () { start('strict'); } }, 'Làm bài – thi nghiêm túc')); }
-      acts.appendChild(h('a', { class: 'btn', href: '/print/exam/' + e.id, target: '_blank', rel: 'noopener' }, 'In / lưu PDF'));
-      if (mine.attempts.some(function (a) { return a.status !== 'in_progress'; })) acts.appendChild(h('a', { class: 'btn', href: '/print/exam/' + e.id + '?solutions=1', target: '_blank', rel: 'noopener' }, 'In kèm đáp án'));
-      acts.appendChild(h('button', { class: 'btn', onclick: function (ev) { App.btnBusy(ev.target, function () { return App.post('/api/exams/' + e.id + '/similar', {}); }).then(function (r) { App.go('#/exam/' + r.id); }).catch(function (er) { App.toast(er.message, 'err'); }); } }, 'Tạo phiên bản khác (cùng ma trận)'));
-      acts.appendChild(h('button', { class: 'btn', onclick: function (ev) { App.btnBusy(ev.target, function () { return App.post('/api/exams/' + e.id + '/similar', { weak: true }); }).then(function (r) { App.go('#/exam/' + r.id); }).catch(function (er) { App.toast(er.message, 'err'); }); } }, 'Đề theo điểm yếu'));
-      if (App.shareExamDialog) acts.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () { App.shareExamDialog(e.id, e.name); } }, 'Đăng lên thư viện'));
-      acts.appendChild(h('button', { class: 'btn', onclick: function () { var inp = h('input', { type: 'text', value: e.name }); App.modal('Đổi tên đề', inp, [{ label: 'Hủy' }, { label: 'Lưu', cls: 'pri', onclick: function (c) { App.api('PATCH', '/api/exams/' + e.id, { name: inp.value }).then(function () { c(); App.render(); }).catch(function (er) { App.toast(er.message, 'err'); }); } }]); } }, 'Đổi tên'));
-      acts.appendChild(h('button', { class: 'btn bad', onclick: function () { App.modal('Xóa đề?', h('p', null, 'Xóa cả các bài làm của đề này.'), [{ label: 'Hủy' }, { label: 'Xóa', cls: 'bad', onclick: function (c) { App.api('DELETE', '/api/exams/' + e.id).then(function () { c(); App.go('#/exams'); }); } }]); } }, 'Xóa'));
+      else { acts.appendChild(h('button', { class: 'btn pri lg', type: 'button', onclick: function () { start('practice'); } }, App.icon('play'), 'Làm bài – luyện tập (có gợi ý)')); acts.appendChild(h('button', { class: 'btn lg', type: 'button', onclick: function () { start('strict'); } }, App.icon('shield'), 'Thi nghiêm túc')); }
+      var popWrap = h('div', { class: 'pop-wrap' });
+      var popMenu = null, popOff = null;
+      function closePop() { if (popMenu) { popMenu.remove(); popMenu = null; } if (popOff) { popOff(); popOff = null; } moreBtn.setAttribute('aria-expanded', 'false'); }
+      var moreBtn = h('button', { class: 'btn lg', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: function () {
+        if (popMenu) { closePop(); return; }
+        popMenu = h('div', { class: 'pop-menu', role: 'menu' },
+          h('a', { role: 'menuitem', href: '/print/exam/' + e.id, target: '_blank', rel: 'noopener', onclick: closePop }, App.icon('print'), 'In / lưu PDF'),
+          mine.attempts.some(function (a) { return a.status !== 'in_progress'; }) ? h('a', { role: 'menuitem', href: '/print/exam/' + e.id + '?solutions=1', target: '_blank', rel: 'noopener', onclick: closePop }, App.icon('print'), 'In kèm đáp án') : null,
+          h('button', { type: 'button', role: 'menuitem', onclick: function () { closePop(); App.post('/api/exams/' + e.id + '/similar', {}).then(function (r) { App.go('#/exam/' + r.id); }).catch(function (er) { App.toast(er.message, 'err'); }); } }, App.icon('refresh'), 'Tạo phiên bản khác'),
+          h('button', { type: 'button', role: 'menuitem', onclick: function () { closePop(); App.post('/api/exams/' + e.id + '/similar', { weak: true }).then(function (r) { App.go('#/exam/' + r.id); }).catch(function (er) { App.toast(er.message, 'err'); }); } }, App.icon('target'), 'Đề theo điểm yếu'),
+          App.shareExamDialog ? h('button', { type: 'button', role: 'menuitem', onclick: function () { closePop(); App.shareExamDialog(e.id, e.name); } }, App.icon('inbox'), 'Đăng lên thư viện') : null,
+          h('button', { type: 'button', role: 'menuitem', onclick: function () { closePop(); var inp = h('input', { type: 'text', value: e.name }); App.modal('Đổi tên đề', inp, [{ label: 'Hủy' }, { label: 'Lưu', cls: 'pri', onclick: function (c) { App.api('PATCH', '/api/exams/' + e.id, { name: inp.value }).then(function () { c(); App.render(); }).catch(function (er) { App.toast(er.message, 'err'); }); } }]); } }, App.icon('file'), 'Đổi tên đề'),
+          h('button', { type: 'button', role: 'menuitem', class: 'bad', onclick: function () { closePop(); App.modal('Xóa đề?', h('p', null, 'Xóa cả các bài làm của đề này.'), [{ label: 'Hủy' }, { label: 'Xóa', cls: 'bad', onclick: function (c) { App.api('DELETE', '/api/exams/' + e.id).then(function () { c(); App.go('#/exams'); }); } }]); } }, App.icon('x'), 'Xóa đề'));
+        popWrap.appendChild(popMenu);
+        moreBtn.setAttribute('aria-expanded', 'true');
+        var onDoc = function (ev) { if (!popWrap.contains(ev.target)) closePop(); };
+        var onEsc = function (ev) { if (ev.key === 'Escape') { closePop(); moreBtn.focus(); } };
+        popOff = function () { document.removeEventListener('click', onDoc, true); document.removeEventListener('keydown', onEsc); };
+        setTimeout(function () { document.addEventListener('click', onDoc, true); document.addEventListener('keydown', onEsc); }, 0);
+      } }, App.icon('more'), 'Tùy chọn khác');
+      popWrap.appendChild(moreBtn);
+      acts.appendChild(popWrap);
       root.appendChild(acts);
       if (mine.attempts.length) {
         root.appendChild(h('h3', null, 'Các lần làm bài'));
@@ -217,7 +259,14 @@
       var onKey = function (e) {
         if (e.key === 'Escape' && listBg) { closeList(); return; }
         var t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return; if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector('.modal-bg')) return;
-        if (e.key === 'ArrowRight') show(cur + 1); else if (e.key === 'ArrowLeft') show(cur - 1);
+        if (e.key === 'ArrowRight') show(cur + 1);
+        else if (e.key === 'ArrowLeft') show(cur - 1);
+        else if (/^[1-4a-dA-D]$/.test(e.key)) {
+          var idx = '1234'.indexOf(e.key); if (idx < 0) idx = 'abcd'.indexOf(e.key.toLowerCase());
+          var opt = qbox.querySelectorAll('.opt')[idx]; if (opt && !opt.disabled) opt.click();
+        } else if (e.key === 'f' || e.key === 'F') {
+          var fb = qbox.querySelector('.qhead button'); if (fb) fb.click();
+        }
       };
       document.addEventListener('keydown', onKey); App.onLeave(function () { document.removeEventListener('keydown', onKey); });
 
@@ -237,14 +286,18 @@
     return App.get('/api/attempts/' + p.id + '/result').then(function (r) {
       var root = h('div'); var a = r.attempt;
       root.appendChild(h('div', { class: 'page-head' }, h('h1', null, 'Kết quả: ' + r.exam.name), h('a', { class: 'btn', href: '#/exam/' + a.examId }, App.icon('left'), 'Về đề')));
+      var stat10 = h('div', { class: 'stat' }, String(a.score10).replace('.', ','));
+      var statRaw = h('div', { class: 'stat' }, (Math.round(a.score * 100) / 100) + '/' + a.maxScore);
+      var statRight = h('div', { class: 'stat' }, r.rows.filter(function (x) { return x.correct; }).length + '/' + r.rows.length);
       var sum = h('div', { class: 'res-sum stag' },
-        h('div', { class: 'card' }, h('div', { class: 'muted small' }, 'Điểm (thang 10)'), h('div', { class: 'stat' }, String(a.score10).replace('.', ','))),
-        h('div', { class: 'card' }, h('div', { class: 'muted small' }, 'Điểm thô'), h('div', { class: 'stat' }, (Math.round(a.score * 100) / 100) + '/' + a.maxScore)),
-        h('div', { class: 'card' }, h('div', { class: 'muted small' }, 'Câu đúng'), h('div', { class: 'stat' }, r.rows.filter(function (x) { return x.correct; }).length + '/' + r.rows.length)),
+        h('div', { class: 'card' }, h('div', { class: 'muted small' }, 'Điểm (thang 10)'), stat10),
+        h('div', { class: 'card' }, h('div', { class: 'muted small' }, 'Điểm thô'), statRaw),
+        h('div', { class: 'card' }, h('div', { class: 'muted small' }, 'Câu đúng'), statRight),
         h('div', { class: 'card' }, h('div', { class: 'muted small' }, 'Chế độ'), h('div', { class: 'stat', style: { fontSize: '1.2rem' } }, a.mode === 'strict' ? 'Thi nghiêm túc' : 'Luyện tập')));
       root.appendChild(sum);
       if (a.status === 'expired') root.appendChild(h('div', { class: 'alert warn' }, 'Bài được nộp tự động do hết giờ.'));
-      if (r.pendingSelfGrade) root.appendChild(h('div', { class: 'alert warn' }, 'Có ' + r.pendingSelfGrade + ' câu tự luận cần tự chấm; điểm chưa tính các câu này.'));
+      var pendNote = r.pendingSelfGrade ? h('div', { class: 'alert warn' }, 'Có ' + r.pendingSelfGrade + ' câu tự luận cần tự chấm; điểm chưa tính các câu này.') : null;
+      if (pendNote) root.appendChild(pendNote);
       var wrong = r.wrongQuestionIds.length;
       var acts = h('div', { class: 'row', style: { margin: '14px 0' } });
       if (wrong) acts.appendChild(h('button', { class: 'btn pri', onclick: function () { App.post('/api/attempts/' + p.id + '/redo-wrong').then(function (x) { App.go('#/exam/' + x.id); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Làm lại ' + wrong + ' câu sai'));
@@ -291,8 +344,7 @@
       });
       if (window.MTScores) root.insertBefore(MTScores.note(r), root.children[1] || null);
       if (window.MTEcoUI) { try { var ec = MTEcoUI.resultCard(r); if (ec) root.insertBefore(ec, root.children[2] || null); } catch (_) {} }
-      aiQueue.forEach(function (x) { rowOfSlot.set(x.slot, x.row); x.slot.appendChild(h('div', { class: 'small muted' }, '⏳ AI đang chấm câu tự luận…')); });
-      Object.keys(aiSlots).forEach(function (qid) { /* câu đã có điểm: nạp lại nhận xét AI nếu có */ });
+      aiQueue.forEach(function (x) { rowOfSlot.set(x.slot, x.row); x.slot.appendChild(h('div', { class: 'small muted' }, 'AI đang chấm câu tự luận…')); });
       App.get('/api/nd/ai-grades?attemptId=' + p.id).then(function (r) {
         r.grades.forEach(function (g) { var sl = aiSlots[g.questionId]; if (sl) { var row = r2row(g.questionId); rowOfSlot.set(sl, row); aiNote(sl, g); } });
       }).catch(function () {});
@@ -305,7 +357,21 @@
           });
         });
       });
-      if (aiQueue.length) chain.then(function () { if (graded) setTimeout(function () { App.render(); }, 4500); });
+      if (aiQueue.length) chain.then(function () {
+        if (!graded || !root.isConnected) return;
+        App.get('/api/attempts/' + p.id + '/result').then(function (r2) {
+          if (!root.isConnected || !r2 || !r2.attempt) return;
+          stat10.textContent = String(r2.attempt.score10).replace('.', ',');
+          statRaw.textContent = (Math.round(r2.attempt.score * 100) / 100) + '/' + r2.attempt.maxScore;
+          statRight.textContent = r2.rows.filter(function (x) { return x.correct; }).length + '/' + r2.rows.length;
+          if (pendNote) {
+            if (r2.pendingSelfGrade) pendNote.textContent = 'Có ' + r2.pendingSelfGrade + ' câu tự luận cần tự chấm; điểm chưa tính các câu này.';
+            else pendNote.remove();
+          }
+          if (window.MTScores) MTScores.push(r2).catch(function () {});
+          App.toast('Đã cập nhật tổng điểm sau khi AI chấm tự luận', 'ok');
+        }).catch(function () {});
+      });
       return root;
     });
   }, { auth: true });

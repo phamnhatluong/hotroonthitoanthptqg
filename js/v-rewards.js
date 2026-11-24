@@ -65,7 +65,7 @@
 
   // ================================================================ khung trang
   function needLogin() { return App.empty('user', 'Cần đăng nhập', 'Hãy đăng nhập để xem điểm thưởng, cửa hàng và bảng xếp hạng.', h('a', { class: 'btn pri', href: '#/login' }, 'Đăng nhập')); }
-  function needFirebase() { return App.empty('alert', 'Chưa cấu hình Firebase', 'Hệ thống thưởng lưu trên Firestore. Hãy hoàn tất cloud-config.js và publish firestore.eco.rules (xem README-ECO.md).'); }
+  function needFirebase() { return App.empty('alert', 'Hệ thống thưởng chưa sẵn sàng', 'Quản trị viên chưa kích hoạt kết nối đám mây cho Trung tâm thưởng trên máy chủ này.'); }
   function gate(active, build, opt) {
     return function (p, q) {
       opt = opt || {};
@@ -89,8 +89,8 @@
     var top = h('div', { class: 'eco-top card' },
       h('div', { class: 'eco-top-l' }, h('div', null, h('div', { class: 'eco-rank', style: { color: S.rank.color } }, S.rank.name), h('div', { class: 'small muted' }, nx ? 'Còn ' + (Math.round((nx.min - S.pr) * 10) / 10) + '% để lên ' + nx.name : 'Bạn đã ở cấp cao nhất'))),
       h('div', { class: 'eco-coins' }, h('span', { class: 'eco-coin pp', title: 'Perfect Points' }, h('b', null, fmt(w.pp)), ' PP'), h('span', { class: 'eco-coin wm', title: 'World Materials' }, h('b', null, fmt(w.wm)), ' WM')));
-    var tabs = h('nav', { class: 'eco-tabs', 'aria-label': 'Rewards Center' }, TABS.map(function (t) { return h('a', { href: t[0], class: active === t[0] ? 'on' : '', 'aria-current': active === t[0] ? 'page' : null }, t[1]); }));
-    return h('div', null, h('div', { class: 'page-head' }, h('div', null, h('h1', { style: { margin: 0 } }, title || 'Rewards Center'), h('div', { class: 'muted small' }, 'Học → Làm chủ → Nhận thưởng → Mở khóa → Xây dựng'))), top, tabs);
+    var tabs = h('nav', { class: 'eco-tabs', 'aria-label': 'Trung tâm thưởng' }, TABS.map(function (t) { return h('a', { href: t[0], class: active === t[0] ? 'on' : '', 'aria-current': active === t[0] ? 'page' : null }, t[1]); }));
+    return h('div', null, h('div', { class: 'page-head' }, h('div', null, h('h1', { style: { margin: 0 } }, title || 'Trung tâm thưởng'), h('div', { class: 'muted small' }, 'Học → Làm chủ → Nhận thưởng → Mở khóa → Xây dựng'))), top, tabs);
   }
 
   // ================================================================ trạng thái nhiệm vụ (từ sổ cái + nhật ký học tập)
@@ -144,7 +144,7 @@
       g.appendChild(left); g.appendChild(perks); g.appendChild(recent); g.appendChild(equipped);
       var wrap = h('div'); wrap.appendChild(g); wrap.appendChild(h('h2', null, 'Nhiệm vụ đang thực hiện')); wrap.appendChild(h('div', { class: 'eco-quests' }, qs)); return wrap;
     });
-  }, { title: 'Rewards Center' }), { auth: true });
+  }, { title: 'Trung tâm thưởng' }), { auth: true });
 
   function txRow(r) {
     var pp = r.dpp || 0, wm = r.dwm || 0, parts = [];
@@ -247,7 +247,7 @@
     var grid = h('div', { class: 'eco-shop' });
     list.forEach(function (id) {
       var it = item(id), on = it.slot && S.equipped[it.slot] === id, btn = null;
-      if (it.slot) btn = h('button', { class: 'btn sm ' + (on ? '' : 'pri'), type: 'button', onclick: function (e) { var b = e.currentTarget; App.btnBusy(b, function () { return M.equip(it.slot, on ? null : id); }).then(function () { App.toast(on ? 'Đã tháo ' + it.name : 'Đã trang bị ' + it.name, 'ok'); location.reload(); }).catch(function (er) { App.toast(er.message, 'err'); }); } }, on ? 'Tháo' : 'Trang bị');
+      if (it.slot) btn = h('button', { class: 'btn sm ' + (on ? '' : 'pri'), type: 'button', onclick: function (e) { var b = e.currentTarget; App.btnBusy(b, function () { return M.equip(it.slot, on ? null : id); }).then(function () { App.toast(on ? 'Đã tháo ' + it.name : 'Đã trang bị ' + it.name, 'ok'); App.render(); }).catch(function (er) { App.toast(er.message, 'err'); }); } }, on ? 'Tháo' : 'Trang bị');
       else btn = h('a', { class: 'btn sm', href: '#/world' }, 'Dùng trong World');
       grid.appendChild(h('div', { class: 'card eco-item' + (on ? ' on' : '') }, UI.preview(it), h('b', null, it.name), h('div', { class: 'small muted' }, E.CAT_LABEL[it.cat] + (it.minRank > 1 ? ' · cần cấp ' + E.RANKS[it.minRank - 1].name : '')), h('div', { class: 'row sp' }, on ? h('span', { class: 'tag ok' }, 'Đang dùng') : h('span', { class: 'tag' }, 'Sở hữu'), btn)));
     });

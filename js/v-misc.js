@@ -25,8 +25,8 @@
               h('div', null, h('b', null, 'Không nên dùng khi: '), App.mdInline(g.notWhen)), h('div', null, h('b', null, 'Cách giải bằng Toán thuần túy: '), App.mdInline(g.pureMath)),
               h('div', { class: 'alert warn small' }, h('b', null, 'Gần đúng/chính xác: '), App.mdInline(g.approx)),
               h('div', { class: 'small muted' }, 'Nguồn đối chiếu: ', h('a', { href: g.sources[m], target: '_blank', rel: 'noopener noreferrer' }, g.sources[m])),
-              h('a', { class: 'btn sm pri', href: '#/casio-sim?model=' + m + '&app=' + (SIMAPP[g.code] || 'calc') }, '▶ Thử trong mô phỏng'),
-              App.state.user ? h('button', { class: 'btn sm', onclick: function () { var t = h('textarea', { placeholder: 'Bạn thấy sai ở đâu?' }); App.modal('Báo sai hướng dẫn Casio', t, [{ label: 'Hủy' }, { label: 'Gửi', cls: 'pri', onclick: function (c) { App.post('/api/reports', { kind: 'casio', message: g.code + ' (' + m + '): ' + t.value }).then(function () { App.toast('Đã gửi', 'ok'); c(); }).catch(function (e) { App.toast(e.message, 'err'); }); } }]); } }, '⚠ Báo sai') : null));
+              h('a', { class: 'btn sm pri', href: '#/casio-sim?model=' + m + '&app=' + (SIMAPP[g.code] || 'calc') }, App.icon('play'), 'Thử trong mô phỏng'),
+              App.state.user ? h('button', { class: 'btn sm', onclick: function () { var t = h('textarea', { placeholder: 'Bạn thấy sai ở đâu?' }); App.modal('Báo sai hướng dẫn Casio', t, [{ label: 'Hủy' }, { label: 'Gửi', cls: 'pri', onclick: function (c) { App.post('/api/reports', { kind: 'casio', message: g.code + ' (' + m + '): ' + t.value }).then(function () { App.toast('Đã gửi', 'ok'); c(); }).catch(function (e) { App.toast(e.message, 'err'); }); } }]); } }, App.icon('alert'), 'Báo sai') : null));
           list.appendChild(d);
         });
         if (!list.firstChild) list.appendChild(h('p', { class: 'muted' }, 'Không có hướng dẫn phù hợp.'));
@@ -151,7 +151,12 @@
     var submit = tos ? function (v) { if (!tos.input.checked) { tos.show(false); return Promise.reject(new Error('Bạn cần chấp nhận Điều khoản dịch vụ để tiếp tục.')); } return onSubmit(v).then(function (r) { tosAccepted(); return r; }); } : onSubmit;
     var card = authForm(title, fields, label, submit, links, sub); box.appendChild(card);
     if (tos) { var form = card.querySelector('form'), anchor = form && form.querySelector('.alert'); if (form) form.insertBefore(tos.row, anchor || null); }
-    var g = withGoogle ? googleBtn(q, tos) : null; if (g) box.appendChild(h('div', { class: 'auth', style: { marginTop: '-8px' } }, h('div', { class: 'or small muted' }, 'hoặc'), g));
+    var g = withGoogle ? googleBtn(q, tos) : null;
+    if (g) {
+      var cardInner = card.querySelector('.card');
+      if (cardInner) cardInner.appendChild(h('div', { class: 'auth-sep' }, h('div', { class: 'or small muted' }, 'hoặc'), g));
+      else box.appendChild(h('div', { class: 'auth', style: { marginTop: '-8px' } }, h('div', { class: 'or small muted' }, 'hoặc'), g));
+    }
     return box;
   }
   App.route('/login', function (p, q) { return authPage('Đăng nhập', [{ name: 'email', type: 'email', label: 'Email', ac: 'username' }, { name: 'password', type: 'password', label: 'Mật khẩu', ac: 'current-password' }], 'Đăng nhập', function (v) { return MTAuth.signIn(v.email.trim(), v.password).then(function () { afterLogin(q); }); }, [h('a', { href: '#/register' }, 'Chưa có tài khoản? Đăng ký'), h('a', { href: '#/forgot' }, 'Quên mật khẩu?')], 'Đăng nhập để vào website luyện thi.', q, true, 'pre'); });

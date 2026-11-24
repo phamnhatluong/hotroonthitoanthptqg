@@ -310,7 +310,7 @@
   }
   /** Màn hình quy chế → bắt đầu phiên giám sát → dựng bài thi. `build(d)` trả về DOM của bài thi. */
   App.proctorGate = function (d, build) {
-    var attemptId = d.attempt.id, fsOk = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen), reloaded = false;
+    var attemptId = d.attempt.id, gateAt = Date.now(), fsOk = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen), reloaded = false;
     try { reloaded = sessionStorage.getItem('mt_pr_' + attemptId) === '1'; } catch (_) {}
     var camChk = camSupported() ? h('input', { type: 'checkbox', id: 'prcam-chk' }) : null;
     var camBlock = camChk ? h('div', { class: 'card col', style: { gap: '6px' } }, h('b', null, 'Camera hỗ trợ giám sát (tùy chọn)'),
@@ -322,11 +322,12 @@
       ul(RULES), camBlock, fsOk ? null : h('div', { class: 'alert warn' }, 'Trình duyệt/thiết bị này không hỗ trợ toàn màn hình (thường gặp trên iPhone). Bạn vẫn thi được; hệ thống chỉ ghi nhận các sự kiện khác.'),
       reloaded ? h('div', { class: 'alert' }, 'Phiên này đã được mở trước đó (tải lại trang hoặc quay lại). Việc mở lại sẽ được ghi vào nhật ký.') : null,
       h('label', { class: 'row', for: 'prc' }, chk, h('span', null, 'Tôi đã đọc và đồng ý với quy chế trên.')), go,
-      h('a', { class: 'small', href: '#/exam/' + d.attempt.examId }, 'Chưa sẵn sàng? Quay lại (đồng hồ làm bài vẫn chạy).'));
+      h('a', { class: 'small', href: '#/exam/' + d.attempt.examId }, 'Chưa sẵn sàng? Quay lại trang đề thi.'));
     go.addEventListener('click', function () {
       var fsP = reqFs(); // phải gọi ngay trong thao tác bấm để trình duyệt cho phép
       var camP = camChk && camChk.checked ? camBegin() : null; // cũng phải gọi ngay trong thao tác bấm
       App.btnBusy(go, function () { return App.post('/api/proctor/start', { attemptId: attemptId, consent: true }); }).then(function (r) {
+        if (!reloaded && d.attempt && d.attempt.deadline) d.attempt.deadline += Math.max(0, Date.now() - gateAt);
         P.s = r.sessionId; P.q = []; attach(attemptId); if (reloaded) ev('reload', {}, true);
         if (camP) camP.then(function (res) {
           if (res.ok) ev('camera_start', { consent: true });

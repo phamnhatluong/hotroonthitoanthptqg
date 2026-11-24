@@ -14,7 +14,7 @@
   --ux-surface-3:#E2E8F2;
   --ux-ink:#111827;
   --ux-ink-2:#4B5565;
-  --ux-ink-3:#7A8496;
+  --ux-ink-3:#5E6778;
   --ux-line:rgba(17,24,39,.09);
   --ux-line-2:rgba(17,24,39,.16);
   --ux-accent:#2550D6;
@@ -39,8 +39,8 @@
   --ux-surface-2:#1A2234;
   --ux-surface-3:#242E44;
   --ux-ink:#F1F5F9;
-  --ux-ink-2:rgba(241,245,249,.74);
-  --ux-ink-3:rgba(241,245,249,.48);
+  --ux-ink-2:rgba(241,245,249,.76);
+  --ux-ink-3:rgba(241,245,249,.62);
   --ux-line:rgba(255,255,255,.09);
   --ux-line-2:rgba(255,255,255,.17);
   --ux-accent:#6D9BFF;
@@ -337,7 +337,9 @@ body.focus .toasts.u435{bottom:calc(var(--sab,0px) + 84px)}
    First-run empty state (floating folder illustration, twinkling sparkles, pill CTA)
    ========================================================================== */
 .empty.u440{position:relative;width:100%;max-width:420px;margin:0 auto;padding:28px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.u440-ill{position:relative;margin-bottom:6px}
+.u440-ill{position:relative;margin-bottom:6px;display:inline-grid;place-items:center}
+.u440-badge{position:absolute;bottom:14px;right:18px;width:36px;height:36px;border-radius:11px;background:var(--ux-surface);color:var(--ux-accent);display:grid;place-items:center;box-shadow:0 0 0 1px var(--ux-line-2),0 6px 14px -6px var(--ux-shadow-strong)}
+.empty.u440 .u440-badge .ico{width:19px;height:19px;padding:0;margin:0;background:transparent;border-radius:0;color:var(--ux-accent)}
 .u440-il{width:136px;height:102px;overflow:visible;animation:u440-float 3.2s ease-in-out infinite}
 @keyframes u440-float{50%{transform:translateY(-6px)}}
 .u440-il .sh{fill:var(--ux-ink);opacity:.08;transform-box:fill-box;transform-origin:center;animation:u440-sh 3.2s ease-in-out infinite}
@@ -361,10 +363,10 @@ body.focus .toasts.u435{bottom:calc(var(--sab,0px) + 84px)}
    Collapsible sidebar (spring width, gliding active pill, edge round collapse button)
    ========================================================================== */
 @media (min-width:900px){
-  .sb.u417{overflow:visible;width:var(--sb-w,256px);background:var(--ux-glass);border-right:1px solid var(--ux-line);backdrop-filter:saturate(1.6) blur(16px);-webkit-backdrop-filter:saturate(1.6) blur(16px);transition:width .6s cubic-bezier(.3,1.3,.45,1)}
+  .sb.u417{overflow:visible;width:var(--sb-w,256px);background:var(--ux-glass);border-right:1px solid var(--ux-line);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);transition:width .34s var(--ux-ease)}
   body.sbc .sb.u417{width:72px}
   .sb.u417 nav{position:relative;overflow-y:auto;overflow-x:hidden;margin:0 -4px;padding:2px 4px}
-  .u417-pl{position:absolute;left:4px;right:4px;top:0;height:42px;border-radius:12px;background:var(--ux-accent-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ux-accent) 22%,transparent);pointer-events:none;z-index:0;transform:translateY(var(--py,0px));opacity:var(--po,0);transition:transform .55s cubic-bezier(.3,1.45,.5,1),opacity .2s}
+  .u417-pl{position:absolute;left:4px;right:4px;top:0;height:42px;border-radius:12px;background:var(--ux-accent-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ux-accent) 22%,transparent);pointer-events:none;z-index:0;transform:translateY(var(--py,0px));opacity:var(--po,0);transition:transform .5s cubic-bezier(.3,1.45,.5,1),opacity .2s}
   .sb.u417 a,.sb.u417 .sbtn{position:relative;z-index:1;border-radius:12px;min-height:42px;color:var(--ux-ink-2);font-weight:550;transition:color .2s,background .18s var(--ux-ease)}
   .sb.u417 a:hover,.sb.u417 .sbtn:hover{color:var(--ux-ink);background:color-mix(in srgb,var(--ux-ink) 5%,transparent)}
   .sb.u417 a.on{background:transparent;color:var(--ux-ink);font-weight:700}
@@ -372,14 +374,20 @@ body.focus .toasts.u435{bottom:calc(var(--sab,0px) + 84px)}
   .sb.u417 a.on .ico{color:var(--ux-accent)}
   .sb.u417 a:active .ico{transform:scale(.86)}
   .sb.u417 .ico{transition:transform .45s var(--ux-spring),color .2s}
-  .sb.u417 .lbl,.sb.u417 .logo span{transition:opacity .28s var(--ux-ease) .08s,transform .4s var(--ux-ease) .06s}
-  body.sbc .sb.u417 .lbl,body.sbc .sb.u417 .logo span{opacity:0;transform:translateX(-8px);transition:opacity .12s,transform .2s}
-  .u417-tg{position:absolute;right:-13px;top:18px;z-index:40;display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line-2),0 3px 10px -2px var(--ux-shadow-strong);color:var(--ux-ink-2);cursor:pointer;transition:transform .5s cubic-bezier(.3,1.6,.5,1),color .2s,background .2s}
-  .u417-tg:hover{color:var(--ux-ink);transform:scale(1.12)}
-  .u417-tg svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .55s cubic-bezier(.3,1.6,.5,1)}
+  .sb.u417 .lbl,.sb.u417 .logo span{transition:opacity .24s var(--ux-ease) .06s,transform .32s var(--ux-ease) .04s}
+  body.sbc .sb.u417 .lbl,body.sbc .sb.u417 .logo span{opacity:0;transform:translateX(-8px);transition:opacity .12s,transform .18s}
+  .u417-tg{position:absolute;right:-16px;top:16px;z-index:40;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line-2),0 3px 10px -2px var(--ux-shadow-strong);color:var(--ux-ink-2);cursor:pointer;transition:transform .45s cubic-bezier(.3,1.5,.5,1),color .2s,background .2s}
+  .u417-tg::after{content:"";position:absolute;inset:-6px}
+  .u417-tg:hover{color:var(--ux-ink);transform:scale(1.08)}
+  .u417-tg svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .45s cubic-bezier(.3,1.5,.5,1)}
   body.sbc .u417-tg svg{transform:rotate(180deg)}
   .u417-tg:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
   .sb.u417 .sb-foot .sbtn{display:none}
+  .sb-more{margin-top:6px}
+  .sb-more>summary{min-height:38px;padding:0 10px;border-radius:10px;font-size:.76rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ux-ink-3)}
+  .sb-more>summary:hover{background:color-mix(in srgb,var(--ux-ink) 5%,transparent);color:var(--ux-ink)}
+  body.sbc .sb-more>summary{display:none}
+  body.sbc .sb-more[open] a,body.sbc .sb-more a{display:flex}
 }
 @media (prefers-reduced-motion:reduce){
   .sb.u417,.u417-pl,.sb.u417 .lbl,.u417-tg svg{transition:none!important}

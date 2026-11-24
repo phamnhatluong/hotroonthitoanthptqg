@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-24T16:00:00Z",
+  "title": "Design System: MathTutor",
+  "extensions": {
+    "colorMeta": {
+      "cobalt-primary": {
+        "role": "primary",
+        "displayName": "Cobalt Primary",
+        "canonical": "#2550D6",
+        "tonalRamp": ["#0E1E56", "#162F84", "#1D41B8", "#2550D6", "#4B73E6", "#7DA0F5", "#B6CCFA", "#EBF1FE"]
+      },
+      "emerald-secondary": {
+        "role": "secondary",
+        "displayName": "Emerald Mastery",
+        "canonical": "#0D8A72",
+        "tonalRamp": ["#06342B", "#085244", "#0B6E5B", "#0D8A72", "#28A88E", "#5EC5AF", "#A2DFD2", "#E4F7F3"]
+      },
+      "paper-canvas": {
+        "role": "neutral",
+        "displayName": "Paper Canvas",
+        "canonical": "#F5F7FB",
+        "tonalRamp": ["#0B0F1A", "#121826", "#1A2234", "#4B5565", "#94A3B8", "#CBD5E1", "#EEF2F8", "#F5F7FB"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Welcome hero headline." },
+      "headline": { "displayName": "Headline", "purpose": "Page and lesson section titles." },
+      "title": { "displayName": "Title", "purpose": "Card and question headers." },
+      "body": { "displayName": "Body", "purpose": "Reading prose, questions, and forum content (max 760px measure)." },
+      "label": { "displayName": "Label", "purpose": "Uppercase sidebar section headings and table headers." },
+      "mono": { "displayName": "Monospace / LCD", "purpose": "Casio fx-580VN X calculator display and code/JSON blocks." }
+    },
+    "shadows": [
+      { "name": "shadow-sm", "value": "0 1px 2px rgba(15,23,42,.05)", "purpose": "Resting cards and standard buttons." },
+      { "name": "shadow", "value": "0 1px 2px rgba(15,23,42,.05), 0 10px 26px -12px rgba(15,23,42,.15)", "purpose": "Hovered cards and auth card elevation." },
+      { "name": "shadow-lg", "value": "0 18px 46px -16px rgba(15,23,42,.26)", "purpose": "Modals, sheets, search dropdowns, popovers, and toast deck." }
+    ],
+    "motion": [
+      { "name": "ux-ease", "value": "cubic-bezier(.2,.8,.2,1)", "purpose": "Standard smooth deceleration for layout and surface transitions." },
+      { "name": "ux-spring", "value": "cubic-bezier(.34,1.45,.64,1)", "purpose": "Lively Lucian tactile spring for active pills, toggles, and micro-interactions." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "900px" },
+      { "name": "lg", "value": "1240px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary cobalt CTA button with tactile press.",
+      "html": "<button class=\"ds-btn-pri\" type=\"button\">Bắt đầu học</button>",
+      "css": ".ds-btn-pri{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 16px;border:0;border-radius:13px;background:var(--accent,#2550D6);color:var(--accent-ink,#fff);font-weight:700;cursor:pointer;box-shadow:0 1px 0 rgba(255,255,255,.22) inset,0 6px 16px -8px rgba(15,23,42,.22);transition:background .16s ease,transform .28s cubic-bezier(.34,1.45,.64,1)}.ds-btn-pri:hover{background:var(--accent-hover,#1D41B8)}.ds-btn-pri:active{transform:scale(.97)}.ds-btn-pri:focus-visible{outline:2px solid var(--accent,#2550D6);outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Neutral surface action button with hairline border.",
+      "html": "<button class=\"ds-btn-sec\" type=\"button\">Luyện tập</button>",
+      "css": ".ds-btn-sec{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 16px;border:1px solid var(--line-strong,rgba(17,24,39,.16));border-radius:13px;background:var(--surface,#fff);color:var(--ink,#111827);font-weight:600;cursor:pointer;transition:background .16s ease,border-color .16s ease,transform .28s cubic-bezier(.34,1.45,.64,1)}.ds-btn-sec:hover{background:var(--surface2,#EEF2F8);border-color:var(--accent,#2550D6)}.ds-btn-sec:active{transform:scale(.97)}.ds-btn-sec:focus-visible{outline:2px solid var(--accent,#2550D6);outline-offset:2px}"
+    },
+    {
+      "name": "Surface Card",
+      "kind": "card",
+      "refersTo": "card-default",
+      "description": "Standard MathTutor content container with subtle hairline border.",
+      "html": "<div class=\"ds-card\"><h4>Đơn điệu & cực trị hàm số</h4><p>12 câu luyện tập có lời giải 7 bước đã kiểm chứng.</p></div>",
+      "css": ".ds-card{background:var(--surface,#fff);color:var(--ink,#111827);border:1px solid var(--line,rgba(17,24,39,.09));border-radius:18px;padding:20px;box-shadow:0 1px 2px rgba(15,23,42,.05);transition:transform .3s cubic-bezier(.34,1.45,.64,1),box-shadow .2s ease}.ds-card:hover{transform:translateY(-2px);box-shadow:0 10px 26px -12px rgba(15,23,42,.15)}.ds-card h4{margin:0 0 6px;font-size:1.05rem;font-weight:700}.ds-card p{margin:0;color:var(--muted,#4B5565);font-size:.92rem}"
+    },
+    {
+      "name": "Search Input",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Global search combobox with keyboard hint.",
+      "html": "<label class=\"ds-search\"><svg viewBox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"m20 20-4.2-4.2\"/></svg><input type=\"search\" placeholder=\"Tìm bài, công thức…\"/><kbd>Ctrl K</kbd></label>",
+      "css": ".ds-search{display:flex;align-items:center;gap:9px;height:44px;padding:0 10px 0 13px;border-radius:14px;background:var(--surface,#fff);color:var(--ink,#111827);box-shadow:0 0 0 1px var(--line-strong,rgba(17,24,39,.16));transition:box-shadow .2s ease}.ds-search:focus-within{box-shadow:0 0 0 1.5px var(--accent,#2550D6),0 0 0 4px rgba(37,80,214,.14)}.ds-search input{flex:1;border:0;background:none;outline:none;color:inherit;font-size:14.5px}.ds-search kbd{padding:2px 7px;border-radius:7px;background:var(--surface2,#EEF2F8);color:var(--muted,#4B5565);font-size:11px;font-weight:600}"
+    },
+    {
+      "name": "Status Tag",
+      "kind": "chip",
+      "refersTo": "badge-tag",
+      "description": "Verification and metadata pill.",
+      "html": "<span class=\"ds-tag\">Đã kiểm chứng tự động</span>",
+      "css": ".ds-tag{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:rgba(13,138,106,.12);color:#0B7A59;font-size:.78rem;font-weight:650}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Lively Math Workbench",
+    "overview": "MathTutor blends the tactile, responsive joy of Lucian UX/UI micro-interactions with the calm, legible precision required for reading Vietnamese mathematics, KaTeX equations, and timed THPT QG exam papers. Both light and dark themes share one unified token hierarchy (--ux-* mapped directly into --bg, --surface, --ink, --accent) so Learning, Exam Taking, AI Tutoring, Social Forum, Rewards, and Admin panels feel like one cohesive product rather than stitched sub-apps.",
+    "keyCharacteristics": [
+      "Tactile Lucian interactive primitives anchored to one cobalt-and-emerald academic palette.",
+      "High-contrast Vietnamese typography and isolated KaTeX display boxes across light and dark modes.",
+      "Role-chunked navigation (3 visible groups of 4 items + expandable secondary tools) and strict focus isolation during active exams."
+    ],
+    "rules": [
+      { "name": "The Single Token Source Rule", "body": "Every view stylesheet consumes the shared --bg, --surface, --ink, --accent, and --ux-* variables—never hardcoded light-only backgrounds or uncoordinated accent hues.", "section": "colors" },
+      { "name": "The Neutral Elevation Rule", "body": "Shadows use neutral dark alphas, never zero-offset chromatic glow halos on dark backgrounds.", "section": "colors" },
+      { "name": "The Mobile Blur Budget Rule", "body": "Heavy backdrop-filter glass stays on desktop shells (>=900px); on mobile (<900px), bottom bars, exam bars, and backdrops fall back to crisp high-opacity surfaces.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use App.icon(...) Lucide SVGs for every UI button and navigation icon—never raw Unicode emoji glyphs.",
+      "Do hide all floating social widgets (#mt-fab, .mini-chat) whenever body.focus is active during timed exams.",
+      "Do keep prefers-reduced-motion: reduce fallbacks on every Lucian spring and ambient animation.",
+      "Do keep every sidebar group at <= 4 visible items and place secondary tools inside progressive disclosure."
+    ],
+    "donts": [
+      "Don't apply un-scoped .msg, nav, or [class*=\"card\"] rules that override sibling modules.",
+      "Don't hardcode light-only colors in shared stylesheets without [data-theme=\"dark\"] counterparts.",
+      "Don't add spinning RGB borders or zero-offset colored glows on buttons or cards.",
+      "Don't force full App.render() or location.reload() after async background updates when in-place DOM updates preserve user scroll and focus."
+    ]
+  }
+}

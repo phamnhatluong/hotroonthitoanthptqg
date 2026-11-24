@@ -56,14 +56,19 @@
     return MTCloud.init().then(function () { return MTCloud.listScores(2000); }).then(function (rows) {
       if (window.MTNorm) { var six = MTNorm.index(rows.map(function (x) { return x.school; }).filter(Boolean)); rows.forEach(function (x) { if (x.school) x.school = six.canon(x.school); if (x.className) x.className = MTNorm.cls(x.className); }); }
       var root = h('div', { class: 'col', style: { gap: '12px' } }), body = h('div', { class: 'col', style: { gap: '12px' } });
-      var q = h('input', { type: 'search', placeholder: 'Tìm theo tên hoặc email…', 'aria-label': 'Tìm người dùng' }), ex = h('select', { 'aria-label': 'Lọc theo đề' }, h('option', { value: '' }, 'Tất cả đề'));
+      var q = h('input', { type: 'search', placeholder: 'Tìm theo tên, email, lớp, trường…', 'aria-label': 'Tìm người dùng' });
+      var ex = h('select', { 'aria-label': 'Lọc theo đề' }, h('option', { value: '' }, 'Tất cả đề'));
       var names = rows.map(function (x) { return x.examName; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(); names.forEach(function (n) { ex.appendChild(h('option', { value: n }, n)); });
+      var sch = h('select', { 'aria-label': 'Lọc theo trường' }, h('option', { value: '' }, 'Tất cả trường'));
+      rows.map(function (x) { return x.school || ''; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).sort().forEach(function (s) { sch.appendChild(h('option', { value: s }, s)); });
+      var cls = h('select', { 'aria-label': 'Lọc theo lớp' }, h('option', { value: '' }, 'Tất cả lớp'));
+      function fillCls() { var s = sch.value; var list = rows.filter(function (x) { return !s || x.school === s; }).map(function (x) { return x.className || ''; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).sort(); var keep = cls.value; App.clear(cls); cls.appendChild(h('option', { value: '' }, 'Tất cả lớp')); list.forEach(function (c) { cls.appendChild(h('option', { value: c }, c)); }); cls.value = list.indexOf(keep) >= 0 ? keep : ''; }
       var tbody = h('tbody'), stat = h('div', { class: 'grid g4' }), rank = h('div');
       var cur = rows;
       function fmtDate(ms) { return ms ? new Date(ms).toLocaleString('vi-VN') : ''; }
       function draw() {
         var kw = q.value.trim().toLowerCase();
-        cur = rows.filter(function (x) { return (!ex.value || x.examName === ex.value) && (!kw || (String(x.name).toLowerCase() + ' ' + String(x.email).toLowerCase()).indexOf(kw) >= 0); });
+        cur = rows.filter(function (x) { return (!ex.value || x.examName === ex.value) && (!sch.value || x.school === sch.value) && (!cls.value || x.className === cls.value) && (!kw || [x.name, x.email, x.className, x.school].join(' ').toLowerCase().indexOf(kw) >= 0); });
         var people = {}; cur.forEach(function (x) { var p = people[x.uid] || (people[x.uid] = { uid: x.uid, name: x.name, email: x.email, n: 0, best: 0, sum: 0 }); p.n++; p.sum += x.score10; p.best = Math.max(p.best, x.score10); });
         var plist = Object.keys(people).map(function (k) { return people[k]; }), avg = cur.length ? cur.reduce(function (s, x) { return s + x.score10; }, 0) / cur.length : 0;
         App.clear(stat); [['Lượt làm bài', cur.length], ['Số người', plist.length], ['Điểm TB (thang 10)', avg.toFixed(2).replace('.', ',')], ['Cao nhất', cur.length ? Math.max.apply(null, cur.map(function (x) { return x.score10; })).toString().replace('.', ',') : '–']].forEach(function (x) { stat.appendChild(h('div', { class: 'card' }, h('div', { class: 'muted small' }, x[0]), h('div', { class: 'stat' }, String(x[1])))); });
@@ -76,7 +81,7 @@
         rank.appendChild(h('h3', { style: { margin: '6px 0' } }, 'Xếp hạng theo điểm cao nhất'));
         rank.appendChild(h('div', { class: 'tbl-wrap' }, h('table', { class: 't' }, h('thead', null, h('tr', null, ['#', 'Học sinh', 'Số lượt', 'Điểm cao nhất', 'Điểm TB'].map(function (t) { return h('th', null, t); }))), h('tbody', null, plist.slice(0, 50).map(function (p, i) { return h('tr', null, h('td', null, i + 1), h('td', null, h('b', null, p.name), h('div', { class: 'small muted' }, p.email)), h('td', null, p.n), h('td', null, String(p.best).replace('.', ',')), h('td', null, (p.sum / p.n).toFixed(2).replace('.', ','))); })))));
       }
-      q.addEventListener('input', draw); ex.addEventListener('change', draw);
+      q.addEventListener('input', draw); ex.addEventListener('change', draw); sch.addEventListener('change', function () { fillCls(); draw(); }); cls.addEventListener('change', draw);
       var csv = h('button', { class: 'btn', type: 'button', onclick: function () {
         var head = ['Tên', 'Email', 'Lớp', 'Trường', 'Đề', 'Điểm (thang 10)', 'Điểm', 'Điểm tối đa', 'Số câu', 'Câu đạt điểm tối đa', 'Chế độ', 'Cảnh báo vi phạm', 'Dấu hiệu camera', 'Thời gian (phút)', 'Nộp lúc'];
         var lines = [head.join(',')].concat(cur.map(function (x) { return [x.name, x.email, x.className, x.school, x.examName, x.score10, x.score, x.maxScore, x.questions, x.fullMark, x.mode, x.cheatWarnings || 0, x.cheatCamera || 0, Math.round(x.durationSec / 60), new Date(x.submittedAt).toISOString()].map(csvCell).join(','); }));
@@ -84,9 +89,9 @@
       } }, 'Tải CSV');
       var refresh = h('button', { class: 'btn', type: 'button', onclick: function () { App.go('#/admin/scores'); App.render(); } }, 'Làm mới');
       root.appendChild(h('p', { class: 'muted', style: { margin: 0 } }, 'Điểm được học sinh gửi về Firestore sau mỗi bài thi (tối đa 2000 lượt gần nhất).'));
-      root.appendChild(stat); root.appendChild(h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, q, ex, csv, refresh));
+      root.appendChild(stat); root.appendChild(h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, q, sch, cls, ex, csv, refresh));
       body.appendChild(h('div', { class: 'tbl-wrap' }, h('table', { class: 't' }, h('thead', null, h('tr', null, ['Học sinh', 'Đề', 'Điểm', 'Câu đạt tối đa', 'Vi phạm', 'Thời gian', 'Nộp lúc', ''].map(function (t) { return h('th', null, t); }))), tbody)));
-      body.appendChild(rank); root.appendChild(body); draw();
+      body.appendChild(rank); root.appendChild(body); fillCls(); draw();
       return root;
     }).catch(function (e) { return MTScores.errorBox('Không đọc được điểm: ', e); });
   }
@@ -106,7 +111,8 @@
         h('li', null, 'Chờ khoảng 1 phút, tải lại trang này. Nếu vẫn lỗi: email trong rules phải trùng email ở trên và email phải đã xác minh.')));
       var b = h('button', { class: 'btn sm', type: 'button', onclick: function () {
         var t = rulesText(u.email), done = function () { App.toast('Đã sao chép rules cho ' + u.email, 'ok'); };
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done).catch(function () { prompt('Sao chép (Ctrl+C) nội dung rules:', t); }); else prompt('Sao chép (Ctrl+C) nội dung rules:', t);
+        var showManual = function () { var ta = h('textarea', { readonly: true, style: { minHeight: '220px', fontFamily: 'monospace', fontSize: '.82rem' } }); ta.value = t; App.modal('Sao chép Firestore Rules', ta, [{ label: 'Đóng', cls: 'pri' }]); setTimeout(function () { ta.select(); }, 50); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done).catch(showManual); else showManual();
       } }, 'Sao chép rules (đã điền email của tôi)');
       box.appendChild(h('div', null, b));
     }

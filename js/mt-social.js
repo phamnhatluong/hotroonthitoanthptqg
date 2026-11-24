@@ -70,9 +70,12 @@
   S.upload = function (A, folder, blob, fixed) { var m = S.me(); return MTCloud.uploadImage(folder + '/' + m.uid + (folder === 'social' ? '/' : '/') + (fixed || (Date.now() + '-' + Math.random().toString(36).slice(2, 7)) + '.jpg'), blob); };
   S.lightbox = function (url) {
     if (!S.isUrl(url) && !/^data:image\//.test(url)) return;
-    var ov = h('div', { class: 'lightbox', role: 'dialog', 'aria-label': 'Xem ảnh', tabindex: -1 }, h('img', { src: url, alt: 'Ảnh phóng to' }), h('button', { class: 'btn sm lightbox-x', type: 'button', 'aria-label': 'Đóng' }, '✕'));
-    var close = function () { ov.remove(); document.removeEventListener('keydown', onk); }; var onk = function (e) { if (e.key === 'Escape') close(); };
-    ov.addEventListener('click', close); document.addEventListener('keydown', onk); document.body.appendChild(ov);
+    var prev = document.activeElement;
+    var closeBtn = h('button', { class: 'btn sm lightbox-x', type: 'button', 'aria-label': 'Đóng' }, App.icon('x'));
+    var ov = h('div', { class: 'lightbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Xem ảnh', tabindex: -1 }, h('img', { src: url, alt: 'Ảnh phóng to' }), closeBtn);
+    var close = function () { ov.remove(); document.removeEventListener('keydown', onk); if (prev && prev.focus) try { prev.focus({ preventScroll: true }); } catch (_) {} };
+    var onk = function (e) { if (e.key === 'Escape') { e.preventDefault(); close(); } else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); } };
+    ov.addEventListener('click', close); document.addEventListener('keydown', onk); document.body.appendChild(ov); closeBtn.focus({ preventScroll: true });
   };
   S.imgEl = function (url, cls) { if (!S.isUrl(url) && !/^data:image\//.test(url)) return null; return h('img', { class: cls || 'post-img', src: url, alt: 'Ảnh đính kèm', loading: 'lazy', onclick: function (e) { e.stopPropagation(); S.lightbox(url); } }); };
 
@@ -106,11 +109,21 @@
         h('div', null, ntext(n)), n.preview ? h('div', { class: 'small muted' }, '“' + n.preview + '”') : null, h('div', { class: 'small muted' }, S.ago(n.createdAt))));
     });
   }
-  var A0 = null;
-  function closePanel() { if (N.panel) { N.panel.remove(); N.panel = null; } }
+  var A0 = null, notifCleanup = null;
+  function closePanel(refocus) {
+    if (notifCleanup) { notifCleanup(); notifCleanup = null; }
+    if (N.panel) { var trig = N.trigger; N.panel.remove(); N.panel = null; N.trigger = null; if (refocus && trig && trig.focus) try { trig.focus({ preventScroll: true }); } catch (_) {} }
+  }
   function togglePanel(btn) {
-    if (N.panel) return closePanel(); N.panel = h('div', { class: 'notif-panel card', role: 'dialog', 'aria-label': 'Thông báo' }); document.body.appendChild(N.panel); drawPanel();
-    var off = function (e) { if (N.panel && !N.panel.contains(e.target) && !btn.contains(e.target)) { closePanel(); document.removeEventListener('click', off, true); } }; setTimeout(function () { document.addEventListener('click', off, true); }, 0);
+    if (N.panel) return closePanel(true);
+    N.trigger = btn;
+    N.panel = h('div', { class: 'notif-panel card', role: 'dialog', 'aria-label': 'Thông báo', tabindex: -1 });
+    document.body.appendChild(N.panel); drawPanel();
+    var first = N.panel.querySelector('button'); (first || N.panel).focus({ preventScroll: true });
+    var off = function (e) { if (N.panel && !N.panel.contains(e.target) && !btn.contains(e.target)) closePanel(false); };
+    var onKey = function (e) { if (e.key === 'Escape') { e.preventDefault(); closePanel(true); } };
+    notifCleanup = function () { document.removeEventListener('click', off, true); document.removeEventListener('keydown', onKey); };
+    setTimeout(function () { document.addEventListener('click', off, true); document.addEventListener('keydown', onKey); }, 0);
   }
   function startNotif() {
     var u = App.state.user; if (N.on || !u || !u.uid || u.profileOk === false) return; N.on = true; N.uid = u.uid; N.fails = 0;
@@ -128,19 +141,29 @@
   }
 
   // ---------------- hộp chat nổi ----------------
-  var F = { open: false, unsub: null, box: null, fab: null };
+  var F = { open: false, unsub: null, box: null, fab: null, onKey: null };
   function ensureFab() {
-    var u = App.state.user, show = u && u.uid && u.profileOk !== false && !document.body.classList.contains('gate') && !/^#\/chat/.test(location.hash);
+    var u = App.state.user, inExam = document.body.classList.contains('focus') || /^#\/attempt\//.test(location.hash);
+    var show = u && u.uid && u.profileOk !== false && !document.body.classList.contains('gate') && !inExam && !/^#\/chat/.test(location.hash);
     if (!show) { if (F.fab) { F.fab.style.display = 'none'; } if (F.box) closeMini(); return; }
-    if (!F.fab) { F.fab = h('button', { id: 'mt-fab', class: 'fab', type: 'button', 'aria-label': 'Mở hộp chat nhanh', onclick: function () { F.open ? closeMini() : openMini(); } }, App.icon('chat')); document.body.appendChild(F.fab); }
+    if (!F.fab) { F.fab = h('button', { id: 'mt-fab', class: 'fab', type: 'button', 'aria-label': 'Mở hộp chat nhanh', 'data-tip': 'Chat nhanh', onclick: function () { F.open ? closeMini(true) : openMini(); } }, App.icon('chat')); document.body.appendChild(F.fab); }
     F.fab.style.display = ''; var b = F.fab.querySelector('.nav-badge'); if (S.dmBadge > 0) { if (!b) { b = h('span', { class: 'nav-badge' }); F.fab.appendChild(b); } b.textContent = S.dmBadge > 9 ? '9+' : String(S.dmBadge); } else if (b) b.remove();
   }
-  function closeMini() { F.open = false; if (F.unsub) { F.unsub(); F.unsub = null; } if (F.box) { F.box.remove(); F.box = null; } }
+  function closeMini(refocus) {
+    F.open = false;
+    if (F.onKey) { document.removeEventListener('keydown', F.onKey); F.onKey = null; }
+    if (F.unsub) { F.unsub(); F.unsub = null; }
+    if (F.box) { F.box.remove(); F.box = null; }
+    if (refocus && F.fab && F.fab.focus) try { F.fab.focus({ preventScroll: true }); } catch (_) {}
+  }
   function openMini() {
     F.open = true; var A; var list = h('div', { class: 'chat-msgs mini-msgs', role: 'log', 'aria-live': 'polite' }), ta = h('textarea', { rows: 1, maxlength: 500, placeholder: 'Nhắn cho mọi người…', 'aria-label': 'Tin nhắn nhanh' });
-    var img = h('button', { class: 'btn sm', type: 'button', 'aria-label': 'Gửi ảnh', title: 'Gửi ảnh' }, '🖼'), send = h('button', { class: 'btn sm pri', type: 'button' }, 'Gửi');
-    F.box = h('div', { class: 'mini-chat card', role: 'dialog', 'aria-label': 'Chat nhanh' }, h('div', { class: 'row', style: { justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderBottom: '1px solid var(--line)' } }, h('b', null, '# Phòng chung'), h('span', null, h('a', { class: 'small', href: '#/chat', onclick: closeMini }, 'Mở rộng'), ' ', h('button', { class: 'linkbtn', type: 'button', 'aria-label': 'Đóng', onclick: closeMini }, '✕'))), list, h('div', { class: 'chat-input' }, img, ta, send));
+    var img = h('button', { class: 'btn sm', type: 'button', 'aria-label': 'Gửi ảnh', title: 'Gửi ảnh' }, App.icon('image')), send = h('button', { class: 'btn sm pri', type: 'button' }, 'Gửi');
+    F.box = h('div', { class: 'mini-chat card', role: 'dialog', 'aria-label': 'Chat nhanh' }, h('div', { class: 'row', style: { justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderBottom: '1px solid var(--line)' } }, h('b', null, '# Phòng chung'), h('span', { class: 'row', style: { gap: '8px' } }, h('a', { class: 'small', href: '#/chat', onclick: function () { closeMini(false); } }, 'Mở rộng'), h('button', { class: 'hbtn', type: 'button', style: { width: '32px', height: '32px' }, 'aria-label': 'Đóng', onclick: function () { closeMini(true); } }, App.icon('x')))), list, h('div', { class: 'chat-input' }, img, ta, send));
     document.body.appendChild(F.box);
+    F.onKey = function (e) { if (e.key === 'Escape') { e.preventDefault(); closeMini(true); } };
+    document.addEventListener('keydown', F.onKey);
+    ta.focus({ preventScroll: true });
     function put(text, imageUrl) { var m = S.me(); var d = { uid: m.uid, name: m.name, className: m.className, avatar: m.avatar || '', text: text || '', createdAt: Date.now() }; if (imageUrl) d.imageUrl = imageUrl; return A.F.addDoc(A.F.collection(A.db, 'chatGeneral'), d); }
     function go() { var t = ta.value.trim(); if (!t || S.wait('msg', 800)) return; ta.value = ''; put(t.slice(0, 500)).catch(function (e) { App.toast(S.fe(e).message, 'err'); ta.value = t; }); }
     send.addEventListener('click', go); ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go(); } });
@@ -155,13 +178,16 @@
     }).catch(function (e) { App.clear(list).appendChild(S.fail(e)); });
   }
 
-  // ---------------- vòng lặp nền ----------------
-  setInterval(function () {
+  // ---------------- đồng bộ theo sự kiện (không polling 1.2s liên tục) ----------------
+  function syncSocialChrome() {
     var u = App.state.user;
     if (N.on && (!u || !u.uid || N.uid !== u.uid)) { stopNotif(); var ob = document.getElementById('mt-bell'); if (ob) ob.remove(); S.mine = {}; }
     if (u && u.uid) { if (!N.on && (N.fails || 0) < 3) startNotif(); ensureBell(); }
     ensureFab();
-  }, 1200);
+  }
+  if (App.onHeaderRender) App.onHeaderRender(syncSocialChrome);
+  window.addEventListener('hashchange', syncSocialChrome);
+  setInterval(syncSocialChrome, 10000);
 
   // ---------------- trang cá nhân ----------------
   App.route('/u/:id', function (p) {
@@ -177,13 +203,13 @@
         var bioEl = h('p', { class: 'p-bio' }, u.bio || (own ? 'Hãy thêm vài dòng giới thiệu về bạn.' : ''));
         function save(patch) { return A.F.setDoc(A.F.doc(A.db, 'publicUsers', uid), Object.assign({ uid: uid, name: M.name, className: M.className, school: M.school, updatedAt: Date.now() }, patch), { merge: true }).then(function () { Object.assign(S.mine, patch); App.render(); }); }
         if (own) {
-          actions.appendChild(h('button', { class: 'btn sm', type: 'button', onclick: function () { S.pickImage({ max: 320, ratio: 1, maxBytes: 150 * 1024 }).then(function (b) { return S.upload(A, 'social', b, 'avatar-' + Date.now() + '.jpg'); }).then(function (url) { return save({ avatarUrl: url }); }).then(function () { App.toast('Đã đổi ảnh đại diện', 'ok'); }).catch(function (e) { if (e.message !== 'cancel') App.toast(S.fe(e).message, 'err'); }); } }, '📷 Ảnh đại diện'));
-          actions.appendChild(h('button', { class: 'btn sm', type: 'button', onclick: function () { S.pickImage({ max: 1200, ratio: 3, maxBytes: 400 * 1024 }).then(function (b) { return S.upload(A, 'social', b, 'cover-' + Date.now() + '.jpg'); }).then(function (url) { return save({ coverUrl: url }); }).then(function () { App.toast('Đã đổi ảnh bìa', 'ok'); }).catch(function (e) { if (e.message !== 'cancel') App.toast(S.fe(e).message, 'err'); }); } }, '🖼 Ảnh bìa'));
+          actions.appendChild(h('button', { class: 'btn sm', type: 'button', onclick: function () { S.pickImage({ max: 320, ratio: 1, maxBytes: 150 * 1024 }).then(function (b) { return S.upload(A, 'social', b, 'avatar-' + Date.now() + '.jpg'); }).then(function (url) { return save({ avatarUrl: url }); }).then(function () { App.toast('Đã đổi ảnh đại diện', 'ok'); }).catch(function (e) { if (e.message !== 'cancel') App.toast(S.fe(e).message, 'err'); }); } }, App.icon('user'), 'Ảnh đại diện'));
+          actions.appendChild(h('button', { class: 'btn sm', type: 'button', onclick: function () { S.pickImage({ max: 1200, ratio: 3, maxBytes: 400 * 1024 }).then(function (b) { return S.upload(A, 'social', b, 'cover-' + Date.now() + '.jpg'); }).then(function (url) { return save({ coverUrl: url }); }).then(function () { App.toast('Đã đổi ảnh bìa', 'ok'); }).catch(function (e) { if (e.message !== 'cancel') App.toast(S.fe(e).message, 'err'); }); } }, App.icon('image'), 'Ảnh bìa'));
           actions.appendChild(h('button', { class: 'btn sm', type: 'button', onclick: function () {
             var ta = h('textarea', { rows: 4, maxlength: 500, 'aria-label': 'Giới thiệu' }); ta.value = u.bio || '';
             App.modal('Giới thiệu bản thân', h('div', { class: 'col' }, ta, h('div', { class: 'small muted' }, 'Tối đa 500 ký tự. Mọi người đã đăng nhập đều xem được.')), [{ label: 'Hủy' }, { label: 'Lưu', cls: 'pri', onclick: function (close) { save({ bio: ta.value.trim().slice(0, 500) }).then(close).catch(function (e) { App.toast(S.fe(e).message, 'err'); }); } }]);
-          } }, '✎ Giới thiệu'));
-        } else actions.appendChild(h('a', { class: 'btn sm pri', href: '#/chat?dm=' + uid }, '✉ Nhắn tin'));
+          } }, App.icon('file'), 'Giới thiệu'));
+        } else actions.appendChild(h('a', { class: 'btn sm pri', href: '#/chat?dm=' + uid }, App.icon('chat'), 'Nhắn tin'));
         root.appendChild(cover);
         root.appendChild(h('div', { class: 'p-head' }, avaBox, h('div', { class: 'p-info' }, h('h1', { style: { margin: 0 } }, u.name), h('div', { class: 'muted' }, [u.className ? 'Lớp ' + u.className : '', u.school || ''].filter(Boolean).join(' · ')), bioEl), actions));
         // các tab

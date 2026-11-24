@@ -54,13 +54,14 @@
         App.clear(stat); [['Người dùng', cur.length], ['Lượt thi', totalAtt], ['Người có cảnh báo vi phạm', flagged], ['Chưa có lớp/trường', noProf]].forEach(function (x) { stat.appendChild(h('div', { class: 'card' }, h('div', { class: 'muted small' }, x[0]), h('div', { class: 'stat' }, String(x[1])))); });
         App.clear(tbody);
         cur.slice(0, 400).forEach(function (u) {
-          var row = h('tr', { class: 'clickable', tabindex: 0, role: 'button', 'aria-expanded': open[u.uid] ? 'true' : 'false', style: { cursor: 'pointer' } },
-            h('td', null, h('b', null, u.name || '(chưa có tên)'), h('div', { class: 'small muted' }, u.email || '')), h('td', null, u.school || h('span', { class: 'muted' }, '—')), h('td', null, u.className || h('span', { class: 'muted' }, '—')),
+          var toggle = function () { open[u.uid] = !open[u.uid]; draw(); };
+          var expBtn = h('button', { class: 'linkbtn', type: 'button', 'aria-expanded': open[u.uid] ? 'true' : 'false', style: { fontWeight: 700, textDecoration: 'none', color: 'var(--ink)', textAlign: 'left' }, onclick: function (e) { e.stopPropagation(); toggle(); } }, (open[u.uid] ? '▾ ' : '▸ ') + (u.name || '(chưa có tên)'));
+          var row = h('tr', { class: 'clickable', style: { cursor: 'pointer' } },
+            h('td', null, expBtn, h('div', { class: 'small muted' }, u.email || '')), h('td', null, u.school || h('span', { class: 'muted' }, '—')), h('td', null, u.className || h('span', { class: 'muted' }, '—')),
             h('td', null, u.n), h('td', null, u.avg === null ? '–' : num(Math.round(u.avg * 100) / 100)), h('td', null, u.best === null ? '–' : num(u.best)),
             h('td', null, u.warn || u.cam || u.copy ? h('span', null, h('span', { class: 'tag ' + (u.warn > 3 ? 'bad' : 'warn'), style: { marginRight: '4px' } }, u.warn + ' cảnh báo'), u.cam ? h('span', { class: 'tag' }, u.cam + ' camera') : null) : h('span', { class: 'small muted' }, 'Không có')),
             h('td', { class: 'small' }, fmt(u.last || u.lastLoginAt)));
-          var toggle = function () { open[u.uid] = !open[u.uid]; draw(); };
-          row.addEventListener('click', toggle); row.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+          row.addEventListener('click', toggle);
           tbody.appendChild(row);
           if (open[u.uid]) tbody.appendChild(h('tr', null, h('td', { colspan: 8, style: { background: 'var(--surface2)' } }, h('div', { class: 'small muted', style: { marginBottom: '6px' } }, 'Tham gia: ' + fmt(u.createdAt) + ' · Đăng nhập gần nhất: ' + fmt(u.lastLoginAt)), detail(u))));
         });

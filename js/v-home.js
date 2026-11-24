@@ -36,9 +36,10 @@
       if (window.LucianUI && LucianUI.attachHero) LucianUI.attachHero(hello);
       root.appendChild(hello);
 
-      // ---- KPI (chỉ khi có dữ liệu thật)
+      // ---- KPI & Tiến độ (chỉ hiện KPI khi đã có hoạt động thật; người mới thấy lộ trình bắt đầu nhanh)
       var dashEl = h('div', { class: 'dash' });
-      if (d) {
+      var hasActivity = !!(d && (d.attempts > 0 || d.questionsPracticed > 0 || d.lessonsStarted > 0));
+      if (d && hasActivity) {
         var pct = d.lessonsTotal ? Math.round(100 * (d.lessonsStarted || 0) / d.lessonsTotal) : 0;
         var kp = h('div', { class: 'kpis wide' });
         [['Bài đã nộp', d.attempts], ['Điểm TB (/10)', d.avgScore10 === null || d.avgScore10 === undefined ? '–' : String(d.avgScore10).replace('.', ',')], ['Câu đã luyện', d.questionsPracticed], ['Phút làm bài', d.minutes === undefined ? '–' : d.minutes]].forEach(function (x) {
@@ -65,33 +66,44 @@
           dashEl.appendChild(h('section', { class: 'card wide', 'aria-label': 'Điểm gần đây' }, h('h2', null, 'Điểm các bài gần đây'), bars));
         }
       } else if (u) {
-        dashEl.appendChild(h('div', { class: 'card wide' }, App.empty('chart', 'Chưa có dữ liệu học tập', 'Làm một bài luyện tập hoặc đề thi để thấy tiến độ ở đây.', h('a', { class: 'btn pri', href: '#/practice' }, 'Luyện tập ngay'))));
+        dashEl.appendChild(h('section', { class: 'card wide col', 'aria-label': 'Bắt đầu nhanh' },
+          h('h2', { style: { margin: 0 } }, 'Bắt đầu nhanh cho người mới'),
+          h('p', { class: 'small muted', style: { margin: 0 } }, 'Chọn một bước phù hợp nhất với trình độ hiện tại của bạn:'),
+          h('div', { class: 'grid g3' },
+            tile('target', 'Kiểm tra gốc 5 phút', 'Xác định nhanh lỗ hổng kiến thức và gợi ý lộ trình 7 ngày.', '#/assess'),
+            tile('book', 'Học từ con số 0 (v2)', '6 bài nền tảng giải thích từng ký hiệu và ví dụ chi tiết.', '#/learn'),
+            tile('file', 'Luyện đề THPT Nguyễn Du', '210 câu đề cương nguyên bản hoặc đề sinh mới đúng ma trận.', '#/exams/nguyen-du'))));
       } else {
         dashEl.appendChild(h('div', { class: 'card wide row sp' }, h('div', null, h('b', null, 'Đăng nhập để lưu tiến độ'), h('div', { class: 'small muted' }, 'Bài làm, điểm số và lộ trình cá nhân được lưu theo tài khoản.')), h('div', { class: 'row' }, h('a', { class: 'btn pri', href: '#/login' }, 'Đăng nhập'), h('a', { class: 'btn', href: '#/register' }, 'Tạo tài khoản'))));
       }
       root.appendChild(dashEl);
 
-      // ---- Tạo đề bằng lời (giữ nguyên chức năng)
-      var ta = h('textarea', { placeholder: 'Ví dụ: Tạo đề 30 câu về hàm số, đạo hàm và khảo sát hàm số, từ dễ đến khó. Sau khi nộp, giảng lại các câu tôi sai.', maxlength: 1000, style: { minHeight: '104px' } });
+      // ---- Tạo đề bằng lời (kèm mẫu bấm nhanh)
+      var ta = h('textarea', { placeholder: 'Ví dụ: Tạo đề 15 câu về hàm số và đạo hàm, từ dễ đến khó.', maxlength: 1000, style: { minHeight: '92px' } });
+      var presets = [
+        'Tạo đề 15 câu hàm số lớp 12, từ dễ đến khó',
+        'Luyện 10 câu phương trình bậc hai cho người mất gốc',
+        'Tạo đề 20 câu thi thử 45 phút có lời giải chi tiết'
+      ];
+      var chips = h('div', { class: 'quick-chips', 'aria-label': 'Gợi ý mẫu đề' }, presets.map(function (txt) {
+        return h('button', { type: 'button', onclick: function () { ta.value = txt; ta.focus(); } }, txt);
+      }));
       var go = h('button', { class: 'btn pri', type: 'button', onclick: function () {
         if (!u) { App.go('#/login?next=' + encodeURIComponent('/')); return; }
-        if (ta.value.trim().length < 5) { App.toast('Hãy mô tả đề bạn muốn.', 'err'); return; }
+        if (ta.value.trim().length < 5) { App.toast('Hãy mô tả đề bạn muốn hoặc chọn một gợi ý ở trên.', 'err'); return; }
         App.btnBusy(go, function () { return App.post('/api/exams/parse', { text: ta.value }); }).then(function (r) { App.confirmExam(r); }).catch(function (e) { App.toast(e.message, 'err'); });
       } }, App.icon('flask'), 'Phân tích yêu cầu');
       root.appendChild(h('section', { class: 'card', style: { marginTop: '14px' }, 'aria-label': 'Tạo đề bằng lời' },
-        h('h2', null, 'Nói bạn muốn đề như thế nào'), App.field('Mô tả đề mong muốn', ta, 'Hệ thống chuyển thành cấu hình đề và hỏi bạn xác nhận trước khi tạo.'), go));
+        h('h2', null, 'Tạo đề nhanh theo mô tả'), chips, App.field('Mô tả đề mong muốn', ta, 'Hệ thống chuyển thành ma trận đề và hỏi xác nhận trước khi tạo.'), go));
 
-      // ---- Khám phá
-      root.appendChild(h('h2', { style: { margin: '24px 0 10px' } }, 'Khám phá'));
+      // ---- Lối tắt trọng tâm (không lặp lại 6 mục đã có sẵn trên thanh bên)
+      root.appendChild(h('h2', { style: { margin: '20px 0 10px' } }, 'Công cụ thường dùng'));
       var t = h('div', { class: 'tiles' });
-      t.appendChild(tile('book', 'Học theo chương', 'Lý thuyết, công thức, ví dụ từ dễ đến khó, lỗi sai thường gặp.', '#/learn'));
-      t.appendChild(tile('target', 'Luyện theo dạng toán', 'Mỗi câu có gợi ý, đáp án và lời giải 7 bước đã kiểm chứng.', '#/practice'));
-      t.appendChild(tile('file', 'Tạo đề thi', 'Chọn lớp, bài, số câu, mức độ; xem ma trận đề trước khi tạo.', '#/exams/new'));
-      t.appendChild(tile('chat', 'Gia sư AI', aiReady ? 'Giải từ con số 0, giải thích từng bước, hướng dẫn Casio.' : 'Giải từng bước, hướng dẫn Casio. AI chưa được kết nối trên máy chủ này.', '#/tutor'));
-      t.appendChild(tile('calc', 'Máy tính Casio', 'Hướng dẫn theo dạng bài và máy tính mô phỏng để thử.', '#/casio'));
-      t.appendChild(tile('cal', 'Lộ trình cá nhân', 'Gợi ý 7 ngày dựa trên chỗ bạn hay sai.', '#/plan'));
+      t.appendChild(tile('list', 'Kho công thức', '55 công thức cốt lõi có điều kiện dùng và trạng thái kiểm chứng.', '#/formulas'));
+      t.appendChild(tile('bulb', 'Gia sư AI', aiReady ? 'Gợi ý từng bước, giải thích khái niệm và hướng dẫn bấm Casio.' : 'Xem lời giải 7 bước có sẵn; bật mã truy cập để hỏi Gia sư AI.', '#/tutor'));
+      t.appendChild(tile('file', 'Đề cương THPT Nguyễn Du', 'Luyện 210 câu đề cương nguyên bản hoặc sinh đề đúng ma trận.', '#/exams/nguyen-du'));
       root.appendChild(t);
-      root.appendChild(h('p', { class: 'small muted', style: { marginTop: '16px' } }, 'Hướng dẫn Casio chưa được thử trên máy thật. ', h('a', { href: '#/status' }, 'Xem chức năng nào đã chạy thật.')));
+      root.appendChild(h('p', { class: 'small muted', style: { marginTop: '14px' } }, 'Mọi mức độ kiểm chứng nội dung, Casio và AI được công khai tại ', h('a', { href: '#/status' }, 'Trạng thái & kiểm chứng'), '.'));
       return root;
     });
   });

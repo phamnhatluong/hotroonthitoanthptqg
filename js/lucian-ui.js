@@ -496,7 +496,7 @@
   };
 
   // =========================================================================
-  // #440 — First-run empty state
+  // #440 — First-run empty state (with contextual App.icon badge)
   // =========================================================================
   LU.empty = function (icon, title, text, action) {
     var root = document.createElement('div');
@@ -516,6 +516,12 @@
           '</g>' +
         '</svg>' +
       '</div>';
+    if (icon && window.App && App.icon) {
+      var badge = document.createElement('span');
+      badge.className = 'u440-badge';
+      badge.appendChild(App.icon(icon));
+      root.querySelector('.u440-ill').appendChild(badge);
+    }
     var h3 = document.createElement('h3');
     h3.textContent = title || '';
     root.appendChild(h3);
@@ -557,8 +563,10 @@
 
       var links = Array.prototype.slice.call(nav.querySelectorAll('a'));
       var active = nav.querySelector('a.on');
-      if (active) {
-        var targetY = active.offsetTop;
+      if (active && active.offsetHeight > 0) {
+        var navRect = nav.getBoundingClientRect();
+        var actRect = active.getBoundingClientRect();
+        var targetY = Math.round(actRect.top - navRect.top + nav.scrollTop);
         if (lastSbY !== null && lastSbY !== targetY && !isRM()) {
           pl.style.transition = 'none';
           pl.style.setProperty('--py', lastSbY + 'px');
@@ -566,7 +574,7 @@
           void pl.offsetWidth;
           pl.style.transition = '';
           requestAnimationFrame(function () {
-            pl.style.setProperty('--py', active.offsetTop + 'px');
+            pl.style.setProperty('--py', targetY + 'px');
           });
         } else {
           pl.style.transition = 'none';

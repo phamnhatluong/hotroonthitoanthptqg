@@ -42,7 +42,11 @@
         if (ctxQ && ctxQ.error) side.appendChild(h('div', { class: 'alert warn' }, ctxQ.error));
         else if (ctxQ) { side.appendChild(App.md(ctxQ.question)); side.appendChild(h('details', { class: 'acc-d' }, h('summary', null, 'Xem lời giải có sẵn (không cần AI)'), h('div', { class: 'body' }, App.solutionView({ solution: ctxQ.solution, verification: ctxQ.verification, finalMd: ctxQ.finalMd })))); }
       }
-      if (q.lesson) side.appendChild(h('div', { class: 'small' }, 'Bài học: ', h('a', { href: '#/lesson/' + q.lesson }, q.lesson)));
+      if (q.lesson) {
+        var lesLink = h('a', { href: '#/lesson/' + q.lesson }, q.lesson);
+        side.appendChild(h('div', { class: 'small' }, 'Bài học: ', lesLink));
+        App.get('/api/lessons/' + encodeURIComponent(q.lesson)).then(function (l) { if (l && l.name && lesLink.isConnected) lesLink.textContent = l.name; }).catch(function () {});
+      }
       var model = h('select', null, h('option', { value: 'fx580vnx', selected: (u && u.calculatorModel) !== 'fx880btg' || null }, 'Casio fx-580VN X'), h('option', { value: 'fx880btg', selected: (u && u.calculatorModel) === 'fx880btg' || null }, 'Casio fx-880BTG'));
       side.appendChild(App.field('Máy tính Casio của bạn', model));
       if (u && !u.saveAiHistory) side.appendChild(h('p', { class: 'small muted' }, 'Bạn đã tắt lưu lịch sử: cuộc trò chuyện chỉ nằm trên trang này.'));
@@ -54,7 +58,7 @@
       function grow() { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 180) + 'px'; }
       ta.addEventListener('input', grow);
       var imgInfo = h('div', { class: 'small muted' });
-      var file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', 'aria-label': 'Đính kèm ảnh đề', tabindex: '-1' });
+      var file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true, 'aria-label': 'Chọn ảnh đề bài' });
       file.addEventListener('change', function () {
         var f = file.files[0]; state.images = []; imgInfo.textContent = ''; if (!f) return;
         if (f.size > 2.5 * 1024 * 1024) { App.toast('Ảnh quá lớn (tối đa 2,5MB).', 'err'); file.value = ''; return; }
@@ -75,15 +79,22 @@
           ta.value = ''; grow(); state.images = []; file.value = ''; imgInfo.textContent = '';
         }).catch(function (e) { wait.remove(); var box = h('div', { class: 'alert bad', role: 'alert', style: { alignSelf: 'stretch' } }, h('b', null, e.status === 0 ? 'Mất kết nối. ' : 'Gia sư chưa trả lời được. '), e.message, h('div', { style: { marginTop: '10px' } }, h('button', { class: 'btn sm', type: 'button', onclick: function () { box.remove(); send(action); } }, App.icon('refresh'), 'Thử lại'))); chat.appendChild(box); chat.scrollTop = chat.scrollHeight; }).then(function () { state.busy = false; buttons.forEach(function (b) { b.disabled = false; }); });
       }
+      var PRIMARY_KEYS = ['hint', 'zero', 'error', 'casio'];
       var quick = h('div', { class: 'quick' });
-      QUICK.forEach(function (x) { var b = h('button', { class: 'btn', type: 'button', onclick: function () { send(x[0]); } }, x[1]); buttons.push(b); quick.appendChild(b); });
+      QUICK.filter(function (x) { return PRIMARY_KEYS.indexOf(x[0]) >= 0; }).forEach(function (x) {
+        var b = h('button', { class: 'btn', type: 'button', onclick: function () { send(x[0]); } }, x[1]);
+        buttons.push(b); quick.appendChild(b);
+      });
+      var moreSel = h('select', { 'aria-label': 'Thêm cách hỏi', style: { width: 'auto', minHeight: '40px', padding: '6px 32px 6px 12px', borderRadius: '999px', fontSize: '.85rem', flex: 'none' }, onchange: function () { var v = moreSel.value; moreSel.value = ''; if (v) send(v); } },
+        h('option', { value: '' }, 'Thêm cách hỏi…'),
+        QUICK.filter(function (x) { return PRIMARY_KEYS.indexOf(x[0]) < 0; }).map(function (x) { return h('option', { value: x[0] }, x[1]); }));
+      buttons.push(moreSel); quick.appendChild(moreSel);
       var sendBtn = h('button', { class: 'btn pri send', type: 'button', 'aria-label': 'Gửi', onclick: function () { send('free'); } }, App.icon('send')); buttons.push(sendBtn);
       ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send('free'); } });
-      var attach = h('label', { class: 'btn att', title: 'Đính kèm ảnh đề', 'aria-label': 'Đính kèm ảnh đề' }, App.icon('clip'), file);
+      var attach = h('button', { class: 'btn att', type: 'button', title: 'Đính kèm ảnh đề (tối đa 2,5 MB)', 'aria-label': 'Đính kèm ảnh đề', onclick: function () { file.click(); } }, App.icon('clip'));
       var main = h('div', { class: 'card chatcard' }, chat, quick,
-        h('div', { class: 'composer' }, h('div', { class: 'box' }, attach, ta, sendBtn),
-          h('div', { class: 'row sp' }, h('span', { class: 'note' }, 'Ctrl+Enter để gửi. AI có thể sai — hãy đối chiếu với lời giải đã kiểm chứng.'), imgInfo),
-          h('span', { class: 'tag warn', style: { alignSelf: 'flex-start' }, title: 'Mã gửi ảnh có sẵn nhưng chưa được thử với khóa thật' }, 'Đính kèm ảnh: chưa thử nghiệm')));
+        h('div', { class: 'composer' }, file, h('div', { class: 'box' }, attach, ta, sendBtn),
+          h('div', { class: 'row sp' }, h('span', { class: 'note' }, 'Ctrl+Enter để gửi · AI chỉ mang tính tham khảo, luôn đối chiếu với lời giải đã kiểm chứng.'), imgInfo)));
       var hist = h('div', { class: 'col' }, h('h3', null, 'Lịch sử'));
       if (!convs.length) hist.appendChild(h('div', { class: 'small muted' }, 'Chưa có.'));
       convs.slice(0, 10).forEach(function (c) { hist.appendChild(h('button', { class: 'btn sm', type: 'button', style: { justifyContent: 'flex-start', textAlign: 'left' }, onclick: function () {

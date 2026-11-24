@@ -24,7 +24,7 @@
           h('p', { class: 'small muted' }, 'Khóa được lưu ở máy chủ (Upstash Redis trên Vercel), không gửi xuống người dùng và không hiển thị lại sau khi lưu.'),
           App.field('Khóa Gemini', key), App.field('Model', model),
           h('div', { class: 'row' }, h('button', { class: 'btn pri', type: 'button', onclick: function () { var b = { model: model.value.trim() }; if (key.value.trim()) b.key = key.value.trim(); call('POST', 'key', b).then(function () { key.value = ''; App.toast('Đã lưu.', 'ok'); draw(); }).catch(function (e) { kmsg.textContent = e.message; }); } }, 'Lưu'),
-            s.keySource === 'kv' ? h('button', { class: 'btn bad', type: 'button', onclick: function () { if (confirm('Xóa khóa Gemini khỏi máy chủ? Người dùng sẽ không dùng được AI cho tới khi dán khóa mới.')) call('DELETE', 'key').then(draw).catch(function (e) { kmsg.textContent = e.message; }); } }, 'Xóa khóa') : null), kmsg));
+            s.keySource === 'kv' ? h('button', { class: 'btn bad', type: 'button', onclick: function () { App.modal('Xóa khóa Gemini?', h('p', null, 'Người dùng sẽ không dùng được Gia sư AI cho tới khi dán khóa mới.'), [{ label: 'Hủy' }, { label: 'Xóa khóa', cls: 'bad', onclick: function (c) { c(); call('DELETE', 'key').then(draw).catch(function (e) { kmsg.textContent = e.message; }); } }]); } }, 'Xóa khóa') : null), kmsg));
         var label = h('input', { type: 'text', placeholder: 'Tên người được cấp, ví dụ: Lớp 12A – Minh', maxlength: 60 });
         var lim = h('input', { type: 'number', value: 40, min: 1, max: 1000 });
         var cmsg = h('div', { class: 'small', role: 'status' });
@@ -35,7 +35,7 @@
             h('div', null, h('b', null, c.label), c.disabled ? h('span', { class: 'tag bad', style: { marginLeft: '8px' } }, 'Đã thu hồi') : null, h('div', { class: 'small muted' }, 'Hôm nay: ' + c.usedToday + '/' + c.dailyLimit + ' lượt · tạo ' + new Date(c.created).toLocaleDateString('vi-VN') + ' · id ' + c.id)),
             h('div', { class: 'row' },
               h('button', { class: 'btn sm', type: 'button', onclick: function () { call('PATCH', 'codes/' + c.id, { disabled: !c.disabled }).then(draw).catch(function (e) { App.toast(e.message, 'err'); }); } }, c.disabled ? 'Cấp lại' : 'Thu hồi'),
-              h('button', { class: 'btn sm bad', type: 'button', onclick: function () { if (confirm('Xóa hẳn mã của "' + c.label + '"?')) call('DELETE', 'codes/' + c.id).then(draw).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Xóa'))));
+              h('button', { class: 'btn sm bad', type: 'button', onclick: function () { App.modal('Xóa mã truy cập?', h('p', null, 'Xóa hẳn mã AI của "' + c.label + '"? Thao tác này không hoàn tác.'), [{ label: 'Hủy' }, { label: 'Xóa', cls: 'bad', onclick: function (cl) { cl(); call('DELETE', 'codes/' + c.id).then(draw).catch(function (e) { App.toast(e.message, 'err'); }); } }]); } }, 'Xóa'))));
         });
         out.appendChild(h('div', { class: 'card col', style: { marginTop: '12px' } }, h('h3', null, 'Người dùng được phép dùng AI'),
           h('p', { class: 'small muted' }, 'Mỗi người nhận một mã riêng, có hạn mức lượt hỏi mỗi ngày. Mã chỉ hiện MỘT lần khi tạo; gửi cho họ qua kênh riêng.'),
@@ -108,12 +108,34 @@
     }
     function setMod(id, m, close) { App.api('PATCH', '/api/admin/bank/' + id, { moderation: m }).then(function () { close(); load(); }).catch(function (e) { App.toast(e.message, 'err'); }); }
     [qin, mod, org].forEach(function (e) { e.addEventListener('change', function () { f.offset = 0; load(); }); });
-    root.appendChild(h('div', { class: 'row' }, qin, mod, org, h('button', { class: 'btn', onclick: addDialog }, '+ Thêm câu'), h('button', { class: 'btn', onclick: importDialog }, 'Nhập JSON'), h('button', { class: 'btn', onclick: aiDialog }, '✨ AI sinh câu')));
+    root.appendChild(h('div', { class: 'row' }, qin, mod, org, h('button', { class: 'btn pri', type: 'button', onclick: addDialog }, App.icon('plus'), 'Thêm câu'), h('button', { class: 'btn', type: 'button', onclick: importDialog }, 'Nhập hàng loạt'), h('button', { class: 'btn', type: 'button', onclick: aiDialog }, App.icon('bulb'), 'AI sinh câu')));
     root.appendChild(list); load();
     function addDialog() {
-      var tpl = JSON.stringify({ lesson: 'g10-pt-bac-hai', type: 'mcq', level: 2, stem: 'Nghiệm của phương trình $x^2-5x+6=0$ là', options: ['$x=1;x=6$', '$x=2;x=3$', '$x=-2;x=-3$', '$x=5;x=1$'], correct: 1, solution: [{ title: 'Lời giải', md: '$\\Delta=1$, $x=\\dfrac{5\\pm1}{2}$ nên $x=2$ hoặc $x=3$.' }], source: 'Tự biên soạn', license: 'Tự biên soạn', checks: [{ expr: '2^2-5*2+6', expect: 0 }, { expr: '3^2-5*3+6', expect: 0 }] }, null, 2);
-      var ta = h('textarea', { style: { minHeight: '300px', fontFamily: 'monospace' } }); ta.value = tpl;
-      App.modal('Thêm câu hỏi (JSON)', h('div', null, h('p', { class: 'small muted' }, 'Loại: mcq | tf | short | essay. "checks" (tùy chọn) là phép thử số học để máy kiểm chứng; không có thì câu ở trạng thái chưa kiểm chứng. Hãy ghi rõ nguồn/giấy phép; không sao chép nguyên đề có bản quyền.'), ta), [{ label: 'Hủy' }, { label: 'Lưu', cls: 'pri', onclick: function (c) { var j; try { j = JSON.parse(ta.value); } catch (e) { App.toast('JSON không hợp lệ', 'err'); return; } App.post('/api/admin/bank', j).then(function (r) { App.toast('Đã thêm câu #' + r.id, 'ok'); c(); load(); }).catch(function (e) { App.toast(e.message, 'err'); }); } }]);
+      var les = h('input', { type: 'text', value: 'g10-pt-bac-hai', placeholder: 'vd: g10-pt-bac-hai' });
+      var lv = h('select', null, [1, 2, 3, 4].map(function (x) { return h('option', { value: x, selected: x === 2 || null }, App.LEVELS[x]); }));
+      var stem = h('textarea', { rows: 3, placeholder: 'Nhập đề bài (hỗ trợ $LaTeX$)…' });
+      var opts = [0, 1, 2, 3].map(function (i) { return h('input', { type: 'text', placeholder: 'Đáp án ' + 'ABCD'[i] }); });
+      var corr = h('select', null, [0, 1, 2, 3].map(function (i) { return h('option', { value: i }, 'Đáp án đúng: ' + 'ABCD'[i]); }));
+      var sol = h('textarea', { rows: 3, placeholder: 'Lời giải chi tiết (tùy chọn)…' });
+      var srcIn = h('input', { type: 'text', value: 'Tự biên soạn' });
+      var advJson = h('textarea', { style: { minHeight: '140px', fontFamily: 'monospace', fontSize: '.85rem' }, placeholder: 'Để trống nếu dùng biểu mẫu phía trên' });
+      var body = h('div', { class: 'col' },
+        h('div', { class: 'grid g2' }, App.field('Mã bài học', les), App.field('Mức độ', lv)),
+        App.field('Đề bài', stem),
+        h('div', { class: 'grid g2' }, App.field('Đáp án A', opts[0]), App.field('Đáp án B', opts[1]), App.field('Đáp án C', opts[2]), App.field('Đáp án D', opts[3])),
+        h('div', { class: 'grid g2' }, App.field('Đáp án đúng', corr), App.field('Nguồn / ghi chú', srcIn)),
+        App.field('Lời giải', sol),
+        h('details', { class: 'acc-d' }, h('summary', null, 'Nhập JSON nâng cao (tùy chọn)'), h('div', { class: 'body' }, advJson)));
+      App.modal('Thêm câu hỏi trắc nghiệm', body, [{ label: 'Hủy' }, { label: 'Lưu câu hỏi', cls: 'pri', onclick: function (c) {
+        var j;
+        if (advJson.value.trim()) {
+          try { j = JSON.parse(advJson.value); } catch (e) { App.toast('JSON nâng cao chưa đúng cú pháp: ' + e.message, 'err'); return; }
+        } else {
+          if (!stem.value.trim() || opts.some(function (o) { return !o.value.trim(); })) { App.toast('Hãy điền đầy đủ đề bài và 4 phương án A, B, C, D.', 'err'); return; }
+          j = { lesson: les.value.trim() || 'g10-pt-bac-hai', type: 'mcq', level: Number(lv.value), stem: stem.value.trim(), options: opts.map(function (o) { return o.value.trim(); }), correct: Number(corr.value), solution: sol.value.trim() ? [{ title: 'Lời giải', md: sol.value.trim() }] : [], source: srcIn.value.trim() || 'Tự biên soạn', license: 'Tự biên soạn' };
+        }
+        App.post('/api/admin/bank', j).then(function (r) { App.toast('Đã thêm câu #' + r.id, 'ok'); c(); load(); }).catch(function (e) { App.toast(e.message, 'err'); });
+      } }]);
     }
     function importDialog() {
       var ta = h('textarea', { style: { minHeight: '260px', fontFamily: 'monospace' }, placeholder: '{"questions":[ {…}, {…} ]}' });
@@ -158,8 +180,25 @@
       r.templates.forEach(function (t) { root.appendChild(h('div', { class: 'card', style: { marginBottom: '8px' } }, h('div', { class: 'row sp' }, h('b', null, t.name + (t.year ? ' (' + t.year + ')' : '')), h('button', { class: 'btn sm', onclick: function () { edit(t); } }, 'Sửa')), h('div', { class: 'small muted' }, t.note))); });
       root.appendChild(h('button', { class: 'btn', onclick: function () { edit({ code: 'mau-moi', name: 'Mẫu mới', year: null, note: '', config: { count: { mcq: 10, tf: 0, short: 0, essay: 0 }, levelMix: { 1: 0.3, 2: 0.3, 3: 0.3, 4: 0.1 }, durationMin: 30, mode: 'practice' } }); } }, '+ Thêm mẫu'));
       function edit(t) {
-        var code = h('input', { type: 'text', value: t.code }); var name = h('input', { type: 'text', value: t.name }); var year = h('input', { type: 'number', value: t.year || '' }); var note = h('input', { type: 'text', value: t.note || '' }); var cfg = h('textarea', { style: { minHeight: '220px', fontFamily: 'monospace' } }); cfg.value = JSON.stringify(t.config, null, 2);
-        App.modal('Mẫu đề', h('div', null, App.field('Mã', code), App.field('Tên', name), App.field('Năm', year), App.field('Ghi chú', note), App.field('Cấu hình (JSON)', cfg)), [{ label: 'Hủy' }, { label: 'Lưu', cls: 'pri', onclick: function (c) { var j; try { j = JSON.parse(cfg.value); } catch (e) { App.toast('JSON không hợp lệ', 'err'); return; } App.api('PUT', '/api/admin/templates/' + code.value, { name: name.value, year: year.value, note: note.value, config: j }).then(function () { App.toast('Đã lưu', 'ok'); c(); App.render(); }).catch(function (e) { App.toast(e.message, 'err'); }); } }]);
+        var c0 = t.config || {}; var cnt0 = c0.count || {};
+        var code = h('input', { type: 'text', value: t.code }); var name = h('input', { type: 'text', value: t.name }); var year = h('input', { type: 'number', value: t.year || '' }); var note = h('input', { type: 'text', value: t.note || '' });
+        var mcq = h('input', { type: 'number', min: 0, value: cnt0.mcq || 0 }), tf = h('input', { type: 'number', min: 0, value: cnt0.tf || 0 }), sh = h('input', { type: 'number', min: 0, value: cnt0.short || 0 });
+        var dur = h('input', { type: 'number', min: 5, value: c0.durationMin || 30 });
+        var md = h('select', null, h('option', { value: 'practice', selected: c0.mode !== 'strict' || null }, 'Luyện tập'), h('option', { value: 'strict', selected: c0.mode === 'strict' || null }, 'Thi nghiêm túc'));
+        var cfg = h('textarea', { style: { minHeight: '160px', fontFamily: 'monospace', fontSize: '.85rem' } }); cfg.value = JSON.stringify(c0, null, 2);
+        var jsonEdited = false; cfg.addEventListener('input', function () { jsonEdited = true; });
+        App.modal('Sửa mẫu đề', h('div', { class: 'col' },
+          h('div', { class: 'grid g2' }, App.field('Mã mẫu', code), App.field('Năm', year)),
+          App.field('Tên mẫu đề', name), App.field('Ghi chú', note),
+          h('div', { class: 'grid g3' }, App.field('Trắc nghiệm', mcq), App.field('Đúng/Sai', tf), App.field('Trả lời ngắn', sh)),
+          h('div', { class: 'grid g2' }, App.field('Thời gian (phút)', dur), App.field('Chế độ', md)),
+          h('details', { class: 'acc-d' }, h('summary', null, 'Cấu hình JSON nâng cao'), h('div', { class: 'body' }, cfg))),
+          [{ label: 'Hủy' }, { label: 'Lưu', cls: 'pri', onclick: function (c) {
+            var j;
+            if (jsonEdited) { try { j = JSON.parse(cfg.value); } catch (e) { App.toast('JSON chưa hợp lệ: ' + e.message, 'err'); return; } }
+            else { j = Object.assign({}, c0, { count: { mcq: Number(mcq.value) || 0, tf: Number(tf.value) || 0, short: Number(sh.value) || 0, essay: cnt0.essay || 0 }, durationMin: Number(dur.value) || 30, mode: md.value }); }
+            App.api('PUT', '/api/admin/templates/' + code.value, { name: name.value, year: year.value, note: note.value, config: j }).then(function () { App.toast('Đã lưu', 'ok'); c(); App.render(); }).catch(function (e) { App.toast(e.message, 'err'); });
+          } }]);
       }
       return root;
     });

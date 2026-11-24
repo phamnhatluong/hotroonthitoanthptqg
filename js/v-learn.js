@@ -5,9 +5,10 @@
 
   function lessonRow(l) {
     var stc = l.status === 'done' ? 'done' : l.status ? 'doing' : '';
+    var hasV2 = !!(window.MT_LESSONS_V2 && window.MT_LESSONS_V2[l.code]);
     return h('a', { class: 'les', href: '#/lesson/' + l.code },
       h('span', { class: 'nm' }, h('span', { class: 'st ' + stc, 'aria-hidden': 'true' }, stc === 'done' ? App.icon('check') : null), h('span', null, l.name, h('span', { class: 'sr' }, l.status === 'done' ? ' (đã học)' : l.status ? ' (đang học)' : ' (chưa học)'))),
-      h('span', { class: 'tags' }, l.status === 'done' ? h('span', { class: 'tag ok' }, 'Đã học') : l.status ? h('span', { class: 'tag acc' }, 'Đang học') : null, accTag(l.accuracy), h('span', { class: 'tag' }, l.questions + ' câu')));
+      h('span', { class: 'tags' }, hasV2 ? h('span', { class: 'tag ok' }, 'Mất gốc v2') : null, l.status === 'done' ? h('span', { class: 'tag ok' }, 'Đã học') : l.status ? h('span', { class: 'tag acc' }, 'Đang học') : null, accTag(l.accuracy), h('span', { class: 'tag' }, l.questions + ' câu')));
   }
   function stOf(l) { return l.status === 'done' ? 'done' : l.status ? 'doing' : 'todo'; }
 
@@ -21,9 +22,17 @@
       var f = { q: '', grade: 'all', status: 'all', sort: 'default' };
       var qin = h('input', { type: 'search', placeholder: 'Tìm bài hoặc chương…', 'aria-label': 'Tìm bài hoặc chương' });
       var sort = h('select', { 'aria-label': 'Sắp xếp' }, [['default', 'Thứ tự sách'], ['name', 'Tên A → Z'], ['acc', 'Độ chính xác thấp trước'], ['q', 'Nhiều câu nhất']].map(function (o) { return h('option', { value: o[0] }, o[1]); }));
-      var gradeSeg = App.seg([['all', 'Tất cả']].concat(r.grades.map(function (g) { return [String(g.grade), g.grade === 9 ? 'Nền tảng' : 'Lớp ' + g.grade]; })), 'all', function (v) { f.grade = v; draw(); }, 'Lọc theo lớp');
-      var stSeg = App.seg([['all', 'Mọi trạng thái'], ['todo', 'Chưa học'], ['doing', 'Đang học'], ['done', 'Đã học']], 'all', function (v) { f.status = v; draw(); }, 'Lọc theo trạng thái');
-      root.appendChild(h('div', { class: 'toolbar' }, h('div', { class: 'search' }, App.icon('search'), qin), gradeSeg, stSeg, sort));
+      var tb = h('div', { class: 'toolbar' });
+      function buildToolbar() {
+        App.clear(tb);
+        gradeSeg = App.seg([['all', 'Tất cả']].concat(r.grades.map(function (g) { return [String(g.grade), g.grade === 9 ? 'Nền tảng' : 'Lớp ' + g.grade]; })), f.grade, function (v) { f.grade = v; draw(); }, 'Lọc theo lớp');
+        stSeg = App.seg([['all', 'Mọi trạng thái'], ['todo', 'Chưa học'], ['doing', 'Đang học'], ['done', 'Đã học']], f.status, function (v) { f.status = v; draw(); }, 'Lọc theo trạng thái');
+        tb.appendChild(h('div', { class: 'search' }, App.icon('search'), qin));
+        tb.appendChild(gradeSeg); tb.appendChild(stSeg); tb.appendChild(sort);
+      }
+      var gradeSeg, stSeg;
+      buildToolbar();
+      root.appendChild(tb);
       root.appendChild(h('div', { class: 'small muted', style: { marginBottom: '10px' } }, r.curricula.map(function (c) { return c.name + ' — ' + c.publisher; }).join('; '), '. Đây là tập con các bài đã có nội dung và câu hỏi đã kiểm chứng; thứ tự chương/bài có thể khác giữa các bộ sách.'));
       var list = h('div', { 'aria-live': 'polite' }); root.appendChild(list);
       function draw() {
@@ -46,7 +55,7 @@
           });
           if (gcount) { list.appendChild(h('div', { class: 'gh' }, h('h2', null, g.grade === 9 ? 'Nền tảng (THCS) – ôn lại từ gốc' : 'Lớp ' + g.grade))); list.appendChild(box); }
         });
-        if (!shown) list.appendChild(h('div', { class: 'card' }, App.empty('search', 'Không tìm thấy bài phù hợp', 'Thử bỏ bớt bộ lọc hoặc đổi từ khóa.', h('button', { class: 'btn sm', type: 'button', onclick: function () { qin.value = ''; f.q = ''; draw(); } }, 'Xóa từ khóa'))));
+        if (!shown) list.appendChild(h('div', { class: 'card' }, App.empty('search', 'Không tìm thấy bài phù hợp', 'Thử đặt lại toàn bộ bộ lọc hoặc đổi từ khóa tìm kiếm.', h('button', { class: 'btn sm pri', type: 'button', onclick: function () { qin.value = ''; f.q = ''; f.grade = 'all'; f.status = 'all'; f.sort = 'default'; sort.value = 'default'; buildToolbar(); draw(); } }, 'Đặt lại bộ lọc'))));
       }
       var tm; qin.addEventListener('input', function () { clearTimeout(tm); tm = setTimeout(function () { f.q = qin.value; draw(); }, 120); });
       sort.addEventListener('change', function () { f.sort = sort.value; draw(); });
@@ -79,8 +88,9 @@
         root.appendChild(sec('Lỗi sai thường gặp (và cách tránh)', h('ul', { class: 'md' }, v2.mistakes.map(function (s) { return h('li', null, App.mdInline(s)); }))));
         root.appendChild(sec('Bài tập theo tầng – có đáp án', h('div', { class: 'col' }, Object.keys(v2.practice).map(function (tier) { return h('div', null, h('h3', null, tier), h('ol', { class: 'md' }, v2.practice[tier].map(function (x) { return h('li', null, App.mdInline(x.q), h('details', { class: 'acc-d' }, h('summary', null, 'Xem đáp án'), h('div', { class: 'body' }, h('b', null, 'Đáp án: '), App.mdInline(x.ans), h('div', { class: 'small muted' }, 'Gợi ý lời giải: ', App.mdInline(x.sol))))); }))); }))));
         root.appendChild(sec('Tự đánh giá mức độ hiểu bài', h('ul', { class: 'md' }, v2.selfcheck.map(function (x) { return h('li', null, App.mdInline(x.q), h('details', { class: 'acc-d' }, h('summary', null, 'Xem gợi ý'), h('div', { class: 'body' }, App.mdInline(x.a)))); }))));
+      } else {
+        root.appendChild(sec('Lý thuyết cơ bản', h('div', null, c.theory.map(function (t) { return App.md(t); }))));
       }
-      root.appendChild(sec('Lý thuyết cơ bản', h('div', null, c.theory.map(function (t) { return App.md(t); }))));
       if (c.terms && c.terms.length) root.appendChild(sec('Giải thích thuật ngữ bằng lời đơn giản', h('dl', { class: 'md', style: { margin: 0 } }, c.terms.map(function (t) { return h('div', { style: { marginBottom: '10px' } }, h('dt', null, h('b', null, App.mdInline(t.t))), h('dd', { style: { marginLeft: '14px', color: 'var(--muted)' } }, App.mdInline(t.d))); }))));
       if (c.formulas && c.formulas.length) root.appendChild(sec('Công thức cần nhớ', h('div', { class: 'col' }, c.formulas.map(function (f) { return h('div', { class: 'formula' }, h('div', { class: 'math-block' }, App.md('$$' + f.tex + '$$')), h('div', { class: 'small muted' }, 'Ý nghĩa: ', App.mdInline(f.meaning))); }))));
       // ví dụ động
@@ -100,7 +110,7 @@
       l.availableTypes.forEach(function (t) { pr.appendChild(h('div', { class: 'card col', style: { boxShadow: 'none' } }, h('b', null, t.title), h('div', { class: 'row' }, t.types.map(function (x) { return h('span', { class: 'tag' }, App.TYPES[x]); })), h('a', { class: 'btn sm pri', href: '#/practice/' + l.code + '?problemType=' + t.problemType }, App.icon('target'), 'Luyện dạng này'))); });
       root.appendChild(sec('Luyện tập', l.availableTypes.length ? pr : h('p', { class: 'muted' }, 'Chưa có bộ câu hỏi cho bài này.')));
       root.appendChild(sec('Tóm tắt', h('ul', { class: 'md' }, c.summary.map(function (s) { return h('li', null, App.mdInline(s)); }))));
-      root.appendChild(sec('Lỗi sai thường gặp', h('ul', { class: 'md' }, c.mistakes.map(function (s) { return h('li', null, App.mdInline(s)); }))));
+      if (!v2) root.appendChild(sec('Lỗi sai thường gặp', h('ul', { class: 'md' }, c.mistakes.map(function (s) { return h('li', null, App.mdInline(s)); }))));
       // điều hướng bài trước / sau (từ chương trình học)
       var nav = h('div', { class: 'lnav' }); root.appendChild(nav);
       App.get('/api/curriculum').then(function (cu) {
@@ -111,7 +121,16 @@
       }).catch(function () {});
       var acts = h('div', { class: 'lactions' });
       acts.appendChild(h('a', { class: 'btn pri', href: '#/tutor?lesson=' + l.code }, App.icon('chat'), 'Hỏi gia sư AI'));
-      if (App.state.user) { var dn = h('button', { class: 'btn', type: 'button', onclick: function () { App.post('/api/lessons/' + l.code + '/progress', { status: 'done' }).then(function () { App.toast('Đã đánh dấu hoàn thành', 'ok'); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, App.icon('check'), 'Đã học xong'); acts.appendChild(dn); }
+      if (App.state.user) {
+        var isDone = l.progress && l.progress.status === 'done';
+        var dn = h('button', { class: 'btn' + (isDone ? ' good' : ''), type: 'button', disabled: isDone || null, onclick: function () {
+          App.btnBusy(dn, function () { return App.post('/api/lessons/' + l.code + '/progress', { status: 'done' }); }).then(function () {
+            dn.disabled = true; dn.classList.add('good'); App.clear(dn).appendChild(App.icon('check')); dn.appendChild(document.createTextNode(' Đã hoàn thành'));
+            App.toast('Đã đánh dấu hoàn thành', 'ok');
+          }).catch(function (e) { App.toast(e.message, 'err'); });
+        } }, App.icon('check'), isDone ? 'Đã hoàn thành' : 'Đã học xong');
+        acts.appendChild(dn);
+      }
       else acts.appendChild(h('a', { class: 'btn', href: '#/login' }, 'Đăng nhập để lưu tiến độ'));
       root.appendChild(acts);
       if (App.state.user) App.post('/api/lessons/' + l.code + '/progress', { status: 'started' }).catch(function () {});

@@ -13,9 +13,7 @@
     if (!m || rm.matches) return;
     var dec = m[2] ? m[2].length : 0, to = parseFloat(m[1] + (m[2] ? '.' + m[2] : '')), suf = m[3] || '';
     if (!(to > 0)) return;
-    // Người dùng đọc màn hình nghe giá trị cuối, không nghe các số trung gian.
-    if (el.classList.contains('stat')) { el.setAttribute('role', 'img'); el.setAttribute('aria-label', txt); }
-    var dur = Math.min(900, 420 + to * 6), t0 = null;
+    var dur = Math.min(360, 220 + to * 2), t0 = null;
     el.textContent = (0).toFixed(dec).replace('.', ',') + suf;
     (function step(ts) {
       if (!el.isConnected) return;
