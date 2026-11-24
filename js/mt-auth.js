@@ -106,8 +106,9 @@
       MTCloud.onAuth(function (fu, ready) {
         if (!ready) return;
         apply(fu).then(function () {
+          if (window.MTEcoUI) { try { MTEcoUI.boot(); } catch (_) {} }
           var r = firstResolve; firstResolve = null; waiters.splice(0).forEach(function (w) { w(); });
-          var key = fu ? fu.uid + '|' + (fu.emailVerified ? 1 : 0) : ''; var same = (key === A._lastKey); A._lastKey = key; /* chỉ vẽ lại khi danh tính đổi, tránh render lặp (và hoạt ảnh chạy lại) */ if (r) r(); else if (App.render && !same) { if (App.renderHeader) App.renderHeader(); App.render(); }
+          if (r) r(); else if (App.render) { if (App.renderHeader) App.renderHeader(); App.render(); }
         });
       });
     });

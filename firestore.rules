@@ -6,7 +6,7 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isAdmin() {
       return signedIn() && request.auth.token.email_verified == true
-        && request.auth.token.email.lower() in ['nhatluonggamer@gmail.com'];
+        && request.auth.token.email.lower() in ['THAY-BANG-EMAIL-QUAN-TRI@example.com'];
     }
     function validScore(d) {
       return d.keys().hasOnly(['uid','name','email','examId','examName','attemptId','score','maxScore','score10','percent','questions','fullMark','mode','startedAt','submittedAt','durationSec','pendingEssays','className','school','cheatWarnings','cheatCamera','cheatCopy','cheatDetail','updatedAt'])
@@ -42,11 +42,11 @@ service cloud.firestore {
       allow create, update: if signedIn() && request.auth.uid == uid && validProfile(request.resource.data);
       allow delete: if isAdmin();
     }
-    // ===== ECO: kinh tế PP/WM + MathTutor World (sinh tự động từ js/mt-eco-core.js, đừng sửa tay) =====
+    // ===== ECO: kinh tế PP/WM + MathTutor World (sinh tự động, đừng sửa tay) =====
     // ----- Hàm dùng chung (đặt trong khối documents) -----
     function ecoDayNow() { return request.time.year() * 10000 + request.time.month() * 100 + request.time.day(); }
     function ecoWeekNow() { return math.floor((math.floor(request.time.toMillis() / 86400000) - 4) / 7); }
-    function ecoSeasonNow() { return 'S' + string(math.floor(math.floor(request.time.toMillis() / 86400000) / 28)); }
+    function ecoSeasonNow() { return 'S' + string(int(math.floor(request.time.toMillis() / (86400000 * 28)))); }
     function ecoPPAmt(s) { return {'exam_first': 10, 'exam_pass': 5, 'skill': 10, 'mc_done': 5, 'full_exam': 15, 'weekly_goal': 20, 'streak7': 20, 'improve': 10, 'daily_learning': 3}.get(s, 0); }
     function ecoWMAmt(s) { return {'explore': 10, 'quest_side': 5, 'quest_main': 20, 'hidden': 5, 'restore': 15, 'daily_world': 5, 'daily_building': 5, 'weekly_adventure': 20, 'weekly_community': 10}.get(s, 0); }
     function ecoPrice(i) { return {'frame_blue': 100, 'frame_green': 100, 'frame_gold': 100, 'frame_glow_aqua': 250, 'frame_glow_violet': 250, 'frame_legend': 600, 'plate_paper': 200, 'plate_night': 200, 'bg_dawn': 200, 'bg_ocean': 200, 'bg_grid': 200, 'name_gold': 350, 'name_rainbow': 350, 'theme_forest': 150, 'theme_sunset': 150, 'badge_streak': 150, 'badge_owl': 150, 'title_young': 300, 'title_hunter': 300, 'title_core': 300, 'pack_wood': 250, 'pack_stone': 250, 'pack_glass': 250, 'pack_furniture': 250, 'bp_house': 200, 'bp_tower': 200, 'bp_bridge': 200, 'island_snow': 350, 'island_desert': 350, 'skin_astro': 400, 'skin_knight': 400, 'skin_wizard': 400, 'pet_slime': 800, 'pet_cube': 800, 'fx_sparkle': 350, 'priv_slots': 300, 'priv_marks': 200}.get(i, 0); }
@@ -72,7 +72,7 @@ service cloud.firestore {
       allow read: if me();
       allow create: if me() && request.resource.data.keys().hasOnly(['pp', 'wm', 'ppTotal', 'ppSeason', 'season', 'lastTx', 'updatedAt', 'createdAt'])
         && request.resource.data.pp == 0 && request.resource.data.wm == 0 && request.resource.data.ppTotal == 0 && request.resource.data.ppSeason == 0
-        && request.resource.data.lastTx == '' && request.resource.data.season == ecoSeasonNow();
+        && request.resource.data.lastTx == '' && request.resource.data.season is string && request.resource.data.season.matches('^S[0-9]{1,6}$');
       allow update: if me() && walletUpdateOk();
 
       // Sổ cái bất biến: tạo một lần (id = nguồn:khóa nên nhận lặp/mua lặp là tạo trùng id ⇒ bị từ chối). Số tiền và hạn mức do bảng ở trên quyết định.

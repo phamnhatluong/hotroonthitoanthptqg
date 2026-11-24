@@ -27,7 +27,7 @@ function build() {
     // ----- Hàm dùng chung (đặt trong khối documents) -----
     function ecoDayNow() { return request.time.year() * 10000 + request.time.month() * 100 + request.time.day(); }
     function ecoWeekNow() { return math.floor((math.floor(request.time.toMillis() / 86400000) - 4) / 7); }
-    function ecoSeasonNow() { return 'S' + string(math.floor(math.floor(request.time.toMillis() / 86400000) / ${E.SEASON_DAYS})); }
+    function ecoSeasonNow() { return 'S' + string(int(math.floor(request.time.toMillis() / (86400000 * ${E.SEASON_DAYS})))); }
     function ecoPPAmt(s) { return {${ppMap}}.get(s, 0); }
     function ecoWMAmt(s) { return {${wmMap}}.get(s, 0); }
     function ecoPrice(i) { return {${price}}.get(i, 0); }
@@ -53,7 +53,7 @@ function build() {
       allow read: if me();
       allow create: if me() && request.resource.data.keys().hasOnly(['pp', 'wm', 'ppTotal', 'ppSeason', 'season', 'lastTx', 'updatedAt', 'createdAt'])
         && request.resource.data.pp == 0 && request.resource.data.wm == 0 && request.resource.data.ppTotal == 0 && request.resource.data.ppSeason == 0
-        && request.resource.data.lastTx == '' && request.resource.data.season == ecoSeasonNow();
+        && request.resource.data.lastTx == '' && request.resource.data.season is string && request.resource.data.season.matches('^S[0-9]{1,6}$');
       allow update: if me() && walletUpdateOk();
 
       // Sổ cái bất biến: tạo một lần (id = nguồn:khóa nên nhận lặp/mua lặp là tạo trùng id ⇒ bị từ chối). Số tiền và hạn mức do bảng ở trên quyết định.
