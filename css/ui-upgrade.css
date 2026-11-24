@@ -1,0 +1,176 @@
+/* ==========================================================================
+   UI/UX UPGRADE: LUCIAN TOKENS + IMPECCABLE CRAFT & TYPESET
+   Target: Ho Tro On Thi Toan THPT QG (app.css, nd.css, eco.css)
+   ========================================================================== */
+
+:root {
+  /* 1. LUCIAN DESIGN TOKENS: Color Palette & Surfaces */
+  --ui-bg-canvas: #f8fafc;
+  --ui-bg-surface: #ffffff;
+  --ui-bg-elevated: rgba(255, 255, 255, 0.88);
+  --ui-bg-subtle: #f1f5f9;
+
+  --ui-text-primary: #0f172a;
+  --ui-text-secondary: #334155;
+  --ui-text-muted: #64748b;
+
+  --ui-brand-primary: #2563eb;
+  --ui-brand-hover: #1d4ed8;
+  --ui-brand-soft: #eff6ff;
+  --ui-brand-border: #bfdbfe;
+
+  --ui-accent-success: #059669;
+  --ui-accent-warning: #d97706;
+  --ui-accent-danger: #dc2626;
+
+  /* 2. IMPECCABLE CRAFT: Borders, Radius & Layered Shadows */
+  --ui-border-subtle: rgba(15, 23, 42, 0.08);
+  --ui-border-focus: rgba(37, 99, 235, 0.45);
+  
+  --ui-radius-sm: 8px;
+  --ui-radius-md: 12px;
+  --ui-radius-lg: 16px;
+  --ui-radius-pill: 9999px;
+
+  --ui-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.02);
+  --ui-shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+  --ui-shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.08), 0 4px 8px -4px rgba(15, 23, 42, 0.04);
+  --ui-shadow-focus: 0 0 0 3px rgba(37, 99, 235, 0.18);
+
+  /* 3. IMPECCABLE ANIMATE: Physics & Easing */
+  --ui-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ui-duration-fast: 160ms;
+  --ui-duration-normal: 240ms;
+}
+
+/* --------------------------------------------------------------------------
+   IMPECCABLE TYPESET & MODE-READ: Tối ưu đọc đề thi và công thức KaTeX
+   -------------------------------------------------------------------------- */
+body {
+  background-color: var(--ui-bg-canvas);
+  color: var(--ui-text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Cân chỉnh công thức Toán KaTeX không bị dính dòng hoặc lệch baseline */
+.katex {
+  font-size: 1.06em !important;
+}
+
+.katex-display {
+  margin: 1.25em 0 !important;
+  padding: 0.75rem 1rem;
+  background: var(--ui-bg-subtle);
+  border-radius: var(--ui-radius-sm);
+  border: 1px solid var(--ui-border-subtle);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* --------------------------------------------------------------------------
+   IMPECCABLE POLISH: Cards, Khung câu hỏi & Bảng điều khiển
+   -------------------------------------------------------------------------- */
+.card, .panel, .box, .question-card, .exam-item, .lesson-card, [class*="card"] {
+  background: var(--ui-bg-surface);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-md);
+  box-shadow: var(--ui-shadow-sm);
+  transition: transform var(--ui-duration-normal) var(--ui-ease-out),
+              box-shadow var(--ui-duration-normal) var(--ui-ease-out),
+              border-color var(--ui-duration-fast) ease;
+}
+
+.card:hover, .question-card:hover, .lesson-card:hover {
+  box-shadow: var(--ui-shadow-md);
+  border-color: rgba(37, 99, 235, 0.2);
+}
+
+/* --------------------------------------------------------------------------
+   IMPECCABLE MODE-OPERATE: Nút bấm, Phương án trắc nghiệm (A, B, C, D) & Input
+   -------------------------------------------------------------------------- */
+button, .btn, [role="button"] {
+  border-radius: var(--ui-radius-sm);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  transition: all var(--ui-duration-fast) var(--ui-ease-out);
+  cursor: pointer;
+}
+
+button:active, .btn:active {
+  transform: scale(0.98);
+}
+
+/* Nâng cấp lựa chọn đáp án trắc nghiệm */
+.option, .choice, .answer-item, label.radio-option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1.125rem;
+  margin-bottom: 0.625rem;
+  background: var(--ui-bg-surface);
+  border: 1.5px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-md);
+  transition: all var(--ui-duration-fast) var(--ui-ease-out);
+  cursor: pointer;
+}
+
+.option:hover, .choice:hover, .answer-item:hover {
+  background: var(--ui-brand-soft);
+  border-color: var(--ui-brand-border);
+  transform: translateX(2px);
+}
+
+.option.selected, .choice.active, .answer-item.selected {
+  background: var(--ui-brand-soft);
+  border-color: var(--ui-brand-primary);
+  box-shadow: var(--ui-shadow-focus);
+  font-weight: 600;
+}
+
+/* Ô nhập liệu & Tìm kiếm công thức */
+input[type="text"], input[type="number"], input[type="search"], select, textarea {
+  border: 1.5px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-sm);
+  padding: 0.625rem 0.875rem;
+  background: var(--ui-bg-surface);
+  color: var(--ui-text-primary);
+  transition: border-color var(--ui-duration-fast) ease, box-shadow var(--ui-duration-fast) ease;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--ui-brand-primary);
+  box-shadow: var(--ui-shadow-focus);
+}
+
+/* --------------------------------------------------------------------------
+   NAVIGATION & HEADER: Hiệu ứng kính mờ (Glassmorphism)
+   -------------------------------------------------------------------------- */
+header, nav, .navbar, .topbar {
+  background: var(--ui-bg-elevated) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--ui-border-subtle);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+/* Thanh cuộn tinh gọn cho danh sách công thức và khung chat AI Tutor */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.25);
+  border-radius: var(--ui-radius-pill);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.45);
+}
