@@ -1,0 +1,184 @@
+// ===================================================================================================================
+// ECO — KINH TẾ (PP/WM) + THẾ GIỚI. FILE NÀY ĐƯỢC SINH TỰ ĐỘNG từ js/mt-eco-core.js bằng tools/gen-eco-rules.js. ĐỪNG SỬA TAY.
+// Cách dùng: dán TOÀN BỘ các khối "match /eco...", "match /ecoPublic...", "match /worlds...", "match /worldReports..." bên dưới vào
+// trong khối  match /databases/{database}/documents { ... }  của firestore.rules hiện có, TRƯỚC dòng chặn mặc định
+// "match /{document=**} { allow read, write: if false; }", rồi Publish. Cần hàm signedIn() và isAdmin() đã có sẵn trong file gốc.
+// Rules chưa được chạy thử bằng Firebase Emulator trong môi trường phát triển (không có mạng) — hãy thử trên dự án Firebase thử trước.
+// ===================================================================================================================
+
+    // ----- Hàm dùng chung (đặt trong khối documents) -----
+    function ecoDayNow() { return request.time.year() * 10000 + request.time.month() * 100 + request.time.day(); }
+    function ecoWeekNow() { return math.floor((math.floor(request.time.toMillis() / 86400000) - 4) / 7); }
+    function ecoSeasonNow() { return 'S' + string(math.floor(math.floor(request.time.toMillis() / 86400000) / 28)); }
+    function ecoPPAmt(s) { return {'exam_first': 10, 'exam_pass': 5, 'skill': 10, 'mc_done': 5, 'full_exam': 15, 'weekly_goal': 20, 'streak7': 20, 'improve': 10, 'daily_learning': 3}.get(s, 0); }
+    function ecoWMAmt(s) { return {'explore': 10, 'quest_side': 5, 'quest_main': 20, 'hidden': 5, 'restore': 15, 'daily_world': 5, 'daily_building': 5, 'weekly_adventure': 20, 'weekly_community': 10}.get(s, 0); }
+    function ecoPrice(i) { return {'frame_blue': 100, 'frame_green': 100, 'frame_gold': 100, 'frame_glow_aqua': 250, 'frame_glow_violet': 250, 'frame_legend': 600, 'plate_paper': 200, 'plate_night': 200, 'bg_dawn': 200, 'bg_ocean': 200, 'bg_grid': 200, 'name_gold': 350, 'name_rainbow': 350, 'theme_forest': 150, 'theme_sunset': 150, 'badge_streak': 150, 'badge_owl': 150, 'title_young': 300, 'title_hunter': 300, 'title_core': 300, 'pack_wood': 250, 'pack_stone': 250, 'pack_glass': 250, 'pack_furniture': 250, 'bp_house': 200, 'bp_tower': 200, 'bp_bridge': 200, 'island_snow': 350, 'island_desert': 350, 'skin_astro': 400, 'skin_knight': 400, 'skin_wizard': 400, 'pet_slime': 800, 'pet_cube': 800, 'fx_sparkle': 350, 'priv_slots': 300, 'priv_marks': 200}.get(i, 0); }
+    function ecoMinRank(i) { return {'frame_blue': 1, 'frame_green': 1, 'frame_gold': 1, 'frame_glow_aqua': 1, 'frame_glow_violet': 1, 'frame_legend': 4, 'plate_paper': 1, 'plate_night': 1, 'bg_dawn': 1, 'bg_ocean': 1, 'bg_grid': 1, 'name_gold': 1, 'name_rainbow': 1, 'theme_forest': 1, 'theme_sunset': 1, 'badge_streak': 1, 'badge_owl': 1, 'title_young': 1, 'title_hunter': 1, 'title_core': 3, 'pack_wood': 1, 'pack_stone': 1, 'pack_glass': 1, 'pack_furniture': 2, 'bp_house': 1, 'bp_tower': 2, 'bp_bridge': 2, 'island_snow': 1, 'island_desert': 1, 'skin_astro': 1, 'skin_knight': 1, 'skin_wizard': 1, 'pet_slime': 2, 'pet_cube': 2, 'fx_sparkle': 3, 'priv_slots': 1, 'priv_marks': 2}.get(i, 99); }
+    function ecoUpgCost(k) { return {'island_size:2': 30, 'island_size:3': 70, 'build_limit:2': 40, 'build_limit:3': 90}.get(k, -1); }
+    function ecoHiRank(u) { return exists(/databases/$(database)/documents/ecoPublic/$(u)) ? get(/databases/$(database)/documents/ecoPublic/$(u)).data.get('hiRank', 1) : 1; }
+
+    // ----- Ví: chỉ đổi khi CÙNG giao dịch tạo đúng một dòng sổ cái mới; số dư không âm; PP mùa/tổng chỉ tăng theo khoản thu -----
+    match /eco/{uid} {
+      function me() { return request.auth != null && request.auth.uid == uid; }
+      function lpath(id) { return /databases/$(database)/documents/eco/$(uid)/ledger/$(id); }
+      function walletUpdateOk() {
+        let a = request.resource.data; let b = resource.data;
+        return a.keys().hasOnly(['pp', 'wm', 'ppTotal', 'ppSeason', 'season', 'lastTx', 'updatedAt', 'createdAt'])
+          && a.lastTx is string && a.lastTx != b.lastTx && existsAfter(lpath(a.lastTx)) && !exists(lpath(a.lastTx))
+          && a.pp == b.pp + getAfter(lpath(a.lastTx)).data.dpp && a.wm == b.wm + getAfter(lpath(a.lastTx)).data.dwm
+          && a.pp >= 0 && a.wm >= 0
+          && a.ppTotal == b.ppTotal + (getAfter(lpath(a.lastTx)).data.dpp > 0 ? getAfter(lpath(a.lastTx)).data.dpp : 0)
+          && a.season == ecoSeasonNow()
+          && a.ppSeason == (b.season == a.season ? b.ppSeason : 0) + (getAfter(lpath(a.lastTx)).data.dpp > 0 ? getAfter(lpath(a.lastTx)).data.dpp : 0)
+          && a.createdAt == b.createdAt;
+      }
+      allow read: if me();
+      allow create: if me() && request.resource.data.keys().hasOnly(['pp', 'wm', 'ppTotal', 'ppSeason', 'season', 'lastTx', 'updatedAt', 'createdAt'])
+        && request.resource.data.pp == 0 && request.resource.data.wm == 0 && request.resource.data.ppTotal == 0 && request.resource.data.ppSeason == 0
+        && request.resource.data.lastTx == '' && request.resource.data.season == ecoSeasonNow();
+      allow update: if me() && walletUpdateOk();
+
+      // Sổ cái bất biến: tạo một lần (id = nguồn:khóa nên nhận lặp/mua lặp là tạo trùng id ⇒ bị từ chối). Số tiền và hạn mức do bảng ở trên quyết định.
+      match /ledger/{id} {
+        function earnKeyOk(d) {
+          return (d.src in ['exam_first', 'skill', 'mc_done', 'full_exam', 'explore', 'quest_side', 'quest_main', 'hidden', 'restore'] && d.key.matches('^[a-z0-9_.-]{1,60}$'))
+            || (d.src in ['daily_learning', 'daily_world', 'daily_building'] && d.key == string(ecoDayNow()) + ':1')
+            || (d.src in ['exam_pass'] && (d.key == string(ecoDayNow()) + ':1' || d.key == string(ecoDayNow()) + ':2'))
+            || (d.src in ['weekly_goal', 'streak7', 'improve', 'weekly_adventure', 'weekly_community'] && d.key == 'W' + string(ecoWeekNow()));
+        }
+        function earnOk(d) {
+          return ((ecoPPAmt(d.src) > 0 && d.dpp == ecoPPAmt(d.src) && d.dwm == 0) || (ecoWMAmt(d.src) > 0 && d.dwm == ecoWMAmt(d.src) && d.dpp == 0)) && earnKeyOk(d);
+        }
+        function shopOk(d) {
+          return d.src == 'shop' && d.key == d.ref && ecoPrice(d.ref) > 0 && d.dpp == -ecoPrice(d.ref) && d.dwm == 0
+            && ecoHiRank(uid) >= ecoMinRank(d.ref)
+            && existsAfter(/databases/$(database)/documents/eco/$(uid)/inventory/$(d.ref)) && !exists(/databases/$(database)/documents/eco/$(uid)/inventory/$(d.ref));
+        }
+        function upgOk(d) { return d.src == 'upg' && d.dpp == 0 && ecoUpgCost(d.key) >= 0 && d.dwm == -ecoUpgCost(d.key); }
+        function txOk(d) {
+          return d.keys().hasOnly(['src', 'key', 'dpp', 'dwm', 'ref', 'desc', 'at']) && d.src is string && d.key is string && d.dpp is int && d.dwm is int && d.at is int
+            && d.ref is string && d.ref.size() <= 80 && d.desc is string && d.desc.size() <= 140 && id == d.src + ':' + d.key
+            && (earnOk(d) || shopOk(d) || upgOk(d));
+        }
+        allow read: if me();
+        allow create: if me() && txOk(request.resource.data);
+      }
+      // Kho đồ: chỉ tạo được khi có dòng sổ cái mua tương ứng cùng giao dịch, hoặc vật phẩm độc quyền cấp bậc cao nhất. Không sửa/xóa (quyền sở hữu lâu dài).
+      match /inventory/{item} {
+        allow read: if me();
+        allow create: if me() && request.resource.data.keys().hasOnly(['item', 'cat', 'at', 'paidPP', 'paidWM', 'granted']) && request.resource.data.item == item
+          && ((existsAfter(/databases/$(database)/documents/eco/$(uid)/ledger/$('shop:' + item)) && !exists(/databases/$(database)/documents/eco/$(uid)/ledger/$('shop:' + item)))
+              || (item in ['frame_perfect', 'title_legend'] && ecoHiRank(uid) >= 6));
+      }
+      // Mastery: không bao giờ hạ từ "mastered"; không xóa (lịch sử làm chủ được giữ).
+      match /mastery/{k} {
+        allow read: if me();
+        allow create, update: if me() && request.resource.data.keys().hasOnly(['skill', 'state', 'tries', 'lastR1', 'lastR2', 'lastAt', 'since', 'masteredAt'])
+          && request.resource.data.skill is string && request.resource.data.skill.replace('/', '__') == k
+          && request.resource.data.state in ['none', 'r1', 'mastered'] && request.resource.data.tries is int && request.resource.data.tries >= 1
+          && (resource == null || resource.data.state != 'mastered' || request.resource.data.state == 'mastered');
+      }
+      // Nhật ký học tập bất biến (bài thi / vòng Mastery / ảnh chụp PR theo ngày).
+      match /events/{id} {
+        allow read: if me();
+        allow create: if me() && id.matches('^(exam|mc|pr|visit):.{1,120}$') && request.resource.data.k in ['exam', 'mc', 'pr', 'visit']
+          && request.resource.data.at is int && request.resource.data.keys().size() <= 20
+          && (!('skills' in request.resource.data) || request.resource.data.skills.size() <= 40) && (!('weak' in request.resource.data) || request.resource.data.weak.size() <= 12);
+      }
+      match /seasons/{s} { allow read: if me(); allow create: if me() && s.matches('^S[0-9]{1,6}$') && request.resource.data.keys().hasOnly(['season', 'pp', 'at']); }
+      match /friends/{f} { allow read, create, delete: if me() && f != uid; }
+      match /story/{d} { allow read: if me(); allow create, update: if me() && d == 'progress' && request.resource.data.keys().size() <= 40; }
+    }
+
+    // ----- Hồ sơ công khai (bảng xếp hạng + đồ đang trang bị). PP mùa PHẢI khớp ví; chỉ trang bị đồ đang sở hữu; cấp bậc cao nhất không giảm. -----
+    match /ecoPublic/{uid} {
+      function me() { return request.auth != null && request.auth.uid == uid; }
+      function eqOk(e) {
+        return e is map && e.keys().hasOnly(['frame', 'nameplate', 'background', 'effect', 'theme', 'badge', 'title', 'skin', 'pet', 'fx'])
+          && (!('frame' in e) || (e.frame is string && exists(/databases/$(database)/documents/eco/$(uid)/inventory/$(e.frame))))
+          && (!('nameplate' in e) || (e.nameplate is string && exists(/databases/$(database)/documents/eco/$(uid)/inventory/$(e.nameplate))))
+          && (!('background' in e) || (e.background is string && exists(/databases/$(database)/documents/eco/$(uid)/inventory/$(e.background))))
+          && (!('effect' in e) || (e.effect is string && exists(/databases/$(database)/documents/eco/$(uid)/inventory/$(e.effect))))
+          && (!('theme' in e) || (e.theme is string && exists(/databases/$(database)/documents/eco/$(uid)/inventory/$(e.theme))))
+          && (!('badge' in e) || (e.badge is string && exists(/databases/$(database)/documents/eco/$(uid)/inventory/$(e.badge))))
+          && (!('title' in e) || (e.title is string && exists(/databases/$(database)/documents/eco/$(uid)/inventory/$(e.title))))
+          && (!('skin' in e) || (e.skin is string && exists(/databases/$(database)/documents/eco/$(uid)/inventory/$(e.skin))))
+          && (!('pet' in e) || (e.pet is string && exists(/databases/$(database)/documents/eco/$(uid)/inventory/$(e.pet))))
+          && (!('fx' in e) || (e.fx is string && exists(/databases/$(database)/documents/eco/$(uid)/inventory/$(e.fx))));
+      }
+      function pubOk(a) {
+        return a.keys().hasOnly(['uid', 'hidden', 'name', 'className', 'school', 'pr', 'rank', 'hiRank', 'mastered', 'ppSeason', 'season', 'attempts', 'best10', 'equipped', 'updatedAt'])
+          && a.uid == uid && a.hidden is bool && eqOk(a.equipped)
+          && (a.hidden == true || (a.name is string && a.name.size() <= 80 && a.className is string && a.className.size() <= 40 && a.school is string && a.school.size() <= 100
+            && a.pr is number && a.pr >= 0 && a.pr <= 100 && a.rank is int && a.rank >= 1 && a.rank <= 6 && a.hiRank is int && a.hiRank >= a.rank && a.hiRank <= 6
+            && a.mastered is int && a.mastered >= 0 && a.mastered <= 34 && a.attempts is int && a.attempts >= 0 && a.attempts <= 100000 && a.best10 is number && a.best10 >= 0 && a.best10 <= 10
+            && a.season == ecoSeasonNow() && exists(/databases/$(database)/documents/eco/$(uid))
+            && a.ppSeason == (get(/databases/$(database)/documents/eco/$(uid)).data.season == a.season ? get(/databases/$(database)/documents/eco/$(uid)).data.ppSeason : 0)));
+      }
+      allow read: if signedIn();
+      allow create: if me() && pubOk(request.resource.data);
+      allow update: if me() && pubOk(request.resource.data) && (!('hiRank' in resource.data) || !('hiRank' in request.resource.data) || request.resource.data.hiRank >= resource.data.hiRank);
+    }
+
+    // ----- Thế giới: mặc định RIÊNG TƯ. Công khai cần cấp Nhà kiến tạo (3); cộng tác viên cần cấp Kiến trúc sư (4). Khách chỉ đọc. -----
+    match /worlds/{owner} {
+      function isOwner() { return request.auth != null && request.auth.uid == owner; }
+      function wpath(p) { return /databases/$(database)/documents/worlds/$(owner)/$(p); }
+      function blockedMe() { return exists(wpath('blocked/' + request.auth.uid)); }
+      function hasCollab() { return exists(wpath('collab/' + request.auth.uid)); }
+      function levelOk(a, b, field, key) {
+        return a[field] is int && a[field] >= 1 && a[field] <= 3
+          && (a[field] == b[field] || (a[field] == b[field] + 1 && existsAfter(/databases/$(database)/documents/eco/$(owner)/ledger/$('upg:' + key + ':' + string(a[field])))
+            && !exists(/databases/$(database)/documents/eco/$(owner)/ledger/$('upg:' + key + ':' + string(a[field]))) && ecoHiRank(owner) >= (a[field] == 2 ? 2 : 3)));
+      }
+      function worldKeysOk(a) {
+        return a.keys().hasOnly(['uid', 'ownerName', 'name', 'desc', 'mode', 'islandLevel', 'buildLevel', 'blocks', 'theme', 'spawn', 'challenge', 'createdAt', 'updatedAt', 'ver'])
+          && a.uid == owner && a.name is string && a.name.size() <= 40 && a.mode in ['private', 'friends', 'public']
+          && (a.mode != 'public' || ecoHiRank(owner) >= 3) && a.blocks is int && a.blocks >= 0 && a.blocks <= 16000 && (!('desc' in a) || a.desc.size() <= 200);
+      }
+      allow get: if isOwner() || (request.auth != null && !blockedMe() && (resource.data.mode == 'public' || hasCollab()));
+      allow list: if request.auth != null && resource.data.mode == 'public';
+      allow create: if isOwner() && worldKeysOk(request.resource.data) && request.resource.data.islandLevel == 1 && request.resource.data.buildLevel == 1 && request.resource.data.mode == 'private';
+      allow update: if isOwner() && worldKeysOk(request.resource.data) && levelOk(request.resource.data, resource.data, 'islandLevel', 'island_size') && levelOk(request.resource.data, resource.data, 'buildLevel', 'build_limit');
+      allow delete: if false;
+
+      function wdata() { return get(/databases/$(database)/documents/worlds/$(owner)).data; }
+      function canView() { return isOwner() || (request.auth != null && !blockedMe() && (wdata().mode == 'public' || hasCollab())); }
+      // Chunk: có số phiên bản v tăng đúng 1 mỗi lần ghi (xung đột ⇒ ghi bị từ chối, trình duyệt tải lại và áp lại thay đổi). Cộng tác viên chỉ ghi trong vùng được cấp.
+      match /chunks/{cid} {
+        function inRegion(d) {
+          let c = get(/databases/$(database)/documents/worlds/$(owner)/collab/$(request.auth.uid)).data;
+          return c.role == 'builder' && d.cx >= c.cx0 && d.cx <= c.cx1 && d.cz >= c.cz0 && d.cz <= c.cz1 && ecoHiRank(owner) >= 4;
+        }
+        function chunkOk(d) {
+          return d.keys().hasOnly(['cx', 'cz', 'd', 'n', 'v', 'at', 'by']) && d.cx is int && d.cz is int && d.cx >= 0 && d.cx < 4 && d.cz >= 0 && d.cz < 4
+            && cid == string(d.cx) + '_' + string(d.cz) && d.d is string && d.d.size() <= 200000 && d.n is int && d.n >= 0 && d.n <= 8192
+            && d.by == request.auth.uid && (isOwner() || (hasCollab() && inRegion(d)));
+        }
+        allow read: if canView();
+        allow create: if request.auth != null && chunkOk(request.resource.data) && request.resource.data.v == 1;
+        allow update: if request.auth != null && chunkOk(request.resource.data) && request.resource.data.v == resource.data.v + 1;
+        allow delete: if false;
+      }
+      match /versions/{slot} { allow read, write: if isOwner() && slot in ['1', '2', '3', '4', '5'] && request.resource.data.keys().hasOnly(['at', 'name', 'chunks']); }
+      match /collab/{u} {
+        allow read: if isOwner() || (request.auth != null && request.auth.uid == u);
+        allow create, update: if isOwner() && ecoHiRank(owner) >= 4 && u != owner && request.resource.data.keys().hasOnly(['uid', 'name', 'role', 'cx0', 'cz0', 'cx1', 'cz1', 'at'])
+          && request.resource.data.role in ['visitor', 'builder'] && request.resource.data.uid == u;
+        allow delete: if isOwner();
+      }
+      match /blocked/{u} { allow read, write: if isOwner() && u != owner; }
+      match /visits/{u} { allow read: if isOwner(); allow create, update: if request.auth != null && request.auth.uid == u && u != owner && canView() && request.resource.data.keys().hasOnly(['uid', 'name', 'at', 'count']); }
+      match /likes/{u} { allow read: if request.auth != null; allow create, delete: if request.auth != null && request.auth.uid == u && u != owner && canView(); }
+      match /reviews/{u} {
+        allow read: if request.auth != null;
+        allow create, update: if request.auth != null && request.auth.uid == u && u != owner && canView() && request.resource.data.keys().hasOnly(['uid', 'name', 'design', 'creativity', 'math', 'at'])
+          && request.resource.data.design in [1, 2, 3, 4, 5] && request.resource.data.creativity in [1, 2, 3, 4, 5] && request.resource.data.math in [1, 2, 3, 4, 5];
+        allow delete: if request.auth != null && request.auth.uid == u;
+      }
+    }
+    match /worldReports/{id} {
+      allow create: if request.auth != null && request.resource.data.keys().hasOnly(['worldUid', 'reporter', 'reason', 'note', 'at']) && request.resource.data.reporter == request.auth.uid
+        && request.resource.data.reason is string && request.resource.data.reason.size() <= 60 && request.resource.data.note is string && request.resource.data.note.size() <= 300;
+      allow read, delete: if isAdmin();
+    }

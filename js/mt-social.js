@@ -197,6 +197,7 @@
           else { body.appendChild(h('div', { class: 'card col' }, h('h2', { style: { margin: 0 } }, 'Giới thiệu'), h('div', null, u.bio || 'Chưa có giới thiệu.'), h('div', { class: 'small muted' }, 'Lớp: ' + (u.className || '—') + ' · Trường: ' + (u.school || '—')), h('div', { class: 'small muted' }, posts.length + ' bài viết · ' + posts.filter(function (x) { return S.isUrl(x.imageUrl); }).length + ' ảnh'))); }
         }
         function load() { return A.F.getDocs(A.F.query(A.F.collection(A.db, 'forumPosts'), A.F.where('uid', '==', uid))).then(function (s) { posts = S.docs(s).sort(function (a, b) { return b.createdAt - a.createdAt; }); draw(); }).catch(function (e) { App.clear(body).appendChild(S.fail(e)); }); }
+        if (window.MTEcoUI) MTEcoUI.profileCard(uid).then(function (c) { if (c) root.insertBefore(c, tabs); }).catch(function () {});
         root.appendChild(tabs); root.appendChild(body); drawTabs(); draw(); load(); return root;
       });
     }).catch(function (e) { return S.fail(e); });

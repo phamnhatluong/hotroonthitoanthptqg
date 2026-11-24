@@ -35,6 +35,21 @@
   App.TYPES = { mcq: 'Trắc nghiệm', tf: 'Đúng/Sai', short: 'Trả lời ngắn', essay: 'Tự luận' };
   // ---------- Icons (đường vẽ kiểu Lucide, ISC) ----------
   var IC = {
+    trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/>',
+    gift: '<rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8S9 8 8.5 6 10 3 12 8c2-5 4-4 3.5-2S12 8 12 8z"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
+    back: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+    forward: '<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
+    image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>',
+    cube: '<path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/>',
+    coin: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5C9.5 8.4 10.6 8 12 8s2.5.5 2.5 1.6c0 2.4-5 1.4-5 3.8 0 1.1 1.1 1.6 2.5 1.6s2.5-.5 2.5-1.6"/>',
+    leaf: '<path d="M11 20A7 7 0 0 1 4 13c0-6 7-9 16-9 0 9-3 16-9 16z"/><path d="M4 21c3-6 6-9 10-11"/>',
+    compass: '<circle cx="12" cy="12" r="10"/><path d="m16 8-2 6-6 2 2-6z"/>',
+    hammer: '<path d="m14 7 3 3M4 20l9-9M13 4l7 7-3 3-7-7z"/>',
+    blueprint: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18M13 14h5M13 17h3"/>',
+    crown: '<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',
+    star: '<path d="m12 2 3 7 7 .6-5.3 4.7 1.7 7.2L12 17.8 5.6 21.5l1.7-7.2L2 9.6 9 9z"/>',
     home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
     book: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
     target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
@@ -181,7 +196,8 @@
     App.modal('Đăng xuất?', h('p', null, 'Bạn sẽ cần đăng nhập lại để tiếp tục. Bài đang làm dở sẽ được giữ lại nếu đã tự lưu.'), [{ label: 'Ở lại' }, { label: 'Đăng xuất', cls: 'pri', onclick: function (close) { close(); (window.MTAuth ? MTAuth.signOut() : App.post('/api/auth/logout').then(function () { App.state.user = null; App.go('#/'); })); } }]);
   };
   var NAV = [
-    ['#/', 'Trang chủ', 'home'], ['#/learn', 'Học theo chương', 'book'], ['#/practice', 'Luyện tập', 'target'], ['#/exams', 'Đề thi', 'file'], ['#/forum', 'Diễn đàn', 'book'], ['#/chat', 'Trò chuyện', 'chat'], ['#/u/me', 'Trang cá nhân', 'user'], ['#/tutor', 'Gia sư AI', 'bulb']
+    ['#/', 'Trang chủ', 'home'], ['#/learn', 'Học theo chương', 'book'], ['#/practice', 'Luyện tập', 'target'], ['#/exams', 'Đề thi', 'file'], ['#/forum', 'Diễn đàn', 'book'], ['#/chat', 'Trò chuyện', 'chat'], ['#/u/me', 'Trang cá nhân', 'user'], ['#/tutor', 'Gia sư AI', 'bulb'],
+    ['#/rewards', 'Trung tâm thưởng', 'gift'], ['#/arena', 'Đấu trường xếp hạng', 'trophy'], ['#/world', 'MathTutor World', 'cube']
   ];
   var BN_MAIN = ['Trang chủ', 'Luyện tập', 'Đề thi', 'Diễn đàn'];
   var NAV2 = [['#/formulas', 'Kho công thức', 'bulb'], ['#/assess', 'Đánh giá năng lực', 'target'], ['#/shared', 'Thư viện đề', 'inbox'], ['#/graph', 'Vẽ đồ thị', 'chart'], ['#/casio', 'Casio', 'calc'], ['#/casio-sim', 'Mô phỏng Casio', 'calc'], ['#/cheat', 'Phát hiện gian lận', 'shield'], ['#/stats', 'Thống kê', 'chart'], ['#/plan', 'Lộ trình', 'cal']];

@@ -1,3 +1,6 @@
+## e1 — Hệ sinh thái Perfect Progression / Rewards / MathTutor World (2026-11-24)
+Xem README-ECO.md. Mới: `mt-eco-core.js`, `mt-econ.js`, `v-rewards.js`, `mt-world-data.js`, `mt-voxel.js`, `v-world.js`, `css/eco.css`, `firestore.eco.rules` (phải dán vào firestore.rules), `tools/gen-eco-rules.js`. Sửa: `core.js` (menu + icon), `index.html`, `v-exam.js` (thẻ thành tích ở kết quả), `mt-auth.js`, `mt-social.js`. Chưa kiểm thử luật trên emulator thật; chưa deploy.
+
 ## nd12 — thanh dưới mobile gọn, chuẩn hóa lớp/trường, ảnh lên Cloudinary (2026-11-22)
 - **Thanh điều hướng dưới (mobile):** chỉ còn 4 mục (Trang chủ, Luyện tập, Đề thi, Diễn đàn) + "Thêm"; nút cao ≥58px. Các mục khác (Học, Trò chuyện, Trang cá nhân, Gia sư AI…) nằm trong menu "Thêm"; tin nhắn chưa đọc hiện chấm đỏ ở nút "Thêm". CSS chỉ áp dụng cho màn hình < 900px.
 - **Chuẩn hóa lớp/trường (`js/mt-norm.js`):** "12a1 / 12 A1 / Lớp 12-A1" → `12A1`; "Trường THPT Nguyễn Du / thpt nguyen du / T.H.P.T Nguyễn Du / Nguyễn Du" → `THPT Nguyễn Du`. Áp dụng khi lưu hồ sơ (có gợi ý trường đã có và dòng "Sẽ được lưu là…"), tự sửa hồ sơ cũ khi đăng nhập, ghi danh bạ công khai, và gộp dữ liệu cũ ở tab Quản trị (danh sách người dùng, điểm).

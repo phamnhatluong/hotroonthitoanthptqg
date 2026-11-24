@@ -48,3 +48,7 @@ Xem **README-CLOUD.md** (bảng "Nơi cần sửa": `cloud-config.js`, `storage.
 
 ## An toàn
 Không có khóa API, mật khẩu hay tài khoản quản trị cố định trong mã. Tài khoản cục bộ đầu tiên là quản trị cục bộ của trình duyệt đó.
+
+
+## Hệ sinh thái Rewards/World (e1)
+Bắt buộc: dán `firestore.eco.rules` vào `firestore.rules` rồi Publish (chi tiết ở README-ECO.md). Không cần biến môi trường mới. Không có hàm serverless mới.

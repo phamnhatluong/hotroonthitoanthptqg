@@ -106,6 +106,7 @@
       MTCloud.onAuth(function (fu, ready) {
         if (!ready) return;
         apply(fu).then(function () {
+          if (window.MTEcoUI) { try { MTEcoUI.boot(); } catch (_) {} }
           var r = firstResolve; firstResolve = null; waiters.splice(0).forEach(function (w) { w(); });
           if (r) r(); else if (App.render) { if (App.renderHeader) App.renderHeader(); App.render(); }
         });
