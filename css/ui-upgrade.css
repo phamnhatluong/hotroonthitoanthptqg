@@ -1,176 +1,375 @@
 /* ==========================================================================
-   UI/UX UPGRADE: LUCIAN TOKENS + IMPECCABLE CRAFT & TYPESET
-   Target: Ho Tro On Thi Toan THPT QG (app.css, nd.css, eco.css)
+   MathTutor — Unified UX/UI System (Lucian Tokens + Impeccable Craft Floor)
+   Applies cleanly across light & dark themes, mobile (375px+) & desktop.
    ========================================================================== */
 
-:root {
-  /* 1. LUCIAN DESIGN TOKENS: Color Palette & Surfaces */
-  --ui-bg-canvas: #f8fafc;
-  --ui-bg-surface: #ffffff;
-  --ui-bg-elevated: rgba(255, 255, 255, 0.88);
-  --ui-bg-subtle: #f1f5f9;
-
-  --ui-text-primary: #0f172a;
-  --ui-text-secondary: #334155;
-  --ui-text-muted: #64748b;
-
-  --ui-brand-primary: #2563eb;
-  --ui-brand-hover: #1d4ed8;
-  --ui-brand-soft: #eff6ff;
-  --ui-brand-border: #bfdbfe;
-
-  --ui-accent-success: #059669;
-  --ui-accent-warning: #d97706;
-  --ui-accent-danger: #dc2626;
-
-  /* 2. IMPECCABLE CRAFT: Borders, Radius & Layered Shadows */
-  --ui-border-subtle: rgba(15, 23, 42, 0.08);
-  --ui-border-focus: rgba(37, 99, 235, 0.45);
-  
-  --ui-radius-sm: 8px;
-  --ui-radius-md: 12px;
-  --ui-radius-lg: 16px;
-  --ui-radius-pill: 9999px;
-
-  --ui-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.02);
-  --ui-shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
-  --ui-shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.08), 0 4px 8px -4px rgba(15, 23, 42, 0.04);
-  --ui-shadow-focus: 0 0 0 3px rgba(37, 99, 235, 0.18);
-
-  /* 3. IMPECCABLE ANIMATE: Physics & Easing */
-  --ui-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ui-duration-fast: 160ms;
-  --ui-duration-normal: 240ms;
+/* ---------- 1. Unify app.css variables with Lucian --ux-* tokens ---------- */
+:root{
+  color-scheme:light;
+  --bg:var(--ux-page,#F5F7FB);
+  --surface:var(--ux-surface,#FFFFFF);
+  --surface2:var(--ux-surface-2,#EEF2F8);
+  --surface3:var(--ux-surface-3,#E2E8F2);
+  --ink:var(--ux-ink,#111827);
+  --text:var(--ux-ink,#111827);
+  --muted:var(--ux-ink-2,#4B5565);
+  --line:var(--ux-line,rgba(17,24,39,.09));
+  --line-strong:var(--ux-line-2,rgba(17,24,39,.16));
+  --accent:var(--ux-accent,#2550D6);
+  --accent-hover:#1D41B8;
+  --accent-ink:var(--ux-accent-ink,#FFFFFF);
+  --accent-soft:var(--ux-accent-soft,rgba(37,80,214,.11));
+  --accent2:var(--ux-accent-2,#0D8A72);
+  --accent2-soft:rgba(13,138,114,.11);
+  --good:#0B7A59;
+  --good-soft:rgba(13,138,106,.12);
+  --warn:#9A5300;
+  --warn-soft:rgba(201,106,16,.13);
+  --bad:#B4233E;
+  --bad-soft:rgba(200,38,68,.11);
+  --shadow-sm:0 1px 2px rgba(15,23,42,.05);
+  --shadow:0 1px 2px rgba(15,23,42,.05),0 10px 26px -12px rgba(15,23,42,.15);
+  --shadow-lg:0 18px 46px -16px rgba(15,23,42,.26);
+  --focus:0 0 0 3px rgba(37,80,214,.28);
+  --r:18px;
+  --r-sm:12px;
+  --ease:var(--ux-ease,cubic-bezier(.2,.8,.2,1));
+  --ease-spring:var(--ux-spring,cubic-bezier(.34,1.45,.64,1));
+  --sb-w:256px;
+  --aurora:radial-gradient(56% 42% at 88% -6%,rgba(37,80,214,.09),transparent 62%),
+           radial-gradient(46% 36% at -4% 28%,rgba(13,138,114,.07),transparent 62%);
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:var(--ux-page,#0B0F1A);
+  --surface:var(--ux-surface,#121826);
+  --surface2:var(--ux-surface-2,#1A2234);
+  --surface3:var(--ux-surface-3,#242E44);
+  --ink:var(--ux-ink,#F1F5F9);
+  --text:var(--ux-ink,#F1F5F9);
+  --muted:var(--ux-ink-2,rgba(241,245,249,.74));
+  --line:var(--ux-line,rgba(255,255,255,.09));
+  --line-strong:var(--ux-line-2,rgba(255,255,255,.17));
+  --accent:var(--ux-accent,#6D9BFF);
+  --accent-hover:#8EB2FF;
+  --accent-ink:var(--ux-accent-ink,#091020);
+  --accent-soft:var(--ux-accent-soft,rgba(109,155,255,.15));
+  --accent2:var(--ux-accent-2,#38BDF8);
+  --accent2-soft:rgba(56,189,248,.14);
+  --good:#4ADE80;
+  --good-soft:rgba(74,222,128,.13);
+  --warn:#FBBF24;
+  --warn-soft:rgba(251,191,36,.13);
+  --bad:#FB7185;
+  --bad-soft:rgba(251,113,133,.14);
+  --shadow-sm:0 1px 2px rgba(0,0,0,.42);
+  --shadow:0 1px 2px rgba(0,0,0,.38),0 12px 30px -12px rgba(0,0,0,.62);
+  --shadow-lg:0 20px 54px -14px rgba(0,0,0,.76);
+  --focus:0 0 0 3px rgba(109,155,255,.34);
+  --aurora:radial-gradient(56% 42% at 88% -6%,rgba(37,80,214,.11),transparent 62%),
+           radial-gradient(46% 36% at -4% 28%,rgba(13,138,114,.07),transparent 62%);
 }
 
-/* --------------------------------------------------------------------------
-   IMPECCABLE TYPESET & MODE-READ: Tối ưu đọc đề thi và công thức KaTeX
-   -------------------------------------------------------------------------- */
-body {
-  background-color: var(--ui-bg-canvas);
-  color: var(--ui-text-primary);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  line-height: 1.65;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+/* ---------- 2. Base, Typography & Browser Surfaces ---------- */
+body{
+  background:var(--bg);
+  color:var(--ink);
+  letter-spacing:-.006em;
+  text-rendering:optimizeLegibility;
+  caret-color:var(--accent);
+}
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:var(--aurora);
+}
+h1,h2,h3,h4{
+  letter-spacing:-.024em;
+  text-wrap:balance;
+}
+::selection{
+  background:color-mix(in srgb,var(--accent) 24%,transparent);
+  color:var(--ink);
+}
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 32%,transparent);border-radius:999px}
+::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--muted) 52%,transparent)}
+
+/* ---------- 3. App Shell (Header, Sidebar, Mobile Bottom Nav) ---------- */
+.hdr{
+  background:var(--ux-glass);
+  border-bottom:1px solid var(--line);
+  backdrop-filter:saturate(1.6) blur(16px);
+  -webkit-backdrop-filter:saturate(1.6) blur(16px);
+  transition:box-shadow .22s var(--ease);
+}
+.hdr.is-scrolled{box-shadow:0 10px 28px -18px var(--ux-shadow-strong)}
+@supports not (backdrop-filter:blur(1px)){.hdr,.bnav,.sb{background:var(--surface)}}
+
+.logo b{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:var(--accent-ink);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 2px 6px var(--ux-shadow);
 }
 
-/* Cân chỉnh công thức Toán KaTeX không bị dính dòng hoặc lệch baseline */
-.katex {
-  font-size: 1.06em !important;
+.hbtn{
+  border:1px solid transparent;
+  border-radius:12px;
+  color:var(--ink);
+  transition:background .16s var(--ease),border-color .16s,transform .24s var(--ease-spring);
+}
+.hbtn:hover{background:var(--surface2);border-color:var(--line)}
+.hbtn:active{transform:scale(.93)}
+
+/* Mobile Bottom Nav: stays strictly fixed at bottom */
+.bnav{
+  position:fixed;
+  left:0;right:0;bottom:0;top:auto;
+  z-index:45;
+  background:var(--ux-glass);
+  border-top:1px solid var(--line);
+  backdrop-filter:saturate(1.7) blur(18px);
+  -webkit-backdrop-filter:saturate(1.7) blur(18px);
+}
+@media (max-width:899px){
+  .bnav a.on::before{display:none}
+  .bnav a.on::after{
+    content:"";
+    position:absolute;
+    z-index:-1;
+    top:6px;
+    left:50%;
+    width:56px;
+    height:32px;
+    margin-left:-28px;
+    border-radius:16px;
+    background:var(--accent-soft);
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 20%,transparent);
+    animation:lu-pill .42s var(--ease-spring);
+  }
+  .bnav a:active .ico,.bnav button:active .ico{transform:scale(.88)}
+}
+@keyframes lu-pill{from{transform:scaleX(.45);opacity:0}}
+
+.modal-bg,.sheet-bg{
+  background:rgba(8,10,20,.52);
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+}
+.modal,.sheet{
+  background:var(--surface);
+  border:1px solid var(--line);
+  box-shadow:var(--shadow-lg);
+}
+.sheet{border-radius:24px 24px 0 0;border-bottom:0}
+
+/* ---------- 4. Buttons (Clean Lucian craft, zero RGB chaos) ---------- */
+.btn{
+  border:1px solid var(--line-strong);
+  border-radius:13px;
+  background:var(--surface);
+  color:var(--ink);
+  font-weight:600;
+  letter-spacing:-.01em;
+  box-shadow:0 1px 2px var(--ux-shadow);
+  transition:background .16s var(--ease),border-color .16s var(--ease),transform .32s var(--ease-spring),box-shadow .2s var(--ease),filter .16s;
+}
+.btn:hover{
+  background:var(--surface2);
+  border-color:color-mix(in srgb,var(--accent) 36%,var(--line-strong));
+}
+.btn:active{transform:scale(.97)}
+.btn.pri{
+  border-color:transparent;
+  background:var(--accent);
+  color:var(--accent-ink);
+  font-weight:700;
+  box-shadow:0 1px 0 rgba(255,255,255,.22) inset,0 6px 16px -8px var(--ux-shadow-strong);
+}
+.btn.pri:hover{
+  background:var(--accent-hover);
+  border-color:transparent;
+  box-shadow:0 1px 0 rgba(255,255,255,.26) inset,0 10px 22px -10px var(--ux-shadow-strong);
+}
+.btn.warn{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 42%,transparent);color:var(--warn);box-shadow:none}
+.btn.bad{background:var(--bad-soft);border-color:color-mix(in srgb,var(--bad) 42%,transparent);color:var(--bad);box-shadow:none}
+.btn.good{background:var(--good-soft);border-color:color-mix(in srgb,var(--good) 42%,transparent);color:var(--good);box-shadow:none}
+.btn.ghost{background:transparent;border-color:transparent;box-shadow:none}
+.btn.ghost:hover{background:var(--surface2);border-color:var(--line)}
+.btn.sm{border-radius:10px}
+.btn.lg{border-radius:14px}
+.btn:disabled{opacity:.48;box-shadow:none;filter:none;transform:none}
+
+/* ---------- 5. Cards, KPIs, Tiles & Containers ---------- */
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  box-shadow:0 1px 0 rgba(255,255,255,.65) inset,var(--shadow-sm);
+}
+:root[data-theme="dark"] .card{
+  box-shadow:0 1px 0 rgba(255,255,255,.04) inset,var(--shadow-sm);
+}
+.lift,.kpi,.fcard{
+  transition:transform .34s var(--ease-spring),box-shadow .22s var(--ease),border-color .2s var(--ease);
+}
+@media (hover:hover) and (pointer:fine){
+  .lift:hover,.kpi:hover,.fcard:hover{
+    transform:translateY(-2px);
+    box-shadow:var(--shadow);
+    border-color:color-mix(in srgb,var(--accent) 34%,var(--line-strong));
+  }
+}
+.kpi{position:relative;overflow:hidden}
+.kpi .l{font-size:.8rem;color:var(--muted);font-weight:600}
+.kpi .stat{font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tile .ti{
+  border-radius:13px;
+  background:linear-gradient(135deg,var(--accent-soft),var(--accent2-soft));
+  color:var(--accent);
+}
+.tile h3{font-weight:700;letter-spacing:-.015em}
+
+.bar{height:8px;background:var(--surface3);border-radius:999px}
+.bar>i{background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.bar.ok>i{background:var(--good)}
+.bar.warn>i{background:var(--warn)}
+.bar.bad>i{background:var(--bad)}
+
+.ring{background:conic-gradient(from 0deg,var(--accent),var(--accent2) calc(var(--p)*1%),var(--surface3) 0)}
+.minibars i{background:linear-gradient(180deg,var(--accent),var(--accent2));border-radius:7px 7px 0 0}
+
+/* ---------- 6. Inputs, Selects & Forms ---------- */
+textarea,input[type=text],input[type=email],input[type=password],input[type=number],input[type=search],select{
+  border:1px solid var(--line-strong);
+  border-radius:13px;
+  background-color:var(--surface);
+  color:var(--ink);
+  transition:border-color .16s var(--ease),box-shadow .2s var(--ease),background-color .16s;
+}
+:root[data-theme="dark"] textarea,:root[data-theme="dark"] input[type=text],:root[data-theme="dark"] input[type=email],:root[data-theme="dark"] input[type=password],:root[data-theme="dark"] input[type=number],:root[data-theme="dark"] input[type=search],:root[data-theme="dark"] select{
+  background-color:var(--surface2);
+}
+textarea:hover,input[type=text]:hover,input[type=email]:hover,input[type=password]:hover,input[type=number]:hover,input[type=search]:hover,select:hover{
+  border-color:color-mix(in srgb,var(--accent) 42%,var(--line-strong));
+}
+input:focus,select:focus,textarea:focus{
+  outline:none;
+  border-color:var(--accent);
+  box-shadow:var(--focus);
 }
 
-.katex-display {
-  margin: 1.25em 0 !important;
-  padding: 0.75rem 1rem;
-  background: var(--ui-bg-subtle);
-  border-radius: var(--ui-radius-sm);
-  border: 1px solid var(--ui-border-subtle);
-  overflow-x: auto;
-  overflow-y: hidden;
+/* ---------- 7. Math, KaTeX & Exam / Question Experience ---------- */
+.md .katex{font-size:1.08em}
+.md .katex-display{
+  margin:1em 0;
+  padding:.75rem 1rem;
+  background:var(--surface2);
+  border:1px solid var(--line);
+  border-radius:12px;
+  overflow-x:auto;
+  overflow-y:hidden;
+}
+.formula{
+  background:var(--surface2);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:12px 14px;
+}
+.opt{
+  border:1.5px solid var(--line-strong);
+  border-radius:14px;
+  background:var(--surface);
+  color:var(--ink);
+  transition:border-color .16s var(--ease),background .18s var(--ease),transform .28s var(--ease-spring),box-shadow .2s;
+}
+@media (hover:hover) and (pointer:fine){
+  .opt:hover:not(:disabled){
+    border-color:color-mix(in srgb,var(--accent) 45%,var(--line-strong));
+    background:color-mix(in srgb,var(--accent-soft) 55%,var(--surface));
+  }
+}
+.opt[aria-pressed="true"]{
+  border-color:var(--accent);
+  background:var(--accent-soft);
+  box-shadow:0 0 0 1px var(--accent) inset;
+}
+.opt .L{
+  background:var(--surface2);
+  color:var(--ink);
+  border:1px solid var(--line);
+}
+.opt[aria-pressed="true"] .L{
+  background:var(--accent);
+  border-color:var(--accent);
+  color:var(--accent-ink);
+}
+.qn{border-radius:12px;font-variant-numeric:tabular-nums}
+.xbar{
+  background:var(--ux-glass);
+  backdrop-filter:saturate(1.6) blur(14px);
+  -webkit-backdrop-filter:saturate(1.6) blur(14px);
+}
+.xfoot{
+  background:var(--ux-glass);
+  backdrop-filter:saturate(1.6) blur(14px);
+  -webkit-backdrop-filter:saturate(1.6) blur(14px);
+}
+@media (min-width:900px){.xfoot{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+/* Accordion & Solution Steps */
+.acc-d,.steps details{
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:var(--surface);
+  transition:border-color .18s var(--ease);
+}
+.acc-d[open],.steps details[open]{border-color:color-mix(in srgb,var(--accent) 32%,var(--line))}
+
+/* ---------- 8. Auth Gate, Forum, Chat, Rewards & World Harmony ---------- */
+body.gate main{max-width:460px;padding-top:min(7vh,56px)}
+.auth .card{padding:24px 22px;border-radius:22px;box-shadow:var(--shadow)}
+.auth .or{display:flex;align-items:center;gap:12px;margin:14px 0 12px;color:var(--muted)}
+.auth .or::before,.auth .or::after{content:"";flex:1;height:1px;background:var(--line)}
+
+.nd-hero{
+  border-color:color-mix(in srgb,var(--accent) 40%,var(--line));
+  background:linear-gradient(135deg,var(--accent-soft),var(--surface) 68%);
+}
+.fab{
+  background:var(--accent);
+  color:var(--accent-ink);
+  box-shadow:0 10px 26px -8px var(--ux-shadow-strong),0 2px 6px var(--ux-shadow);
+  transition:transform .34s var(--ease-spring),box-shadow .2s var(--ease);
+}
+.fab:hover{transform:translateY(-2px) scale(1.05)}
+.fab:active{transform:scale(.94)}
+.notif-panel,.mini-chat{
+  border:1px solid var(--line);
+  border-radius:18px;
+  box-shadow:var(--shadow-lg);
+}
+.eco-tabs a{
+  border:1px solid var(--line);
+  transition:background .18s var(--ease),color .18s,border-color .18s;
+}
+.eco-tabs a.on{border-color:transparent}
+.eco-item,.eco-quest,.eco-skill{
+  border-radius:14px;
+  transition:border-color .18s var(--ease),box-shadow .2s var(--ease);
+}
+.eco-item:hover,.eco-quest:hover,.eco-skill:hover{
+  border-color:color-mix(in srgb,var(--accent) 32%,var(--line-strong));
+  box-shadow:var(--shadow-sm);
 }
 
-/* --------------------------------------------------------------------------
-   IMPECCABLE POLISH: Cards, Khung câu hỏi & Bảng điều khiển
-   -------------------------------------------------------------------------- */
-.card, .panel, .box, .question-card, .exam-item, .lesson-card, [class*="card"] {
-  background: var(--ui-bg-surface);
-  border: 1px solid var(--ui-border-subtle);
-  border-radius: var(--ui-radius-md);
-  box-shadow: var(--ui-shadow-sm);
-  transition: transform var(--ui-duration-normal) var(--ui-ease-out),
-              box-shadow var(--ui-duration-normal) var(--ui-ease-out),
-              border-color var(--ui-duration-fast) ease;
-}
-
-.card:hover, .question-card:hover, .lesson-card:hover {
-  box-shadow: var(--ui-shadow-md);
-  border-color: rgba(37, 99, 235, 0.2);
-}
-
-/* --------------------------------------------------------------------------
-   IMPECCABLE MODE-OPERATE: Nút bấm, Phương án trắc nghiệm (A, B, C, D) & Input
-   -------------------------------------------------------------------------- */
-button, .btn, [role="button"] {
-  border-radius: var(--ui-radius-sm);
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  transition: all var(--ui-duration-fast) var(--ui-ease-out);
-  cursor: pointer;
-}
-
-button:active, .btn:active {
-  transform: scale(0.98);
-}
-
-/* Nâng cấp lựa chọn đáp án trắc nghiệm */
-.option, .choice, .answer-item, label.radio-option {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.875rem 1.125rem;
-  margin-bottom: 0.625rem;
-  background: var(--ui-bg-surface);
-  border: 1.5px solid var(--ui-border-subtle);
-  border-radius: var(--ui-radius-md);
-  transition: all var(--ui-duration-fast) var(--ui-ease-out);
-  cursor: pointer;
-}
-
-.option:hover, .choice:hover, .answer-item:hover {
-  background: var(--ui-brand-soft);
-  border-color: var(--ui-brand-border);
-  transform: translateX(2px);
-}
-
-.option.selected, .choice.active, .answer-item.selected {
-  background: var(--ui-brand-soft);
-  border-color: var(--ui-brand-primary);
-  box-shadow: var(--ui-shadow-focus);
-  font-weight: 600;
-}
-
-/* Ô nhập liệu & Tìm kiếm công thức */
-input[type="text"], input[type="number"], input[type="search"], select, textarea {
-  border: 1.5px solid var(--ui-border-subtle);
-  border-radius: var(--ui-radius-sm);
-  padding: 0.625rem 0.875rem;
-  background: var(--ui-bg-surface);
-  color: var(--ui-text-primary);
-  transition: border-color var(--ui-duration-fast) ease, box-shadow var(--ui-duration-fast) ease;
-}
-
-input:focus, select:focus, textarea:focus {
-  outline: none;
-  border-color: var(--ui-brand-primary);
-  box-shadow: var(--ui-shadow-focus);
-}
-
-/* --------------------------------------------------------------------------
-   NAVIGATION & HEADER: Hiệu ứng kính mờ (Glassmorphism)
-   -------------------------------------------------------------------------- */
-header, nav, .navbar, .topbar {
-  background: var(--ui-bg-elevated) !important;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--ui-border-subtle);
-  position: sticky;
-  top: 0;
-  z-index: 50;
-}
-
-/* Thanh cuộn tinh gọn cho danh sách công thức và khung chat AI Tutor */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.25);
-  border-radius: var(--ui-radius-pill);
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.45);
+/* ---------- 9. Accessibility & Reduced Motion ---------- */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){
+  .btn,.lift,.kpi,.fcard,.opt,.fab,.bnav a.on::after{animation:none!important;transition:none!important}
+  .btn:active,.lift:hover,.kpi:hover,.fcard:hover,.fab:hover,.fab:active{transform:none!important}
 }

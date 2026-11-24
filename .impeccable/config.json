@@ -1,3 +1,18 @@
 {
-  "buildPath": "code"
+  "buildPath": "code",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-11-24T15:02:28.681Z",
+        "reason": "existing css/eco.css .eco-frame.rb rainbow avatar frame cosmetic uses literal spectrum conic-gradient (#a855f7); site palette is cobalt blue + emerald (404.html passes clean)"
+      }
+    ]
+  }
 }

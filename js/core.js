@@ -10,7 +10,7 @@
       if (k === 'class') el.className = v;
       else if (k === 'html') el.innerHTML = v;
       else if (k.slice(0, 2) === 'on' && typeof v === 'function') el.addEventListener(k.slice(2), v);
-      else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (k === 'style' && typeof v === 'object') Object.keys(v).forEach(function (sk) { if (sk.slice(0, 2) === '--') el.style.setProperty(sk, String(v[sk])); else el.style[sk] = v[sk]; });
       else if (v === true) el.setAttribute(k, '');
       else el.setAttribute(k, v);
     });
@@ -92,11 +92,15 @@
   App.loading = function (n) { var d = h('div', { class: 'sk-wrap', role: 'status', 'aria-busy': 'true', 'aria-label': 'Đang tải' }); for (var i = 0; i < (n || 3); i++) d.appendChild(h('div', { class: 'skeleton' })); return d; };
   /** Khung chờ cho một trang: tiêu đề + lưới thẻ, tránh nhảy bố cục. */
   App.pageSkeleton = function () { var d = h('div', { class: 'sk-wrap', role: 'status', 'aria-busy': 'true', 'aria-label': 'Đang tải' }); d.appendChild(h('div', { class: 'skeleton line', style: { width: '40%', height: '28px' } })); d.appendChild(h('div', { class: 'skeleton', style: { height: '150px' } })); var g = h('div', { class: 'grid g3' }); for (var i = 0; i < 3; i++) g.appendChild(h('div', { class: 'skeleton' })); d.appendChild(g); return d; };
-  App.empty = function (icon, title, text, action) { return h('div', { class: 'empty' }, App.icon(icon || 'inbox'), h('h3', null, title), text ? h('p', null, text) : null, action || null); };
+  App.empty = function (icon, title, text, action) {
+    if (window.LucianUI && LucianUI.empty) return LucianUI.empty(icon, title, text, action);
+    return h('div', { class: 'empty' }, App.icon(icon || 'inbox'), h('h3', null, title), text ? h('p', null, text) : null, action || null);
+  };
   App.errorBox = function (e, retry) { return h('div', { class: 'alert bad', role: 'alert' }, h('b', null, 'Có lỗi: '), (e && e.message) || String(e), retry ? h('div', { style: { marginTop: '10px' } }, h('button', { class: 'btn sm', onclick: retry }, App.icon('refresh'), 'Thử lại')) : null); };
 
   // ---------- Toast ----------
   App.toast = function (msg, kind) {
+    if (window.LucianUI && LucianUI.toast) { LucianUI.toast(msg, kind); return; }
     var t = h('div', { class: 'toast ' + (kind || ''), role: kind === 'err' ? 'alert' : 'status' }, App.icon(kind === 'err' ? 'alert' : kind === 'ok' ? 'check' : 'bulb'), h('span', { style: { flex: 1 } }, msg));
     var box = document.getElementById('toasts'); while (box.children.length > 3) box.firstChild.remove();
     box.appendChild(t);
@@ -128,11 +132,12 @@
     if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', t); App.syncThemeColor(t);
   };
-  App.syncThemeColor = function (t) { var m = document.getElementById('tc'); if (m) m.content = t === 'dark' ? '#0b1020' : '#f6f7fb'; };
+  App.syncThemeColor = function (t) { var m = document.getElementById('tc'); if (m) m.content = t === 'dark' ? '#0B0F1A' : '#F5F7FB'; };
   App.toggleTheme = function () {
     var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('theme', t); } catch (_) {}
-    App.syncThemeColor(t); App.renderHeader();
+    App.syncThemeColor(t);
+    if (window.LucianUI && LucianUI.themeToggle) LucianUI.themeToggle(); else App.renderHeader();
   };
 
   // ---------- Router ----------
@@ -226,11 +231,12 @@
     var collapsed = document.body.classList.contains('sbc');
     foot.appendChild(h('button', { type: 'button', class: 'sbtn', 'aria-label': collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên', 'aria-expanded': String(!collapsed), 'data-tip': collapsed ? 'Mở rộng' : 'Thu gọn', onclick: function () { setSbc(!document.body.classList.contains('sbc')); App.renderHeader(); } }, App.icon('panel'), h('span', { class: 'lbl' }, 'Thu gọn')));
     sb.appendChild(foot);
+    if (window.LucianUI && LucianUI.enhanceSidebar) LucianUI.enhanceSidebar(sb, function () { setSbc(!document.body.classList.contains('sbc')); App.renderHeader(); });
 
     // Top bar
     var hd = App.clear(document.getElementById('hdr'));
     hd.appendChild(logo()); hd.appendChild(App.searchBox()); hd.appendChild(h('div', { class: 'hdr-sp' }));
-    hd.appendChild(themeBtn('hbtn'));
+    hd.appendChild(window.LucianUI && LucianUI.themeToggle ? LucianUI.themeToggle() : themeBtn('hbtn'));
     if (u) {
       hd.appendChild(h('a', { class: 'hbtn', href: '#/account', 'aria-label': 'Tài khoản: ' + u.name, 'data-tip': u.name }, (window.MTAuth ? MTAuth.avatarEl(u) : h('span', { class: 'avatar' }, (u.name || '?').trim().charAt(0).toUpperCase()))));
       hd.appendChild(h('button', { class: 'hbtn d-only', type: 'button', 'aria-label': 'Đăng xuất', 'data-tip': 'Đăng xuất', onclick: function () { App.confirmLogout(); } }, App.icon('out')));
@@ -264,6 +270,7 @@
     App.sheet('Menu', m);
   };
   App.searchBox = function () {
+    if (window.LucianUI && LucianUI.searchBox) return LucianUI.searchBox();
     var box = h('div', { class: 'search', role: 'search' }); var res = null; var timer = null; var seq = 0;
     var inp = h('input', { type: 'search', placeholder: 'Tìm bài, công thức…', 'aria-label': 'Tìm kiếm bài học, công thức, dạng toán', autocomplete: 'off', enterkeyhint: 'search' });
     function close() { if (res) { res.remove(); res = null; } }
@@ -327,6 +334,7 @@
 
   /** Nhóm nút chọn có chỉ báo trượt. items: [[value,label],...]; onChange(value). */
   App.seg = function (items, value, onChange, label) {
+    if (window.LucianUI && LucianUI.seg) return LucianUI.seg(items, value, onChange, label);
     var wrap = h('div', { class: 'seg slide scroll', role: 'group', 'aria-label': label || null }); var ind = h('span', { class: 'ind', 'aria-hidden': 'true' }); wrap.appendChild(ind); var btns = [];
     function place() { var b = btns.filter(function (x) { return x.getAttribute('aria-pressed') === 'true'; })[0]; if (!b || !b.offsetWidth) return; ind.style.width = b.offsetWidth + 'px'; ind.style.transform = 'translateX(' + b.offsetLeft + 'px)'; }
     items.forEach(function (it) {

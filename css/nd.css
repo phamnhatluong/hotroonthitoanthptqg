@@ -1,24 +1,5 @@
-/* ===== Hiệu ứng viền cầu vồng RGB xoay quanh từng nút ===== */
-@property --rb-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-@keyframes rb-spin { to { --rb-a: 360deg; } }
-.btn, .hbtn, .sbtn {
-  --rb-fill: var(--surface);
-  border: 2px solid transparent !important;
-  background:
-    linear-gradient(var(--rb-fill), var(--rb-fill)) padding-box,
-    conic-gradient(from var(--rb-a), #ff0040, #ff8a00, #ffe600, #2bff00, #00e5ff, #2a4bff, #b100ff, #ff0040) border-box !important;
-  animation: rb-spin 3.2s linear infinite;
-}
-.btn.pri { --rb-fill: var(--accent); }
-.btn.warn { --rb-fill: var(--warn-soft); }
-.btn.bad { --rb-fill: var(--bad-soft, var(--surface2)); }
-.btn.good { --rb-fill: var(--good-soft, var(--surface2)); }
-.btn.ghost, .hbtn, .sbtn { --rb-fill: var(--surface); }
-.hello .btn { --rb-fill: rgba(30, 40, 110, .55); }
-.btn[disabled], .btn[aria-disabled=true] { animation-play-state: paused; opacity: .6; }
-.btn:hover, .hbtn:hover { filter: brightness(1.04); animation-duration: 1.6s; }
-@media (prefers-reduced-motion: reduce) { .btn, .hbtn, .sbtn { animation: none; } }
-@supports not (background: conic-gradient(red, blue)) { .btn, .hbtn, .sbtn { border: 1px solid var(--line-strong) !important; background: var(--rb-fill) !important; } }
+/* ===== Nút & tương tác gọn gàng (đã bỏ viền RGB xoay gây nhiễu và hao pin) ===== */
+.btn[disabled], .btn[aria-disabled=true] { opacity: .55; }
 
 /* ===== Cổng đăng nhập: ẩn khung ứng dụng khi chưa đăng nhập ===== */
 body.gate .sb, body.gate .hdr, body.gate .bnav, body.gate .ftr { display: none !important; }
@@ -150,7 +131,7 @@ label.tos input[aria-invalid=true] { outline: 2px solid var(--bad); outline-offs
 .mini-chat .chat-input textarea { min-height: 36px; height: 36px; }
 @media (max-width: 760px) { .fab { bottom: 76px; } .mini-chat { bottom: 138px; } }
 .profile { display: flex; flex-direction: column; gap: 12px; }
-.p-cover { height: 190px; border-radius: 16px; background: linear-gradient(135deg, var(--accent), #7c3aed 60%, #06b6d4); background-size: cover; background-position: center; }
+.p-cover { height: 190px; border-radius: 16px; background: linear-gradient(135deg, var(--accent), #1E63C6 58%, #0F7D69); background-size: cover; background-position: center; }
 .p-head { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; margin-top: -46px; padding: 0 16px; }
 .p-ava { border: 4px solid var(--surface); border-radius: 50%; background: var(--surface); line-height: 0; flex: none; }
 .p-info { flex: 1; min-width: 200px; padding-top: 50px; }

@@ -136,7 +136,7 @@ body.kb main{padding-bottom:24px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line-strong);background:var(--surface);padding:9px 16px;border-radius:12px;cursor:pointer;text-decoration:none;color:var(--ink);min-height:44px;font-weight:550;line-height:1.2;text-align:center;transition:background var(--t1) var(--ease),border-color var(--t1),transform var(--t1) var(--ease),box-shadow var(--t2) var(--ease),filter var(--t1);-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .btn:active{transform:scale(.97)}
 .btn:focus-visible{box-shadow:var(--focus);outline:2px solid var(--accent);outline-offset:1px}
-.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:650;box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 4px 14px -6px var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:650;box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 4px 14px -6px rgba(15,23,42,.28)}
 .btn.pri:active{background:var(--accent-hover)}
 .btn.warn{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
 .btn.bad{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
@@ -236,7 +236,7 @@ body.focus .toasts{bottom:calc(var(--sab) + 84px)}
 .md .katex-display{overflow-x:auto;overflow-y:hidden;padding:6px 2px;margin:.7em 0;max-width:100%;-webkit-overflow-scrolling:touch}
 .md .katex-display>.katex{white-space:nowrap}
 .math-block{overflow-x:auto;max-width:100%}
-.md blockquote{margin:.6em 0;padding:8px 14px;border-left:4px solid var(--warn);background:var(--warn-soft);border-radius:0 10px 10px 0}
+.md blockquote{margin:.6em 0;padding:10px 14px;border:1px solid color-mix(in srgb,var(--warn) 38%,transparent);background:var(--warn-soft);border-radius:10px}
 .md table{border-collapse:collapse;margin:.5em 0}.md td,.md th{border:1px solid var(--line-strong);padding:6px 10px;text-align:center}.md th{background:var(--surface2)}
 .tbl-wrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;border-radius:10px}
 .md ul,.md ol{padding-left:1.3em;margin:.4em 0}.md li{margin:.2em 0}.md code{background:var(--surface2);padding:1px 6px;border-radius:6px;font-size:.92em}

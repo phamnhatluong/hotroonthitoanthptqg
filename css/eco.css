@@ -25,7 +25,7 @@
 .eco-filters{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .eco-frame{position:relative;display:inline-flex;border-radius:50%;padding:3px;background:var(--line-strong)}
 .eco-frame.rb{background:conic-gradient(#f43f5e,#f59e0b,#22c55e,#3b82f6,#a855f7,#f43f5e)}
-.eco-frame.glow{box-shadow:0 0 12px 2px rgba(250,204,21,.7)}
+.eco-frame.glow{box-shadow:0 0 0 2px #facc15, 0 4px 12px -2px rgba(0,0,0,.28)}
 .eco-frame>*{border-radius:50%}
 .eco-star{position:absolute;right:-4px;top:-6px;color:#f59e0b;font-size:.9em}
 .eco-namewrap{display:inline-flex;gap:6px;align-items:baseline;flex-wrap:wrap}

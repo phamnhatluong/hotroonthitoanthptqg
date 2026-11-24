@@ -81,6 +81,7 @@
 
   // ---------- Xác thực ----------
   function authForm(title, fields, submitLabel, onSubmit, footer, sub) {
+    if (window.LucianUI && LucianUI.authForm) return LucianUI.authForm(title, fields, submitLabel, onSubmit, footer, sub);
     var inputs = {}, errs = {};
     var form = h('form', { novalidate: true, 'aria-label': title });
     fields.forEach(function (f, i) {
@@ -119,6 +120,12 @@
   function googleBtn(q, tos) {
     var c = window.MTCloud && MTCloud.cfg && MTCloud.cfg();
     if (!c || c.enableGoogleLogin === false) return null;
+    if (window.LucianUI && LucianUI.googleBtn) {
+      return LucianUI.googleBtn(function () {
+        if (tos && !tos.input.checked) { tos.show(true); return null; }
+        return MTAuth.google().then(function () { tosAccepted(); afterLogin(q); }).catch(function (e) { App.toast(e.message, 'err'); throw e; });
+      });
+    }
     var b = h('button', { class: 'btn block', type: 'button', onclick: function () {
       if (tos && !tos.input.checked) { tos.show(true); return; }
       App.btnBusy(b, function () { return MTAuth.google(); }).then(function () { tosAccepted(); afterLogin(q); }).catch(function (e) { App.toast(e.message, 'err'); });

@@ -22,13 +22,18 @@
       var contHref = '#/learn', contLabel = 'Tiếp tục học', contSub = null;
       if (d && d.openAttemptId) { contHref = '#/attempt/' + d.openAttemptId; contLabel = 'Tiếp tục bài đang làm'; }
       else if (d && d.recentLessons && d.recentLessons.length) { contHref = '#/lesson/' + d.recentLessons[0].code; contSub = d.recentLessons[0].name; }
-      var hello = h('section', { class: 'hello', 'aria-label': 'Chào mừng' },
+      var arrSvg = h('span', { class: 'u425-arr', 'aria-hidden': 'true', html: '<svg viewBox="0 0 12 12" style="width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M2.5 6h7M6.5 3l3 3-3 3"/></svg>' });
+      var hello = h('section', { class: 'hello ux u425-cd', 'aria-label': 'Chào mừng' },
+        h('i', { class: 'b b1', 'aria-hidden': 'true' }),
+        h('i', { class: 'b b2', 'aria-hidden': 'true' }),
+        h('span', { class: 'u425-gl', 'aria-hidden': 'true' }),
         h('h1', null, u ? greet(u.name) : 'Học Toán từ con số 0'),
         h('p', null, u ? (contSub ? 'Bạn đang học dở: ' + contSub : 'Hôm nay mình học gì nào?') : 'Tạo đề thi thử theo ma trận, luyện theo dạng và được giảng từng bước — kể cả khi bạn đã mất gốc.'),
         h('div', { class: 'acts' },
-          h('a', { class: 'btn lg pri', href: u ? contHref : '#/learn' }, App.icon('play'), u ? contLabel : 'Bắt đầu học'),
+          h('a', { class: 'u425-go', href: u ? contHref : '#/learn' }, u ? contLabel : 'Bắt đầu học', arrSvg),
           h('a', { class: 'btn lg', href: '#/practice' }, App.icon('target'), 'Luyện tập'),
           h('a', { class: 'btn lg', href: '#/exams' }, App.icon('clock'), 'Thi thử')));
+      if (window.LucianUI && LucianUI.attachHero) LucianUI.attachHero(hello);
       root.appendChild(hello);
 
       // ---- KPI (chỉ khi có dữ liệu thật)
