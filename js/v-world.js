@@ -29,17 +29,17 @@
   SP.coll = function (name) { var F = this.A.F; return F.collection(this.A.db, 'worlds', this.owner, name); };
   SP.loadWorld = function () {
     var self = this, F = this.A.F;
-    return F.getDoc(this.ref()).then(function (d) {
+    return M.step('đọc worlds/' + this.owner, F.getDoc(this.ref())).then(function (d) {
       if (!d.exists()) {
         if (self.role !== 'owner') throw new Error('Thế giới này không tồn tại.');
         var w = { uid: self.uid, ownerName: (App.state.user && (App.state.user.displayName || App.state.user.name)) || 'Người chơi', name: 'Đảo của tôi', desc: '', mode: 'private', islandLevel: 1, buildLevel: 1, blocks: 0, theme: 'meadow', createdAt: now(), updatedAt: now(), ver: 1 };
-        return F.setDoc(self.ref(), w).then(function () { self.world = w; });
+        return M.step('tạo worlds/' + self.owner, F.setDoc(self.ref(), w)).then(function () { self.world = w; });
       }
       self.world = d.data();
     }).then(function () {
       if (self.role === 'owner') return;
       return F.getDoc(self.ref('collab', self.uid)).then(function (c) { if (c.exists() && c.data().role === 'builder') { self.role = 'builder'; self.region = c.data(); } else if (c.exists()) self.role = 'guest'; }).catch(function () {});
-    }).then(function () { return F.getDocs(self.coll('chunks')); }).then(function (snap) {
+    }).then(function () { return M.step('đọc worlds/…/chunks', F.getDocs(self.coll('chunks'))); }).then(function (snap) {
       self.delta = new Map(); self.ver = {}; self.placed = 0;
       snap.docs.forEach(function (cd) { var x = cd.data(); self.ver[cd.id] = x.v || 1; D.decodeChunk(x.d).forEach(function (e) { self.delta.set(key3(e[0], e[1], e[2]), e[3]); if (e[3]) self.placed++; }); });
       return self;

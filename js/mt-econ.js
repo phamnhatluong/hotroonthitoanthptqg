@@ -26,14 +26,17 @@
   // ---------------------------------------------------------------- tải trạng thái
   var EMPTY = function () { return { pp: 0, wm: 0, ppTotal: 0, ppSeason: 0, season: E.seasonId(now()), lastTx: '', createdAt: now(), updatedAt: now() }; };
   /** Tải (và khởi tạo nếu chưa có) toàn bộ trạng thái của người dùng hiện tại. */
+  /** Gắn tên bước vào lỗi để biết chính xác luật nào đang chặn (Firestore không nêu đường dẫn). */
+  function step(label, pr) { return pr.catch(function (e) { var m = new Error((e && e.message || 'Lỗi') + ' [bước: ' + label + ']'); m.code = e && e.code; throw m; }); }
+  M.step = step;
   M.load = function () {
     return api().then(function (A) {
       var F = A.F, db = A.db, uid = A.uid, wref = F.doc(db, 'eco', uid);
-      return F.getDoc(wref).then(function (s) { if (s.exists()) return s.data(); var w = EMPTY(); return F.setDoc(wref, w).then(function () { return w; }); }).then(function (wallet) {
+      return step('đọc ví eco/' + uid, F.getDoc(wref)).then(function (s) { if (s.exists()) return s.data(); var w = EMPTY(); return step('tạo ví eco/' + uid, F.setDoc(wref, w)).then(function () { return w; }); }).then(function (wallet) {
         return Promise.all([
-          F.getDocs(F.collection(db, 'eco', uid, 'mastery')), F.getDocs(F.collection(db, 'eco', uid, 'inventory')),
-          F.getDoc(F.doc(db, 'ecoPublic', uid)),
-          F.getDocs(F.query(F.collection(db, 'eco', uid, 'events'), F.orderBy('at', 'desc'), F.limit(120)))
+          step('đọc eco/…/mastery', F.getDocs(F.collection(db, 'eco', uid, 'mastery'))), step('đọc eco/…/inventory', F.getDocs(F.collection(db, 'eco', uid, 'inventory'))),
+          step('đọc ecoPublic/' + uid, F.getDoc(F.doc(db, 'ecoPublic', uid))),
+          step('đọc eco/…/events', F.getDocs(F.query(F.collection(db, 'eco', uid, 'events'), F.orderBy('at', 'desc'), F.limit(120))))
         ]).then(function (r) {
           var mastery = {}; r[0].docs.forEach(function (d) { var x = d.data(); if (x && x.skill) mastery[x.skill] = x; });
           var inv = {}; r[1].docs.forEach(function (d) { inv[d.id] = d.data(); });
