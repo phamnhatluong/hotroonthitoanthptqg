@@ -1,3 +1,10 @@
+## ux2 — giao diện toàn trang theo Lucian UX/UI Prompt (2026-11-24)
+- `css/ux.css` viết lại: đổi toàn bộ token màu sáng/tối sang bảng màu Lucian (nền giấy ấm `#F4F2EE`, tím `#6653EE` → xanh `#2F8FE0`; tối `#07080D` + tím nhạt `#B7A4FF`). Vì web dùng biến màu nên mọi trang đổi theo.
+- Kính mờ cho header, sidebar, thanh dưới, lớp phủ; nút chính gradient; thẻ/ô nhập/tab/thanh tiến độ/vòng tiến độ/hero/đáp án bo tròn mới, bóng đổ phớt tím, nền aurora nhẹ.
+- **Thay đổi có chủ đích:** viền xoay quanh nút đổi từ cầu vồng RGB sang gradient tím→xanh→mint cùng bảng màu (cơ chế giữ nguyên; `--rb-idle:running` để xoay mọi nút).
+- Màu chữ trạng thái (đúng/sai/cảnh báo) và màu link giữ tỉ lệ tương phản ≥ 4,5:1 (đã tính bằng công thức WCAG), nên hơi đậm hơn màu gốc của Lucian.
+- `theme-color` và favicon đổi theo bảng màu mới (`index.html`, `404.html`, `js/core.js`).
+
 ## ux1 — nâng cấp UI/UX theo hướng Lucian (2026-11-24)
 - **Mới:** `css/ux.css` (lớp nâng cấp, nạp sau `nd.css`) và `js/ux.js` (đếm số chạy lên, header đổ bóng khi cuộn). Gỡ hai thẻ trong `index.html` là về như cũ.
 - **Sửa lỗi nút hero:** viền cầu vồng lọt vào nền trong suốt, chữ xanh đè nền xanh. Nút chính = nền trắng chữ xanh. Viền cầu vồng quay chậm hơn và chỉ quay ở nút chính/khi rê chuột/focus (muốn quay mọi nút: `:root{--rb-idle:running}`).
