@@ -1,0 +1,84 @@
+/* =====================================================================
+   MathTutor – lớp nâng cấp UI/UX (ux.css)
+   Nạp SAU app.css và nd.css; không sửa file gốc, xóa dòng <link> là về như cũ.
+   Hướng thiết kế (theo Lucian UX/UI Prompt): token dùng chung, màu chỉ đi qua biến
+   (sáng/tối), chuyển động có lò xo, có prefers-reduced-motion, chạm 44px, bàn phím rõ.
+   ===================================================================== */
+
+:root{
+  --ease-spring:cubic-bezier(.34,1.45,.64,1);
+  /* Viền cầu vồng ở nút: paused = chỉ quay ở nút chính + khi rê chuột/focus.
+     Muốn quay ở MỌI nút như trước: đặt  :root{--rb-idle:running}  */
+  --rb-idle:paused;
+  --rb-fill-hero:color-mix(in srgb,var(--accent) 74%,#0a1240);
+}
+:root[data-theme=dark]{--rb-fill-hero:#1b2560}
+
+/* ---------- 1. Sửa lỗi viền cầu vồng ---------- */
+/* Lỗi cũ: nền nút trong suốt/ngược màu nên cầu vồng lọt vào trong và chữ xanh đè nền xanh.
+   Sửa: mọi lớp nền của nút trong hero là màu đặc; nút chính = nền trắng + chữ xanh như thiết kế. */
+.hello .btn{--rb-fill:var(--rb-fill-hero);color:#fff}
+.hello .btn.pri{--rb-fill:#fff;color:#2236b8}
+:root[data-theme=dark] .hello .btn.pri{--rb-fill:#e9ecff;color:#1a2570}
+.hello .btn:hover{filter:brightness(1.08)}
+.hello .btn.pri:hover{filter:none}
+
+/* Calmer: quay chậm hơn, chỉ chạy khi cần (đỡ rối mắt và đỡ tốn pin trên điện thoại). */
+.btn,.hbtn,.sbtn{
+  animation-duration:5s;
+  animation-play-state:var(--rb-idle);
+  transition:transform .35s var(--ease-spring),box-shadow .2s var(--ease),filter .2s var(--ease);
+}
+.btn.pri{animation-play-state:running}
+.btn:hover,.btn:focus-visible,.hbtn:hover,.hbtn:focus-visible,.sbtn:hover,.sbtn:focus-visible{animation-play-state:running;animation-duration:2.4s}
+.btn[disabled],.btn[aria-disabled=true]{animation-play-state:paused!important}
+.btn:active,.sbtn:active{transform:scale(.975)}
+
+/* ---------- 2. Hero chào mừng ---------- */
+.hello{isolation:isolate}
+.hello::before{content:"";position:absolute;z-index:-1;top:-45%;right:-12%;width:70%;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(255,255,255,.26),transparent);pointer-events:none;animation:ux-drift 14s ease-in-out infinite alternate}
+.hello::after{content:"";position:absolute;z-index:-1;left:-8%;bottom:-55%;width:55%;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--accent2) 45%,transparent),transparent);pointer-events:none;animation:ux-drift 18s ease-in-out infinite alternate-reverse}
+.hello h1{font-size:clamp(1.6rem,1.15rem + 2vw,2.3rem);letter-spacing:-.025em}
+@keyframes ux-drift{to{transform:translate3d(-7%,6%,0) scale(1.14)}}
+
+/* ---------- 3. Thẻ số liệu + vòng tiến độ ---------- */
+.kpi{position:relative;overflow:hidden;transition:transform .35s var(--ease-spring),box-shadow .2s var(--ease),border-color .2s var(--ease)}
+.kpi::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));opacity:0;transition:opacity .2s var(--ease)}
+@media(hover:hover) and (pointer:fine){
+  .kpi:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:var(--line-strong)}
+  .kpi:hover::after{opacity:.9}
+}
+@property --p{syntax:'<number>';inherits:false;initial-value:0}
+.ring{animation:ux-ring .95s var(--ease) both}
+@keyframes ux-ring{from{--p:0}}
+
+/* ---------- 4. Điều hướng ---------- */
+.hdr{transition:box-shadow .2s var(--ease)}
+.hdr.is-scrolled{box-shadow:0 8px 24px -14px rgba(20,26,46,.35)}
+:root[data-theme=dark] .hdr.is-scrolled{box-shadow:0 8px 24px -12px rgba(0,0,0,.6)}
+/* Thanh dưới (mobile): viên thuốc nền nảy ra sau biểu tượng đang chọn thay cho vạch mảnh phía trên */
+@media(max-width:899px){
+  .bnav a.on::before{display:none}
+  .bnav a.on::after{content:"";position:absolute;z-index:-1;top:7px;left:50%;width:58px;height:32px;margin-left:-29px;border-radius:16px;
+    background:var(--accent-soft);animation:ux-pill .42s var(--ease-spring)}
+  .bnav a:active .ico{transform:scale(.88)}
+}
+@keyframes ux-pill{from{transform:scaleX(.45);opacity:0}}
+
+/* ---------- 5. Phản hồi ---------- */
+.toast{animation:toastin .42s var(--ease-spring)}
+.toast.out{animation:toastout var(--t2) var(--ease-io) forwards}
+.fab{transition:transform .35s var(--ease-spring),box-shadow .2s var(--ease)}
+.fab:hover{transform:translateY(-2px) scale(1.04)}
+.fab:active{transform:scale(.94)}
+
+/* ---------- 6. Truy cập & giảm chuyển động ---------- */
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.btn:focus-visible,.hbtn:focus-visible,.sbtn:focus-visible{outline-offset:4px}
+@media(prefers-reduced-motion:reduce){
+  .hello::before,.hello::after,.ring,.toast,.bnav a.on::after{animation:none!important}
+  .btn,.hbtn,.sbtn,.kpi,.fab{transition:none}
+  .btn:active,.sbtn:active,.fab:active,.fab:hover,.kpi:hover{transform:none}
+}

@@ -1,5 +1,9 @@
-## e1 — Hệ sinh thái Perfect Progression / Rewards / MathTutor World (2026-11-24)
-Xem README-ECO.md. Mới: `mt-eco-core.js`, `mt-econ.js`, `v-rewards.js`, `mt-world-data.js`, `mt-voxel.js`, `v-world.js`, `css/eco.css`, `firestore.eco.rules` (phải dán vào firestore.rules), `tools/gen-eco-rules.js`. Sửa: `core.js` (menu + icon), `index.html`, `v-exam.js` (thẻ thành tích ở kết quả), `mt-auth.js`, `mt-social.js`. Chưa kiểm thử luật trên emulator thật; chưa deploy.
+## ux1 — nâng cấp UI/UX theo hướng Lucian (2026-11-24)
+- **Mới:** `css/ux.css` (lớp nâng cấp, nạp sau `nd.css`) và `js/ux.js` (đếm số chạy lên, header đổ bóng khi cuộn). Gỡ hai thẻ trong `index.html` là về như cũ.
+- **Sửa lỗi nút hero:** viền cầu vồng lọt vào nền trong suốt, chữ xanh đè nền xanh. Nút chính = nền trắng chữ xanh. Viền cầu vồng quay chậm hơn và chỉ quay ở nút chính/khi rê chuột/focus (muốn quay mọi nút: `:root{--rb-idle:running}`).
+- **Sửa lỗi vòng tiến độ:** `App.h` (`js/core.js`) bỏ qua biến CSS trong `style:{...}` nên vòng `--p` không bao giờ tô màu; nay dùng `setProperty`.
+- **Sửa render lặp:** `js/mt-auth.js` chỉ vẽ lại trang khi danh tính (uid/emailVerified) đổi, không vẽ lại mỗi lần Firebase báo trạng thái.
+- Thanh dưới mobile: viên thuốc nền ở mục đang chọn; thẻ KPI nảy khi rê chuột; toast kiểu lò xo; tôn trọng `prefers-reduced-motion`.
 
 ## nd12 — thanh dưới mobile gọn, chuẩn hóa lớp/trường, ảnh lên Cloudinary (2026-11-22)
 - **Thanh điều hướng dưới (mobile):** chỉ còn 4 mục (Trang chủ, Luyện tập, Đề thi, Diễn đàn) + "Thêm"; nút cao ≥58px. Các mục khác (Học, Trò chuyện, Trang cá nhân, Gia sư AI…) nằm trong menu "Thêm"; tin nhắn chưa đọc hiện chấm đỏ ở nút "Thêm". CSS chỉ áp dụng cho màn hình < 900px.
