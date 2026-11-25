@@ -423,7 +423,7 @@
       var chapScore = D.CAMPAIGN.chapters.filter(function (c) { return storyP.done[c.id]; }).length * 40;
       return resScore + craftScore + loreScore + mobScore + anchorScore + chapScore;
     }
-
+S
     // ---------------------------------------------------------------- Initialization
     function init() {
       App.clear(root);
