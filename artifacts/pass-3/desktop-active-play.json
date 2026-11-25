@@ -4,9 +4,9 @@
   "state": "active-play",
   "requestedState": "active-play",
   "appliedState": "active-play",
-  "runId": "pass-1",
+  "runId": "pass-3",
   "seed": 42,
-  "screenshotPath": "artifacts/pass-1/desktop-active-play.png",
+  "screenshotPath": "artifacts/pass-3/desktop-active-play.png",
   "gpu": {
     "renderer": "ANGLE (Intel, Intel(R) HD Graphics 530 (0x0000191B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
     "vendor": "Google Inc. (Intel)",
@@ -16,30 +16,30 @@
     "ok": true,
     "reason": "nonblank",
     "rect": {
-      "x": 48,
-      "y": 28,
-      "width": 1184,
+      "x": 0,
+      "y": 0,
+      "width": 1280,
       "height": 720
     },
     "drawingBuffer": {
-      "width": 1184,
+      "width": 1280,
       "height": 720
     },
-    "alphaPixels": 4099,
-    "variance": 255,
-    "colorBuckets": 193,
+    "alphaPixels": 4096,
+    "variance": 246,
+    "colorBuckets": 233,
     "metrics": {
-      "colorBuckets": 278,
-      "colorEntropyBits": 5.83,
-      "edgeDensity": 0.409,
+      "colorBuckets": 303,
+      "colorEntropyBits": 6.1,
+      "edgeDensity": 0.454,
       "luminance": {
-        "mean": 160.6,
-        "p5": 48.1,
-        "p95": 215.1,
-        "contrast": 167
+        "mean": 157,
+        "p5": 47,
+        "p95": 211,
+        "contrast": 164
       },
-      "dominantColorShare": 0.092,
-      "nonBackgroundShare": 0.908
+      "dominantColorShare": 0.086,
+      "nonBackgroundShare": 0.914
     },
     "renderBudget": {
       "tier": "desktop",
@@ -47,13 +47,13 @@
       "rows": [
         {
           "metric": "calls",
-          "actual": 77,
+          "actual": 78,
           "limit": 300,
           "ok": true
         },
         {
           "metric": "triangles",
-          "actual": 26704,
+          "actual": 28494,
           "limit": 750000,
           "ok": true
         },
@@ -73,14 +73,14 @@
       "withinBudget": true
     },
     "diagnostics": {
-      "frame": 16,
-      "elapsed": 0.23,
+      "frame": 15,
+      "elapsed": 0.22,
       "score": 0,
       "targetScore": 300,
       "complete": false,
       "dead": false,
       "chapter": "ch1",
-      "biome": "forest",
+      "biome": "ruins",
       "dayTime": 0.28,
       "mobsActive": 0,
       "vitals": {
@@ -90,33 +90,31 @@
       },
       "player": {
         "position": {
-          "x": 32.5,
+          "x": 33.2,
           "y": 6.01,
-          "z": 36.5
+          "z": 39.6
         },
         "speed": 0,
         "firstPerson": false,
         "tool": "wood_pickaxe"
       },
       "renderer": {
-        "calls": 77,
-        "triangles": 26704,
+        "calls": 78,
+        "triangles": 28494,
         "geometries": 82,
         "textures": 6
       },
       "canvas": {
-        "clientWidth": 1184,
+        "clientWidth": 1280,
         "clientHeight": 720,
-        "width": 1184,
+        "width": 1280,
         "height": 720,
         "dpr": 1
       }
     }
   },
-  "consoleErrors": [
-    "Failed to load resource: the server responded with a status of 404 (Not Found)"
-  ],
+  "consoleErrors": [],
   "pageErrors": [],
-  "consoleErrorCount": 1,
+  "consoleErrorCount": 0,
   "pageErrorCount": 0
 }

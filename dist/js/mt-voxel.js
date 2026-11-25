@@ -868,16 +868,16 @@
     // First-Person Viewmodel attached to camera
     var fpRig = (function () {
       var g = new THREE.Group();
-      g.position.set(0.38, -0.34, -0.56);
-      g.rotation.set(0.15, -0.35, 0.1);
+      g.position.set(0.35, -0.36, -0.62);
+      g.rotation.set(0.18, -0.42, 0.08);
+      g.scale.setScalar(0.56);
       var sleeve = new THREE.Mesh(
         new THREE.BoxGeometry(0.14, 0.36, 0.14),
-        new THREE.MeshStandardMaterial({ color: 0x2550d6, roughness: 0.65, depthTest: false })
+        new THREE.MeshStandardMaterial({ color: 0x2550d6, roughness: 0.65 })
       );
-      sleeve.renderOrder = 10;
       var socket = new THREE.Group();
       socket.position.set(0, 0.12, -0.06);
-      socket.rotation.x = -0.5;
+      socket.rotation.x = -0.45;
       g.add(sleeve, socket);
       g.visible = false;
       camera.add(g);
@@ -1630,9 +1630,9 @@
       }
       heroRig.armR.rotation.x = sw * 0.7 - swingAngle;
       if (E.cam.firstPerson) {
-        var bob = E.reducedMotion ? 0 : Math.sin(p.walk) * 0.025;
-        fpRig.root.position.set(0.38 - swingAngle * 0.08, -0.34 + Math.abs(bob) - swingAngle * 0.06, -0.56 - swingAngle * 0.12);
-        fpRig.root.rotation.set(0.15 - swingAngle * 0.85, -0.35 + swingAngle * 0.35, 0.1);
+        var bob = E.reducedMotion ? 0 : Math.sin(p.walk) * 0.02;
+        fpRig.root.position.set(0.35 - swingAngle * 0.06, -0.36 + Math.abs(bob) - swingAngle * 0.05, -0.62 - swingAngle * 0.09);
+        fpRig.root.rotation.set(0.18 - swingAngle * 0.75, -0.42 + swingAngle * 0.30, 0.08);
       }
 
       // Sync NPCs, Fragments, and Zone Markers

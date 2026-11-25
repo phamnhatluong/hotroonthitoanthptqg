@@ -423,7 +423,7 @@
       var chapScore = D.CAMPAIGN.chapters.filter(function (c) { return storyP.done[c.id]; }).length * 40;
       return resScore + craftScore + loreScore + mobScore + anchorScore + chapScore;
     }
-
+S
     // ---------------------------------------------------------------- Initialization
     function init() {
       App.clear(root);
@@ -609,30 +609,30 @@
         }, App.icon(ic), h('span', { class: 'wd-bl' }, label));
       }
 
-      hud.btnMode = tb('Đặt', 'hammer', function () { setTool(tool === 'place' ? 'break' : 'place'); }, '', 'Đổi Đặt/Phá (B)');
+      hud.btnMode = tb('Đặt', 'hammer', function () { setTool(tool === 'place' ? 'break' : 'place'); }, 'icon-only', 'Đổi Đặt/Phá (B)');
       hud.btnView = tb('Góc nhìn', 'eye', function () {
         var fp = eng.toggleView();
         toast(fp ? 'Góc nhìn thứ nhất (1st-Person)' : 'Góc nhìn thứ ba (3rd-Person)');
-      }, '', 'Đổi góc nhìn (V)');
-      hud.btnSave = tb('Lưu', 'check', function () { saveNow(true); }, '', 'Lưu');
+      }, 'icon-only', 'Đổi góc nhìn (V)');
+      hud.btnSave = tb('Lưu', 'check', function () { saveNow(true); }, 'icon-only', 'Lưu');
 
       if (editable()) {
         top.appendChild(tb('Chế tạo', 'hammer', openCraftingModal, 'active', 'Chế tạo (C)'));
-        top.appendChild(tb('Kho khối', 'cube', openInventory, '', 'Kho khối'));
+        top.appendChild(tb('Kho khối', 'cube', openInventory, 'icon-only', 'Kho khối'));
         top.appendChild(hud.btnMode);
-        top.appendChild(tb('Hoàn tác', 'back', doUndo, '', 'Hoàn tác'));
-        top.appendChild(tb('Làm lại', 'forward', doRedo, '', 'Làm lại'));
+        top.appendChild(tb('Hoàn tác', 'back', doUndo, 'icon-only', 'Hoàn tác'));
+        top.appendChild(tb('Làm lại', 'forward', doRedo, 'icon-only', 'Làm lại'));
         top.appendChild(hud.btnSave);
       }
       top.appendChild(tb('Cổ thư', 'book', openLoreModal, '', 'Nhật ký Cổ thư (J)'));
       top.appendChild(hud.btnView);
       if (isOwn) {
-        top.appendChild(tb('Nhiệm vụ', 'flag', function () { hud.quest.classList.toggle('open'); }, '', 'Nhiệm vụ'));
-        top.appendChild(tb('Cài đặt', 'gear', openSettings, '', 'Cài đặt'));
+        top.appendChild(tb('Nhiệm vụ', 'flag', function () { hud.quest.classList.toggle('open'); }, 'icon-only', 'Nhiệm vụ'));
+        top.appendChild(tb('Cài đặt', 'gear', openSettings, 'icon-only', 'Cài đặt'));
       } else {
         top.appendChild(tb('Cộng đồng', 'user', openSocial, '', 'Cộng đồng'));
       }
-      top.appendChild(tb('Tạm dừng', 'more', openPauseMenu, '', 'Menu Tạm dừng (Esc)'));
+      top.appendChild(tb('Menu', 'more', openPauseMenu, 'icon-only', 'Menu Tạm dừng (Esc)'));
 
       var topGrid = h('div', { class: 'wd-hud-top' }, hud.objPanel, compCol, top);
 
@@ -1646,7 +1646,7 @@
       eng.entities.forEach(function (e) {
         if (e.kind !== 'npc') return;
         var s = eng.project(e.x, e.y + 2.25, e.z);
-        if (s && s.d < 30) want.push({ id: e.id, name: e.label, s: s });
+        if (s && s.d < 13) want.push({ id: e.id, name: e.label, s: s });
       });
       var have = hud.tags.children;
       if (have.length !== want.length) {
@@ -2194,7 +2194,8 @@
             eng.dayTime = 0.28;
             storyP.bag.wood_pickaxe = 1;
             hot[0] = 'wood_pickaxe'; sel = 0;
-            eng.spawn(D.CENTER + 0.5, D.CENTER + 4.5);
+            eng.spawn(D.CENTER + 1.2, D.CENTER + 7.6);
+            eng.cam.yaw = 0.08; eng.cam.pitch = 0.36; eng.cam.dist = 7.0;
             spawnResonantOrbs();
             refreshStoryEntities();
           } else if (name === 'night-survival') {
@@ -2202,19 +2203,19 @@
             surv.hp = 78; surv.hunger = 68;
             storyP.bag.stone_sword = 1; storyP.bag.warden_shield = 1;
             hot[0] = 'stone_sword'; sel = 0;
-            var cx = D.CENTER, cz = D.CENTER + 2;
-            var cy = eng.groundAt(cx - 2, cz - 2);
-            eng.setBlock(cx - 2, cy, cz - 2, 'campfire');
+            var cx = D.CENTER - 5, cz = D.CENTER + 5;
+            eng.setBlock(cx - 2, eng.groundAt(cx - 2, cz - 2), cz - 2, 'campfire');
             eng.setBlock(cx + 2, eng.groundAt(cx + 2, cz - 2), cz - 2, 'torch');
             eng.flush();
-            eng.spawn(cx + 0.5, cz + 1.5);
-            var m1 = eng.spawnMob('crawler', cx - 1.5, cz - 3.2);
-            var m2 = eng.spawnMob('golem', cx + 2.4, cz - 4.0);
+            eng.spawn(cx + 0.5, cz + 2.2);
+            eng.cam.yaw = 0.14; eng.cam.pitch = 0.34; eng.cam.dist = 7.0;
+            var m1 = eng.spawnMob('crawler', cx - 1.2, cz - 2.2);
+            var m2 = eng.spawnMob('golem', cx + 1.8, cz - 2.8);
             m2.state = 'windup'; m2.timer = 0.32;
           } else if (name === 'crystal-cavern') {
             eng.dayTime = 0.35;
             eng.cam.firstPerson = true;
-            eng.cam.yaw = 0.25; eng.cam.pitch = 0.08;
+            eng.cam.yaw = 0.18; eng.cam.pitch = 0.06;
             storyP.bag.crystal_pickaxe = 1;
             hot[0] = 'crystal_pickaxe'; sel = 0;
             var hx = D.CAVE_ENTRANCE.x, hz = D.CAVE_ENTRANCE.z + 2;
@@ -2223,17 +2224,17 @@
             eng.setBlock(hx + 1, hy, hz - 3, 'lantern');
             eng.flush();
             eng.spawn(hx + 0.5, hz + 0.5);
-            eng.spawnMob('wisp', hx + 0.2, hz - 3.5);
+            eng.spawnMob('wisp', hx + 0.2, hz - 3.2);
           } else if (name === 'boss-encounter') {
-            eng.dayTime = 0.76;
+            eng.dayTime = 0.74;
             surv.hp = 84; surv.hunger = 80;
             storyP.bag.crystal_sword = 1; storyP.bag.warden_shield = 1;
             hot[0] = 'crystal_sword'; sel = 0;
             storyP.anchors = { anchor_forest: 1, anchor_highlands: 1, anchor_ruins: 1 };
             eng.setRestoredAnchors(storyP.anchors);
-            eng.spawn(D.BOSS_ALTAR.x + 0.5, D.BOSS_ALTAR.z + 4.2);
-            eng.cam.yaw = 0; eng.cam.pitch = 0.28; eng.cam.dist = 9.4;
-            surv.bossMob = eng.spawnMob('boss_guardian', D.BOSS_ALTAR.x + 0.5, D.BOSS_ALTAR.z - 0.8, 'boss_guardian');
+            eng.spawn(D.BOSS_ALTAR.x - 0.6, D.BOSS_ALTAR.z + 2.5);
+            eng.cam.yaw = -0.14; eng.cam.pitch = 0.48; eng.cam.dist = 7.2;
+            surv.bossMob = eng.spawnMob('boss_guardian', D.BOSS_ALTAR.x + 0.5, D.BOSS_ALTAR.z - 2.0, 'boss_guardian');
             surv.bossMob.state = 'windup'; surv.bossMob.timer = 0.35;
           } else if (name === 'crafting-ui') {
             eng.dayTime = 0.32;
@@ -2253,6 +2254,9 @@
           }
 
           renderHot();
+          checkProximity();
+          eng.renderOnce();
+          updateTags();
           updateObjectiveHud();
           updateVitalsHud();
           updateCompassHud();

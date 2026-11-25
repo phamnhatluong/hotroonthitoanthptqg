@@ -4,9 +4,9 @@
   "state": "boss-encounter",
   "requestedState": "boss-encounter",
   "appliedState": "boss-encounter",
-  "runId": "pass-1",
+  "runId": "pass-3",
   "seed": 42,
-  "screenshotPath": "artifacts/pass-1/mobile-boss-encounter.png",
+  "screenshotPath": "artifacts/pass-3/mobile-boss-encounter.png",
   "gpu": {
     "renderer": "ANGLE (Intel, Intel(R) HD Graphics 530 (0x0000191B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
     "vendor": "Google Inc. (Intel)",
@@ -16,30 +16,30 @@
     "ok": true,
     "reason": "nonblank",
     "rect": {
-      "x": 14,
-      "y": 18,
-      "width": 362,
+      "x": 0,
+      "y": 0,
+      "width": 390,
       "height": 664
     },
     "drawingBuffer": {
-      "width": 543,
+      "width": 585,
       "height": 996
     },
-    "alphaPixels": 4145,
-    "variance": 253,
-    "colorBuckets": 244,
+    "alphaPixels": 4111,
+    "variance": 249,
+    "colorBuckets": 228,
     "metrics": {
-      "colorBuckets": 395,
-      "colorEntropyBits": 5.96,
-      "edgeDensity": 0.406,
+      "colorBuckets": 386,
+      "colorEntropyBits": 5.8,
+      "edgeDensity": 0.432,
       "luminance": {
-        "mean": 102.5,
-        "p5": 24.3,
-        "p95": 226.6,
-        "contrast": 202.3
+        "mean": 118.4,
+        "p5": 34.6,
+        "p95": 223.3,
+        "contrast": 188.7
       },
-      "dominantColorShare": 0.072,
-      "nonBackgroundShare": 0.928
+      "dominantColorShare": 0.121,
+      "nonBackgroundShare": 0.879
     },
     "renderBudget": {
       "tier": "mobile",
@@ -47,19 +47,19 @@
       "rows": [
         {
           "metric": "calls",
-          "actual": 43,
+          "actual": 40,
           "limit": 150,
           "ok": true
         },
         {
           "metric": "triangles",
-          "actual": 16248,
+          "actual": 14316,
           "limit": 300000,
           "ok": true
         },
         {
           "metric": "geometries",
-          "actual": 86,
+          "actual": 85,
           "limit": 200,
           "ok": true
         },
@@ -73,15 +73,15 @@
       "withinBudget": true
     },
     "diagnostics": {
-      "frame": 12,
-      "elapsed": 0.15,
+      "frame": 17,
+      "elapsed": 0.23,
       "score": 105,
       "targetScore": 300,
       "complete": false,
       "dead": false,
       "chapter": "ch1",
       "biome": "highlands",
-      "dayTime": 0.76,
+      "dayTime": 0.74,
       "mobsActive": 1,
       "vitals": {
         "hp": 84,
@@ -90,24 +90,24 @@
       },
       "player": {
         "position": {
-          "x": 43.5,
+          "x": 42.4,
           "y": 9.01,
-          "z": 25.2
+          "z": 23.5
         },
         "speed": 0,
         "firstPerson": false,
         "tool": "crystal_sword"
       },
       "renderer": {
-        "calls": 43,
-        "triangles": 16248,
-        "geometries": 86,
+        "calls": 40,
+        "triangles": 14316,
+        "geometries": 85,
         "textures": 6
       },
       "canvas": {
-        "clientWidth": 362,
+        "clientWidth": 390,
         "clientHeight": 664,
-        "width": 543,
+        "width": 585,
         "height": 996,
         "dpr": 1.5
       }

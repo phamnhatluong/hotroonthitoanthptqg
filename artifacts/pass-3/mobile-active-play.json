@@ -1,12 +1,12 @@
 {
   "url": "http://127.0.0.1:5188/world.html",
-  "mode": "desktop",
-  "state": "night-survival",
-  "requestedState": "night-survival",
-  "appliedState": "night-survival",
-  "runId": "pass-1",
+  "mode": "mobile",
+  "state": "active-play",
+  "requestedState": "active-play",
+  "appliedState": "active-play",
+  "runId": "pass-3",
   "seed": 42,
-  "screenshotPath": "artifacts/pass-1/desktop-night-survival.png",
+  "screenshotPath": "artifacts/pass-3/mobile-active-play.png",
   "gpu": {
     "renderer": "ANGLE (Intel, Intel(R) HD Graphics 530 (0x0000191B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
     "vendor": "Google Inc. (Intel)",
@@ -16,100 +16,100 @@
     "ok": true,
     "reason": "nonblank",
     "rect": {
-      "x": 48,
-      "y": 28,
-      "width": 1184,
-      "height": 720
+      "x": 0,
+      "y": 0,
+      "width": 390,
+      "height": 664
     },
     "drawingBuffer": {
-      "width": 1184,
-      "height": 720
+      "width": 585,
+      "height": 996
     },
-    "alphaPixels": 4099,
+    "alphaPixels": 4111,
     "variance": 255,
-    "colorBuckets": 197,
+    "colorBuckets": 237,
     "metrics": {
-      "colorBuckets": 272,
-      "colorEntropyBits": 5.88,
-      "edgeDensity": 0.439,
+      "colorBuckets": 392,
+      "colorEntropyBits": 5.77,
+      "edgeDensity": 0.431,
       "luminance": {
-        "mean": 145.4,
-        "p5": 43.7,
-        "p95": 201.8,
-        "contrast": 158.1
+        "mean": 132.9,
+        "p5": 44.7,
+        "p95": 215.5,
+        "contrast": 170.8
       },
-      "dominantColorShare": 0.085,
-      "nonBackgroundShare": 0.915
+      "dominantColorShare": 0.139,
+      "nonBackgroundShare": 0.861
     },
     "renderBudget": {
-      "tier": "desktop",
+      "tier": "mobile",
       "note": "starting-point budget; adjust per game and document overrides",
       "rows": [
         {
           "metric": "calls",
-          "actual": 106,
-          "limit": 300,
+          "actual": 58,
+          "limit": 150,
           "ok": true
         },
         {
           "metric": "triangles",
-          "actual": 28990,
-          "limit": 750000,
+          "actual": 23788,
+          "limit": 300000,
           "ok": true
         },
         {
           "metric": "geometries",
-          "actual": 103,
-          "limit": 300,
+          "actual": 73,
+          "limit": 200,
           "ok": true
         },
         {
           "metric": "textures",
           "actual": 6,
-          "limit": 60,
+          "limit": 40,
           "ok": true
         }
       ],
       "withinBudget": true
     },
     "diagnostics": {
-      "frame": 13,
-      "elapsed": 0.23,
+      "frame": 11,
+      "elapsed": 0.18,
       "score": 0,
       "targetScore": 300,
       "complete": false,
       "dead": false,
       "chapter": "ch1",
-      "biome": "forest",
-      "dayTime": 0.86,
-      "mobsActive": 2,
+      "biome": "ruins",
+      "dayTime": 0.28,
+      "mobsActive": 0,
       "vitals": {
-        "hp": 78,
-        "hunger": 68,
+        "hp": 100,
+        "hunger": 92,
         "stamina": 100
       },
       "player": {
         "position": {
-          "x": 32.5,
+          "x": 33.2,
           "y": 6.01,
-          "z": 35.5
+          "z": 39.6
         },
         "speed": 0,
         "firstPerson": false,
-        "tool": "stone_sword"
+        "tool": "wood_pickaxe"
       },
       "renderer": {
-        "calls": 106,
-        "triangles": 28990,
-        "geometries": 103,
+        "calls": 58,
+        "triangles": 23788,
+        "geometries": 73,
         "textures": 6
       },
       "canvas": {
-        "clientWidth": 1184,
-        "clientHeight": 720,
-        "width": 1184,
-        "height": 720,
-        "dpr": 1
+        "clientWidth": 390,
+        "clientHeight": 664,
+        "width": 585,
+        "height": 996,
+        "dpr": 1.5
       }
     }
   },

@@ -1646,7 +1646,7 @@ S
       eng.entities.forEach(function (e) {
         if (e.kind !== 'npc') return;
         var s = eng.project(e.x, e.y + 2.25, e.z);
-        if (s && s.d < 30) want.push({ id: e.id, name: e.label, s: s });
+        if (s && s.d < 13) want.push({ id: e.id, name: e.label, s: s });
       });
       var have = hud.tags.children;
       if (have.length !== want.length) {
@@ -2194,8 +2194,8 @@ S
             eng.dayTime = 0.28;
             storyP.bag.wood_pickaxe = 1;
             hot[0] = 'wood_pickaxe'; sel = 0;
-            eng.spawn(D.CENTER - 1.2, D.CENTER + 5.8);
-            eng.cam.yaw = -0.16; eng.cam.pitch = 0.28; eng.cam.dist = 7.4;
+            eng.spawn(D.CENTER + 1.2, D.CENTER + 7.6);
+            eng.cam.yaw = 0.08; eng.cam.pitch = 0.36; eng.cam.dist = 7.0;
             spawnResonantOrbs();
             refreshStoryEntities();
           } else if (name === 'night-survival') {
@@ -2208,9 +2208,9 @@ S
             eng.setBlock(cx + 2, eng.groundAt(cx + 2, cz - 2), cz - 2, 'torch');
             eng.flush();
             eng.spawn(cx + 0.5, cz + 2.2);
-            eng.cam.yaw = 0.14; eng.cam.pitch = 0.30; eng.cam.dist = 7.2;
-            var m1 = eng.spawnMob('crawler', cx - 1.2, cz - 2.4);
-            var m2 = eng.spawnMob('golem', cx + 1.8, cz - 3.2);
+            eng.cam.yaw = 0.14; eng.cam.pitch = 0.34; eng.cam.dist = 7.0;
+            var m1 = eng.spawnMob('crawler', cx - 1.2, cz - 2.2);
+            var m2 = eng.spawnMob('golem', cx + 1.8, cz - 2.8);
             m2.state = 'windup'; m2.timer = 0.32;
           } else if (name === 'crystal-cavern') {
             eng.dayTime = 0.35;
@@ -2226,15 +2226,15 @@ S
             eng.spawn(hx + 0.5, hz + 0.5);
             eng.spawnMob('wisp', hx + 0.2, hz - 3.2);
           } else if (name === 'boss-encounter') {
-            eng.dayTime = 0.76;
+            eng.dayTime = 0.74;
             surv.hp = 84; surv.hunger = 80;
             storyP.bag.crystal_sword = 1; storyP.bag.warden_shield = 1;
             hot[0] = 'crystal_sword'; sel = 0;
             storyP.anchors = { anchor_forest: 1, anchor_highlands: 1, anchor_ruins: 1 };
             eng.setRestoredAnchors(storyP.anchors);
-            eng.spawn(D.BOSS_ALTAR.x - 0.8, D.BOSS_ALTAR.z + 3.6);
-            eng.cam.yaw = -0.18; eng.cam.pitch = 0.24; eng.cam.dist = 6.2;
-            surv.bossMob = eng.spawnMob('boss_guardian', D.BOSS_ALTAR.x + 0.6, D.BOSS_ALTAR.z - 0.8, 'boss_guardian');
+            eng.spawn(D.BOSS_ALTAR.x - 0.6, D.BOSS_ALTAR.z + 2.5);
+            eng.cam.yaw = -0.14; eng.cam.pitch = 0.48; eng.cam.dist = 7.2;
+            surv.bossMob = eng.spawnMob('boss_guardian', D.BOSS_ALTAR.x + 0.5, D.BOSS_ALTAR.z - 2.0, 'boss_guardian');
             surv.bossMob.state = 'windup'; surv.bossMob.timer = 0.35;
           } else if (name === 'crafting-ui') {
             eng.dayTime = 0.32;
@@ -2254,6 +2254,9 @@ S
           }
 
           renderHot();
+          checkProximity();
+          eng.renderOnce();
+          updateTags();
           updateObjectiveHud();
           updateVitalsHud();
           updateCompassHud();

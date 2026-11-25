@@ -1,12 +1,12 @@
 {
   "url": "http://127.0.0.1:5188/world.html",
-  "mode": "mobile",
-  "state": "active-play",
-  "requestedState": "active-play",
-  "appliedState": "active-play",
-  "runId": "pass-1",
+  "mode": "desktop",
+  "state": "crafting-ui",
+  "requestedState": "crafting-ui",
+  "appliedState": "crafting-ui",
+  "runId": "pass-3",
   "seed": 42,
-  "screenshotPath": "artifacts/pass-1/mobile-active-play.png",
+  "screenshotPath": "artifacts/pass-3/desktop-crafting-ui.png",
   "gpu": {
     "renderer": "ANGLE (Intel, Intel(R) HD Graphics 530 (0x0000191B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
     "vendor": "Google Inc. (Intel)",
@@ -16,72 +16,72 @@
     "ok": true,
     "reason": "nonblank",
     "rect": {
-      "x": 14,
-      "y": 18,
-      "width": 362,
-      "height": 664
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 720
     },
     "drawingBuffer": {
-      "width": 543,
-      "height": 996
+      "width": 1280,
+      "height": 720
     },
-    "alphaPixels": 4145,
-    "variance": 255,
-    "colorBuckets": 210,
+    "alphaPixels": 4096,
+    "variance": 246,
+    "colorBuckets": 143,
     "metrics": {
-      "colorBuckets": 335,
-      "colorEntropyBits": 5.54,
-      "edgeDensity": 0.438,
+      "colorBuckets": 225,
+      "colorEntropyBits": 3.84,
+      "edgeDensity": 0.199,
       "luminance": {
-        "mean": 134,
-        "p5": 46.9,
-        "p95": 224.1,
-        "contrast": 177.2
+        "mean": 51.4,
+        "p5": 23.6,
+        "p95": 150.9,
+        "contrast": 127.3
       },
-      "dominantColorShare": 0.125,
-      "nonBackgroundShare": 0.875
+      "dominantColorShare": 0.219,
+      "nonBackgroundShare": 0.781
     },
     "renderBudget": {
-      "tier": "mobile",
+      "tier": "desktop",
       "note": "starting-point budget; adjust per game and document overrides",
       "rows": [
         {
           "metric": "calls",
-          "actual": 60,
-          "limit": 150,
+          "actual": 73,
+          "limit": 300,
           "ok": true
         },
         {
           "metric": "triangles",
-          "actual": 25604,
-          "limit": 300000,
+          "actual": 26656,
+          "limit": 750000,
           "ok": true
         },
         {
           "metric": "geometries",
-          "actual": 72,
-          "limit": 200,
+          "actual": 79,
+          "limit": 300,
           "ok": true
         },
         {
           "metric": "textures",
           "actual": 6,
-          "limit": 40,
+          "limit": 60,
           "ok": true
         }
       ],
       "withinBudget": true
     },
     "diagnostics": {
-      "frame": 12,
-      "elapsed": 0.2,
+      "frame": 15,
+      "elapsed": 0.28,
       "score": 0,
       "targetScore": 300,
       "complete": false,
       "dead": false,
       "chapter": "ch1",
       "biome": "forest",
-      "dayTime": 0.28,
+      "dayTime": 0.32,
       "mobsActive": 0,
       "vitals": {
         "hp": 100,
@@ -92,24 +92,24 @@
         "position": {
           "x": 32.5,
           "y": 6.01,
-          "z": 36.5
+          "z": 36.2
         },
         "speed": 0,
         "firstPerson": false,
-        "tool": "wood_pickaxe"
+        "tool": "hand"
       },
       "renderer": {
-        "calls": 60,
-        "triangles": 25604,
-        "geometries": 72,
+        "calls": 73,
+        "triangles": 26656,
+        "geometries": 79,
         "textures": 6
       },
       "canvas": {
-        "clientWidth": 362,
-        "clientHeight": 664,
-        "width": 543,
-        "height": 996,
-        "dpr": 1.5
+        "clientWidth": 1280,
+        "clientHeight": 720,
+        "width": 1280,
+        "height": 720,
+        "dpr": 1
       }
     }
   },

@@ -1,12 +1,12 @@
 {
   "url": "http://127.0.0.1:5188/world.html",
   "mode": "desktop",
-  "state": "crafting-ui",
-  "requestedState": "crafting-ui",
-  "appliedState": "crafting-ui",
-  "runId": "pass-1",
+  "state": "boss-encounter",
+  "requestedState": "boss-encounter",
+  "appliedState": "boss-encounter",
+  "runId": "pass-3",
   "seed": 42,
-  "screenshotPath": "artifacts/pass-1/desktop-crafting-ui.png",
+  "screenshotPath": "artifacts/pass-3/desktop-boss-encounter.png",
   "gpu": {
     "renderer": "ANGLE (Intel, Intel(R) HD Graphics 530 (0x0000191B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
     "vendor": "Google Inc. (Intel)",
@@ -16,30 +16,30 @@
     "ok": true,
     "reason": "nonblank",
     "rect": {
-      "x": 48,
-      "y": 28,
-      "width": 1184,
+      "x": 0,
+      "y": 0,
+      "width": 1280,
       "height": 720
     },
     "drawingBuffer": {
-      "width": 1184,
+      "width": 1280,
       "height": 720
     },
-    "alphaPixels": 4099,
+    "alphaPixels": 4096,
     "variance": 246,
-    "colorBuckets": 145,
+    "colorBuckets": 175,
     "metrics": {
-      "colorBuckets": 265,
-      "colorEntropyBits": 3.85,
-      "edgeDensity": 0.217,
+      "colorBuckets": 219,
+      "colorEntropyBits": 5.56,
+      "edgeDensity": 0.423,
       "luminance": {
-        "mean": 50.8,
-        "p5": 23.6,
-        "p95": 152.4,
-        "contrast": 128.8
+        "mean": 134.5,
+        "p5": 42.2,
+        "p95": 226,
+        "contrast": 183.7
       },
-      "dominantColorShare": 0.24,
-      "nonBackgroundShare": 0.76
+      "dominantColorShare": 0.117,
+      "nonBackgroundShare": 0.883
     },
     "renderBudget": {
       "tier": "desktop",
@@ -47,19 +47,19 @@
       "rows": [
         {
           "metric": "calls",
-          "actual": 73,
+          "actual": 43,
           "limit": 300,
           "ok": true
         },
         {
           "metric": "triangles",
-          "actual": 26656,
+          "actual": 18322,
           "limit": 750000,
           "ok": true
         },
         {
           "metric": "geometries",
-          "actual": 79,
+          "actual": 93,
           "limit": 300,
           "ok": true
         },
@@ -73,50 +73,48 @@
       "withinBudget": true
     },
     "diagnostics": {
-      "frame": 11,
-      "elapsed": 0.2,
-      "score": 0,
+      "frame": 16,
+      "elapsed": 0.22,
+      "score": 105,
       "targetScore": 300,
       "complete": false,
       "dead": false,
       "chapter": "ch1",
-      "biome": "forest",
-      "dayTime": 0.32,
-      "mobsActive": 0,
+      "biome": "highlands",
+      "dayTime": 0.74,
+      "mobsActive": 1,
       "vitals": {
-        "hp": 100,
-        "hunger": 92,
+        "hp": 84,
+        "hunger": 80,
         "stamina": 100
       },
       "player": {
         "position": {
-          "x": 32.5,
-          "y": 6.01,
-          "z": 36.2
+          "x": 42.4,
+          "y": 9.01,
+          "z": 23.5
         },
         "speed": 0,
         "firstPerson": false,
-        "tool": "hand"
+        "tool": "crystal_sword"
       },
       "renderer": {
-        "calls": 73,
-        "triangles": 26656,
-        "geometries": 79,
+        "calls": 43,
+        "triangles": 18322,
+        "geometries": 93,
         "textures": 6
       },
       "canvas": {
-        "clientWidth": 1184,
+        "clientWidth": 1280,
         "clientHeight": 720,
-        "width": 1184,
+        "width": 1280,
         "height": 720,
         "dpr": 1
       }
     }
   },
-  "consoleErrors": [
-    "Failed to load resource: the server responded with a status of 404 (Not Found)"
-  ],
+  "consoleErrors": [],
   "pageErrors": [],
-  "consoleErrorCount": 1,
+  "consoleErrorCount": 0,
   "pageErrorCount": 0
 }

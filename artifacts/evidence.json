@@ -1,44 +1,44 @@
 {
   "version": 1,
-  "runId": "pass-2",
+  "runId": "pass-3",
   "captures": [
     {
       "mode": "desktop",
       "state": "active-play",
-      "report": "artifacts/pass-2/desktop-active-play.json"
+      "report": "artifacts/pass-3/desktop-active-play.json"
     },
     {
       "mode": "mobile",
       "state": "active-play",
-      "report": "artifacts/pass-2/mobile-active-play.json"
+      "report": "artifacts/pass-3/mobile-active-play.json"
     },
     {
       "mode": "desktop",
       "state": "night-survival",
-      "report": "artifacts/pass-2/desktop-night-survival.json"
+      "report": "artifacts/pass-3/desktop-night-survival.json"
     },
     {
       "mode": "desktop",
       "state": "crystal-cavern",
-      "report": "artifacts/pass-2/desktop-crystal-cavern.json"
+      "report": "artifacts/pass-3/desktop-crystal-cavern.json"
     },
     {
       "mode": "desktop",
       "state": "boss-encounter",
-      "report": "artifacts/pass-2/desktop-boss-encounter.json"
+      "report": "artifacts/pass-3/desktop-boss-encounter.json"
     },
     {
       "mode": "mobile",
       "state": "boss-encounter",
-      "report": "artifacts/pass-2/mobile-boss-encounter.json"
+      "report": "artifacts/pass-3/mobile-boss-encounter.json"
     },
     {
       "mode": "desktop",
       "state": "crafting-ui",
-      "report": "artifacts/pass-2/desktop-crafting-ui.json"
+      "report": "artifacts/pass-3/desktop-crafting-ui.json"
     }
   ],
   "artifacts": [
-    "artifacts/pass-2/bot-playtest-report.json"
+    "artifacts/pass-3/bot-playtest-report.json"
   ]
 }

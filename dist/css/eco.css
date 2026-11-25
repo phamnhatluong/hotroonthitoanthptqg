@@ -49,6 +49,7 @@
    game-world motifs, fixed-width tabular numerals, safe areas, 44px+ touch.
    ========================================================================== */
 body.wd-solo{margin:0;padding:0;overflow:hidden;background:#090f1d}
+body.wd-solo main{max-width:none!important;width:100vw;height:100vh;height:100dvh;margin:0!important;padding:0!important}
 body.wd-solo .wd-stage{height:100vh;height:100dvh;max-height:none;min-height:100dvh;margin:0;border-radius:0;border:0}
 
 .wd-stage{
@@ -78,7 +79,7 @@ body.wd-solo .wd-stage{height:100vh;height:100dvh;max-height:none;min-height:100
   left:calc(10px + env(safe-area-inset-left, 0px));
   right:calc(10px + env(safe-area-inset-right, 0px));
   display:grid;
-  grid-template-columns:minmax(200px,280px) minmax(0,1fr) auto;
+  grid-template-columns:minmax(210px,265px) minmax(260px,1fr) auto;
   gap:10px;
   align-items:start;
   pointer-events:none;
@@ -155,13 +156,13 @@ body.wd-solo .wd-stage{height:100vh;height:100dvh;max-height:none;min-height:100
 .wd-boss-fill{height:100%;background:linear-gradient(90deg,#e11d48,#fb7185);transition:width .18s}
 
 /* Top-Right Action Strip */
-.wd-top{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;pointer-events:none}
+.wd-top{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:340px;pointer-events:none}
 .wd-top .btn{
   pointer-events:auto;
   min-height:36px;
   padding:0 10px;
   border-radius:9px;
-  background:rgba(11,17,30,.78);
+  background:rgba(11,17,30,.80);
   border:1px solid rgba(148,163,184,.28);
   color:#f1f5f9;
   font-size:.78rem;
@@ -169,6 +170,8 @@ body.wd-solo .wd-stage{height:100vh;height:100dvh;max-height:none;min-height:100
   backdrop-filter:blur(8px);
   -webkit-backdrop-filter:blur(8px);
 }
+.wd-top .btn.icon-only{width:36px;padding:0;justify-content:center}
+.wd-top .btn.icon-only .wd-bl{display:none}
 .wd-top .btn:hover{background:rgba(30,41,59,.92);border-color:rgba(125,211,252,.5);color:#fff}
 .wd-top .btn.active{background:#2550d6;border-color:#60a5fa;color:#fff}
 
@@ -402,10 +405,21 @@ body.wd-solo .wd-stage{height:100vh;height:100dvh;max-height:none;min-height:100
   .wd-joy,.wd-jump{display:grid}
   .wd-touch-acts{display:grid}
   .wd-bl{display:none}
-  .wd-hud-top{grid-template-columns:1fr auto}
-  .wd-compass-col{grid-column:1 / -1;order:3}
-  .wd-obj-panel{padding:6px 9px;max-width:230px}
-  .wd-obj-row{font-size:.69rem}
+  .wd-top{max-width:156px;gap:4px}
+  .wd-top .btn{min-height:32px;width:34px;padding:0;justify-content:center}
+  .wd-hud-top{grid-template-columns:1fr auto;gap:6px}
+  .wd-compass-col{grid-column:1 / -1;order:3;gap:4px}
+  .wd-compass{padding:4px 10px}
+  .wd-boss-bar{padding:4px 8px}
+  .wd-obj-panel{padding:6px 8px;max-width:212px}
+  .wd-obj-head span:first-child{white-space:nowrap;font-size:.64rem!important}
+  .wd-biome-tag{font-size:.6rem;padding:1px 5px;white-space:nowrap}
+  .wd-obj-title{font-size:.75rem;margin-bottom:3px}
+  .wd-obj-row{font-size:.67rem}
+  .wd-jump{bottom:calc(218px + env(safe-area-inset-bottom, 0px));width:48px;height:48px}
+  .wd-touch-acts{bottom:calc(104px + env(safe-area-inset-bottom, 0px));grid-template-columns:repeat(2,48px);gap:6px}
+  .wd-tbtn{width:48px;height:48px}
+  .wd-joy{bottom:calc(104px + env(safe-area-inset-bottom, 0px));width:96px;height:96px}
   .wd-vitals{gap:5px;padding:4px 7px}
   .wd-meter{min-width:74px}
   .wd-meter-bar{min-width:36px}

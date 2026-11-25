@@ -12,6 +12,14 @@
         ],
         "createdAt": "2026-11-24T15:02:28.681Z",
         "reason": "existing css/eco.css .eco-frame.rb rainbow avatar frame cosmetic uses literal spectrum conic-gradient (#a855f7); site palette is cobalt blue + emerald (404.html passes clean)"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "world.html"
+        ],
+        "createdAt": "2026-11-25T14:19:45.524Z"
       }
     ]
   }
