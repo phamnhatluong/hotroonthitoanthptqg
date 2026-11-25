@@ -301,8 +301,8 @@ async function runBotPlaytest(baseUrl) {
       spaErrors,
     };
 
-    await mkdir(path.join(root, 'artifacts', 'pass-1'), { recursive: true });
-    await writeFile(path.join(root, 'artifacts', 'pass-1', 'bot-playtest-report.json'), JSON.stringify(report, null, 2) + '\n');
+    await mkdir(path.join(root, 'artifacts', 'pass-2'), { recursive: true });
+    await writeFile(path.join(root, 'artifacts', 'pass-2', 'bot-playtest-report.json'), JSON.stringify(report, null, 2) + '\n');
     console.log('BOT_PLAYTEST_REPORT:', JSON.stringify(report));
 
     if (pageErrors.length || consoleErrors.length || mobileErrors.length || spaErrors.length) {
