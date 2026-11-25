@@ -1,0 +1,23 @@
+{
+  "seed": 12345,
+  "steps": 6,
+  "framesAdvanced": 206,
+  "scoreBefore": 0,
+  "scoreAfter": 60,
+  "stepOfFirstScore": 3,
+  "distanceTravelled": 18.65,
+  "softlockWindows": 0,
+  "craftingRecipesAvailable": 5,
+  "firstPersonToggleWorked": true,
+  "bossCombatWorked": true,
+  "bossHpBefore": 260,
+  "bossHpAfter": 204,
+  "respawnRestoredHp": true,
+  "mobileTouchMovedZ": 1.61,
+  "spaEmbeddedWorldChunks": 16,
+  "spaEmbeddedWorldTriangles": 20550,
+  "consoleErrors": [],
+  "pageErrors": [],
+  "mobileErrors": [],
+  "spaErrors": []
+}

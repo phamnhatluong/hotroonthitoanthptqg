@@ -1,0 +1,122 @@
+{
+  "url": "http://127.0.0.1:5188/world.html",
+  "mode": "desktop",
+  "state": "crafting-ui",
+  "requestedState": "crafting-ui",
+  "appliedState": "crafting-ui",
+  "runId": "pass-1",
+  "seed": 42,
+  "screenshotPath": "artifacts/pass-1/desktop-crafting-ui.png",
+  "gpu": {
+    "renderer": "ANGLE (Intel, Intel(R) HD Graphics 530 (0x0000191B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (Intel)",
+    "softwareRendered": false
+  },
+  "result": {
+    "ok": true,
+    "reason": "nonblank",
+    "rect": {
+      "x": 48,
+      "y": 28,
+      "width": 1184,
+      "height": 720
+    },
+    "drawingBuffer": {
+      "width": 1184,
+      "height": 720
+    },
+    "alphaPixels": 4099,
+    "variance": 246,
+    "colorBuckets": 145,
+    "metrics": {
+      "colorBuckets": 265,
+      "colorEntropyBits": 3.85,
+      "edgeDensity": 0.217,
+      "luminance": {
+        "mean": 50.8,
+        "p5": 23.6,
+        "p95": 152.4,
+        "contrast": 128.8
+      },
+      "dominantColorShare": 0.24,
+      "nonBackgroundShare": 0.76
+    },
+    "renderBudget": {
+      "tier": "desktop",
+      "note": "starting-point budget; adjust per game and document overrides",
+      "rows": [
+        {
+          "metric": "calls",
+          "actual": 73,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "triangles",
+          "actual": 26656,
+          "limit": 750000,
+          "ok": true
+        },
+        {
+          "metric": "geometries",
+          "actual": 79,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "textures",
+          "actual": 6,
+          "limit": 60,
+          "ok": true
+        }
+      ],
+      "withinBudget": true
+    },
+    "diagnostics": {
+      "frame": 11,
+      "elapsed": 0.2,
+      "score": 0,
+      "targetScore": 300,
+      "complete": false,
+      "dead": false,
+      "chapter": "ch1",
+      "biome": "forest",
+      "dayTime": 0.32,
+      "mobsActive": 0,
+      "vitals": {
+        "hp": 100,
+        "hunger": 92,
+        "stamina": 100
+      },
+      "player": {
+        "position": {
+          "x": 32.5,
+          "y": 6.01,
+          "z": 36.2
+        },
+        "speed": 0,
+        "firstPerson": false,
+        "tool": "hand"
+      },
+      "renderer": {
+        "calls": 73,
+        "triangles": 26656,
+        "geometries": 79,
+        "textures": 6
+      },
+      "canvas": {
+        "clientWidth": 1184,
+        "clientHeight": 720,
+        "width": 1184,
+        "height": 720,
+        "dpr": 1
+      }
+    }
+  },
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "pageErrors": [],
+  "consoleErrorCount": 1,
+  "pageErrorCount": 0
+}

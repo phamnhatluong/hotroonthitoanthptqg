@@ -1,0 +1,120 @@
+{
+  "url": "http://127.0.0.1:5188/world.html",
+  "mode": "desktop",
+  "state": "boss-encounter",
+  "requestedState": "boss-encounter",
+  "appliedState": "boss-encounter",
+  "runId": "pass-1",
+  "seed": 42,
+  "screenshotPath": "artifacts/pass-1/desktop-boss-encounter.png",
+  "gpu": {
+    "renderer": "ANGLE (Intel, Intel(R) HD Graphics 530 (0x0000191B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (Intel)",
+    "softwareRendered": false
+  },
+  "result": {
+    "ok": true,
+    "reason": "nonblank",
+    "rect": {
+      "x": 48,
+      "y": 28,
+      "width": 1184,
+      "height": 720
+    },
+    "drawingBuffer": {
+      "width": 1184,
+      "height": 720
+    },
+    "alphaPixels": 4099,
+    "variance": 255,
+    "colorBuckets": 156,
+    "metrics": {
+      "colorBuckets": 228,
+      "colorEntropyBits": 5.4,
+      "edgeDensity": 0.394,
+      "luminance": {
+        "mean": 133.1,
+        "p5": 44.2,
+        "p95": 226.3,
+        "contrast": 182.1
+      },
+      "dominantColorShare": 0.103,
+      "nonBackgroundShare": 0.897
+    },
+    "renderBudget": {
+      "tier": "desktop",
+      "note": "starting-point budget; adjust per game and document overrides",
+      "rows": [
+        {
+          "metric": "calls",
+          "actual": 49,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "triangles",
+          "actual": 20294,
+          "limit": 750000,
+          "ok": true
+        },
+        {
+          "metric": "geometries",
+          "actual": 95,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "textures",
+          "actual": 6,
+          "limit": 60,
+          "ok": true
+        }
+      ],
+      "withinBudget": true
+    },
+    "diagnostics": {
+      "frame": 14,
+      "elapsed": 0.18,
+      "score": 105,
+      "targetScore": 300,
+      "complete": false,
+      "dead": false,
+      "chapter": "ch1",
+      "biome": "highlands",
+      "dayTime": 0.76,
+      "mobsActive": 1,
+      "vitals": {
+        "hp": 84,
+        "hunger": 80,
+        "stamina": 100
+      },
+      "player": {
+        "position": {
+          "x": 43.5,
+          "y": 9.01,
+          "z": 25.2
+        },
+        "speed": 0,
+        "firstPerson": false,
+        "tool": "crystal_sword"
+      },
+      "renderer": {
+        "calls": 49,
+        "triangles": 20294,
+        "geometries": 95,
+        "textures": 6
+      },
+      "canvas": {
+        "clientWidth": 1184,
+        "clientHeight": 720,
+        "width": 1184,
+        "height": 720,
+        "dpr": 1
+      }
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "consoleErrorCount": 0,
+  "pageErrorCount": 0
+}

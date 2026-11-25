@@ -1,0 +1,120 @@
+{
+  "url": "http://127.0.0.1:5188/world.html",
+  "mode": "desktop",
+  "state": "night-survival",
+  "requestedState": "night-survival",
+  "appliedState": "night-survival",
+  "runId": "pass-1",
+  "seed": 42,
+  "screenshotPath": "artifacts/pass-1/desktop-night-survival.png",
+  "gpu": {
+    "renderer": "ANGLE (Intel, Intel(R) HD Graphics 530 (0x0000191B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (Intel)",
+    "softwareRendered": false
+  },
+  "result": {
+    "ok": true,
+    "reason": "nonblank",
+    "rect": {
+      "x": 48,
+      "y": 28,
+      "width": 1184,
+      "height": 720
+    },
+    "drawingBuffer": {
+      "width": 1184,
+      "height": 720
+    },
+    "alphaPixels": 4099,
+    "variance": 255,
+    "colorBuckets": 197,
+    "metrics": {
+      "colorBuckets": 272,
+      "colorEntropyBits": 5.88,
+      "edgeDensity": 0.439,
+      "luminance": {
+        "mean": 145.4,
+        "p5": 43.7,
+        "p95": 201.8,
+        "contrast": 158.1
+      },
+      "dominantColorShare": 0.085,
+      "nonBackgroundShare": 0.915
+    },
+    "renderBudget": {
+      "tier": "desktop",
+      "note": "starting-point budget; adjust per game and document overrides",
+      "rows": [
+        {
+          "metric": "calls",
+          "actual": 106,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "triangles",
+          "actual": 28990,
+          "limit": 750000,
+          "ok": true
+        },
+        {
+          "metric": "geometries",
+          "actual": 103,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "textures",
+          "actual": 6,
+          "limit": 60,
+          "ok": true
+        }
+      ],
+      "withinBudget": true
+    },
+    "diagnostics": {
+      "frame": 13,
+      "elapsed": 0.23,
+      "score": 0,
+      "targetScore": 300,
+      "complete": false,
+      "dead": false,
+      "chapter": "ch1",
+      "biome": "forest",
+      "dayTime": 0.86,
+      "mobsActive": 2,
+      "vitals": {
+        "hp": 78,
+        "hunger": 68,
+        "stamina": 100
+      },
+      "player": {
+        "position": {
+          "x": 32.5,
+          "y": 6.01,
+          "z": 35.5
+        },
+        "speed": 0,
+        "firstPerson": false,
+        "tool": "stone_sword"
+      },
+      "renderer": {
+        "calls": 106,
+        "triangles": 28990,
+        "geometries": 103,
+        "textures": 6
+      },
+      "canvas": {
+        "clientWidth": 1184,
+        "clientHeight": 720,
+        "width": 1184,
+        "height": 720,
+        "dpr": 1
+      }
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "consoleErrorCount": 0,
+  "pageErrorCount": 0
+}

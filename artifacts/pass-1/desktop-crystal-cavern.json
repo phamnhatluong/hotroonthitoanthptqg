@@ -1,0 +1,120 @@
+{
+  "url": "http://127.0.0.1:5188/world.html",
+  "mode": "desktop",
+  "state": "crystal-cavern",
+  "requestedState": "crystal-cavern",
+  "appliedState": "crystal-cavern",
+  "runId": "pass-1",
+  "seed": 42,
+  "screenshotPath": "artifacts/pass-1/desktop-crystal-cavern.png",
+  "gpu": {
+    "renderer": "ANGLE (Intel, Intel(R) HD Graphics 530 (0x0000191B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (Intel)",
+    "softwareRendered": false
+  },
+  "result": {
+    "ok": true,
+    "reason": "nonblank",
+    "rect": {
+      "x": 48,
+      "y": 28,
+      "width": 1184,
+      "height": 720
+    },
+    "drawingBuffer": {
+      "width": 1184,
+      "height": 720
+    },
+    "alphaPixels": 4099,
+    "variance": 255,
+    "colorBuckets": 203,
+    "metrics": {
+      "colorBuckets": 274,
+      "colorEntropyBits": 5.65,
+      "edgeDensity": 0.309,
+      "luminance": {
+        "mean": 140.6,
+        "p5": 26.7,
+        "p95": 226.5,
+        "contrast": 199.8
+      },
+      "dominantColorShare": 0.071,
+      "nonBackgroundShare": 0.929
+    },
+    "renderBudget": {
+      "tier": "desktop",
+      "note": "starting-point budget; adjust per game and document overrides",
+      "rows": [
+        {
+          "metric": "calls",
+          "actual": 32,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "triangles",
+          "actual": 18024,
+          "limit": 750000,
+          "ok": true
+        },
+        {
+          "metric": "geometries",
+          "actual": 88,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "textures",
+          "actual": 6,
+          "limit": 60,
+          "ok": true
+        }
+      ],
+      "withinBudget": true
+    },
+    "diagnostics": {
+      "frame": 11,
+      "elapsed": 0.15,
+      "score": 0,
+      "targetScore": 300,
+      "complete": false,
+      "dead": false,
+      "chapter": "ch1",
+      "biome": "highlands",
+      "dayTime": 0.35,
+      "mobsActive": 1,
+      "vitals": {
+        "hp": 100,
+        "hunger": 92,
+        "stamina": 100
+      },
+      "player": {
+        "position": {
+          "x": 26.5,
+          "y": 12.01,
+          "z": 25.5
+        },
+        "speed": 0,
+        "firstPerson": true,
+        "tool": "crystal_pickaxe"
+      },
+      "renderer": {
+        "calls": 32,
+        "triangles": 18024,
+        "geometries": 88,
+        "textures": 6
+      },
+      "canvas": {
+        "clientWidth": 1184,
+        "clientHeight": 720,
+        "width": 1184,
+        "height": 720,
+        "dpr": 1
+      }
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "consoleErrorCount": 0,
+  "pageErrorCount": 0
+}

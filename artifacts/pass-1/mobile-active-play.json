@@ -1,0 +1,120 @@
+{
+  "url": "http://127.0.0.1:5188/world.html",
+  "mode": "mobile",
+  "state": "active-play",
+  "requestedState": "active-play",
+  "appliedState": "active-play",
+  "runId": "pass-1",
+  "seed": 42,
+  "screenshotPath": "artifacts/pass-1/mobile-active-play.png",
+  "gpu": {
+    "renderer": "ANGLE (Intel, Intel(R) HD Graphics 530 (0x0000191B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (Intel)",
+    "softwareRendered": false
+  },
+  "result": {
+    "ok": true,
+    "reason": "nonblank",
+    "rect": {
+      "x": 14,
+      "y": 18,
+      "width": 362,
+      "height": 664
+    },
+    "drawingBuffer": {
+      "width": 543,
+      "height": 996
+    },
+    "alphaPixels": 4145,
+    "variance": 255,
+    "colorBuckets": 210,
+    "metrics": {
+      "colorBuckets": 335,
+      "colorEntropyBits": 5.54,
+      "edgeDensity": 0.438,
+      "luminance": {
+        "mean": 134,
+        "p5": 46.9,
+        "p95": 224.1,
+        "contrast": 177.2
+      },
+      "dominantColorShare": 0.125,
+      "nonBackgroundShare": 0.875
+    },
+    "renderBudget": {
+      "tier": "mobile",
+      "note": "starting-point budget; adjust per game and document overrides",
+      "rows": [
+        {
+          "metric": "calls",
+          "actual": 60,
+          "limit": 150,
+          "ok": true
+        },
+        {
+          "metric": "triangles",
+          "actual": 25604,
+          "limit": 300000,
+          "ok": true
+        },
+        {
+          "metric": "geometries",
+          "actual": 72,
+          "limit": 200,
+          "ok": true
+        },
+        {
+          "metric": "textures",
+          "actual": 6,
+          "limit": 40,
+          "ok": true
+        }
+      ],
+      "withinBudget": true
+    },
+    "diagnostics": {
+      "frame": 12,
+      "elapsed": 0.2,
+      "score": 0,
+      "targetScore": 300,
+      "complete": false,
+      "dead": false,
+      "chapter": "ch1",
+      "biome": "forest",
+      "dayTime": 0.28,
+      "mobsActive": 0,
+      "vitals": {
+        "hp": 100,
+        "hunger": 92,
+        "stamina": 100
+      },
+      "player": {
+        "position": {
+          "x": 32.5,
+          "y": 6.01,
+          "z": 36.5
+        },
+        "speed": 0,
+        "firstPerson": false,
+        "tool": "wood_pickaxe"
+      },
+      "renderer": {
+        "calls": 60,
+        "triangles": 25604,
+        "geometries": 72,
+        "textures": 6
+      },
+      "canvas": {
+        "clientWidth": 362,
+        "clientHeight": 664,
+        "width": 543,
+        "height": 996,
+        "dpr": 1.5
+      }
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "consoleErrorCount": 0,
+  "pageErrorCount": 0
+}

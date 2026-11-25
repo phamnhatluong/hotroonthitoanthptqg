@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "runId": "pass-1",
+  "captures": [
+    {
+      "mode": "desktop",
+      "state": "active-play",
+      "report": "artifacts/pass-1/desktop-active-play.json"
+    },
+    {
+      "mode": "mobile",
+      "state": "active-play",
+      "report": "artifacts/pass-1/mobile-active-play.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "night-survival",
+      "report": "artifacts/pass-1/desktop-night-survival.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "crystal-cavern",
+      "report": "artifacts/pass-1/desktop-crystal-cavern.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "boss-encounter",
+      "report": "artifacts/pass-1/desktop-boss-encounter.json"
+    },
+    {
+      "mode": "mobile",
+      "state": "boss-encounter",
+      "report": "artifacts/pass-1/mobile-boss-encounter.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "crafting-ui",
+      "report": "artifacts/pass-1/desktop-crafting-ui.json"
+    }
+  ],
+  "artifacts": [
+    "artifacts/pass-1/bot-playtest-report.json"
+  ]
+}
