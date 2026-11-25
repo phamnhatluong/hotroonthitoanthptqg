@@ -17,4 +17,6 @@ ok(/d\.src in \['exam_pass'\] && \(d\.key == string\(ecoDayNow\(\)\) \+ ':1' \|\
 Object.entries(E.EARN).forEach(([k, r]) => { const re = new RegExp("d\\.src in \\[[^\\]]*'" + k + "'[^\\]]*\\]", 'g'); const m = (file.match(re) || []).length; ok(m === 1, 'nguồn ' + k + ' xuất hiện ở ' + m + ' nhóm phạm vi (cần 1)'); });
 // không có số tiền dương nào cho nguồn lạ; chỉ ba loại giao dịch
 ok(/earnOk\(d\) \|\| shopOk\(d\) \|\| upgOk\(d\)/.test(file), 'chỉ 3 loại giao dịch hợp lệ');
+// Study-to-Unlock 6-tier rules sync
+ok(file.includes('match /studyPublic/{uid}') && file.includes('studyRate(request.auth.uid) >= 60') && file.includes('studyRate(u) >= 40') && file.includes('studyRate(uid) >= 100'), 'luật Study-to-Unlock 40%/60%/100% khớp cấu hình');
 console.log(bad ? 'FAILS ' + bad + '/' + n : 'ALL PASS ' + n); process.exit(bad ? 1 : 0);

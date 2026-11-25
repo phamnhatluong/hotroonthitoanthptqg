@@ -1,3 +1,6 @@
+/*
+ * v-home.js — Trang chủ "The Lively Math Workbench" kết hợp Trung tâm Study-to-Unlock & Cổng phóng Cõi Tri Thức 3D.
+ */
 (function () {
   'use strict';
   var h = App.h;
@@ -7,83 +10,194 @@
     var part = hr < 11 ? 'Chào buổi sáng' : hr < 14 ? 'Chào buổi trưa' : hr < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
     return part + (name ? ', ' + name.split(' ').slice(-1)[0] : '') + '!';
   }
+
   function tile(icon, title, text, href) {
-    return h('a', { class: 'card lift tile', href: href }, h('span', { class: 'ti' }, App.icon(icon)), h('div', null, h('h3', null, title), h('p', null, text)));
+    return h('a', { class: 'card lift tile', href: href },
+      h('span', { class: 'ti' }, App.icon(icon)),
+      h('div', null, h('h3', null, title), h('p', null, text))
+    );
   }
 
   App.route('/', function () {
     var u = App.state.user;
-    var dash = u ? App.get('/api/dashboard').catch(function () { return null; }) : Promise.resolve(null);
-    return dash.then(function (d) {
-      var root = h('div', { class: 'stag' });
+    var dashP = u ? App.get('/api/dashboard').catch(function () { return null; }) : Promise.resolve(null);
+    var snapP = window.MTPlatform ? window.MTPlatform.getMySnapshot().catch(function () { return null; }) : Promise.resolve(null);
+
+    return Promise.all([dashP, snapP]).then(function (pair) {
+      var d = pair[0];
+      var snap = pair[1];
+      var g = snap ? snap.grant : null;
+      var topWeak = snap && snap.pendingWeaknesses && snap.pendingWeaknesses[0];
+      var root = h('div', { class: 'stag hm-page' });
       var aiReady = App.state.status && App.state.status.ai.ready;
 
-      // ---- Khu chào mừng + hành động chính
-      var contHref = '#/learn', contLabel = 'Tiếp tục học', contSub = null;
-      if (d && d.openAttemptId) { contHref = '#/attempt/' + d.openAttemptId; contLabel = 'Tiếp tục bài đang làm'; }
-      else if (d && d.recentLessons && d.recentLessons.length) { contHref = '#/lesson/' + d.recentLessons[0].code; contSub = d.recentLessons[0].name; }
+      // ---- 1. Hero Chào mừng & Hành động ưu tiên (#425 Pointer-lit CTA Card)
+      var contHref = '#/learn', contLabel = 'Bắt đầu học', contSub = null;
+      if (u) {
+        if (d && d.openAttemptId) {
+          contHref = '#/attempt/' + d.openAttemptId;
+          contLabel = 'Tiếp tục đề đang làm';
+        } else if (topWeak) {
+          contHref = '#/remedial/' + encodeURIComponent(topWeak.weaknessId);
+          contLabel = 'Khắc phục 10x (' + (topWeak.correctProgress || 0) + '/10)';
+          contSub = 'Còn ' + snap.pendingWeaknesses.length + ' lỗ hổng chờ xóa từ đề thi gần nhất: ' + (topWeak.archetypeTitle || topWeak.archetypeId);
+        } else if (d && d.recentLessons && d.recentLessons.length) {
+          contHref = '#/lesson/' + d.recentLessons[0].code;
+          contLabel = 'Tiếp tục học';
+          contSub = 'Bạn đang học dở: ' + d.recentLessons[0].name;
+        } else {
+          contHref = '#/exams';
+          contLabel = 'Làm đề mở khóa 3D';
+        }
+      }
+
       var arrSvg = h('span', { class: 'u425-arr', 'aria-hidden': 'true', html: '<svg viewBox="0 0 12 12" style="width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M2.5 6h7M6.5 3l3 3-3 3"/></svg>' });
       var hello = h('section', { class: 'hello ux u425-cd', 'aria-label': 'Chào mừng' },
         h('i', { class: 'b b1', 'aria-hidden': 'true' }),
         h('i', { class: 'b b2', 'aria-hidden': 'true' }),
         h('span', { class: 'u425-gl', 'aria-hidden': 'true' }),
-        h('h1', null, u ? greet(u.name) : 'Học Toán từ con số 0'),
-        h('p', null, u ? (contSub ? 'Bạn đang học dở: ' + contSub : 'Hôm nay mình học gì nào?') : 'Tạo đề thi thử theo ma trận, luyện theo dạng và được giảng từng bước — kể cả khi bạn đã mất gốc.'),
+        h('h1', null, u ? greet(u.name) : 'Học Toán từ con số 0 · Chinh phục Cõi Tri Thức'),
+        h('p', null, u
+          ? (contSub || 'Làm đề thi chuẩn, khắc phục triệt để từng dạng sai gấp 10 lần để đạt 100% Hoàn hảo và mở khóa Thế giới Voxel 3D.')
+          : 'Nền tảng học Toán THPT miễn phí: giảng từng bước cho người mất gốc, xóa lỗ hổng gấp 10 lần và mở khóa thế giới sáng tạo 3D theo năng lực thật.'),
         h('div', { class: 'acts' },
-          h('a', { class: 'u425-go', href: u ? contHref : '#/learn' }, u ? contLabel : 'Bắt đầu học', arrSvg),
-          h('a', { class: 'btn lg', href: '#/practice' }, App.icon('target'), 'Luyện tập'),
-          h('a', { class: 'btn lg', href: '#/exams' }, App.icon('clock'), 'Thi thử')));
+          h('a', { class: 'u425-go', href: u ? contHref : '#/learn' }, contLabel, arrSvg),
+          h('a', { class: 'btn lg', href: '#/exams' }, App.icon('file'), 'Thi thử'),
+          h('a', { class: 'btn lg', href: '#/leaderboards' }, App.icon('trophy'), 'Bảng xếp hạng'),
+          h('a', { class: 'btn lg', href: '#/world' }, App.icon('cube'), g && g.sandboxUnlocked ? 'Vào Cõi Tri Thức 3D' : 'Sảnh Tập Sự 3D')
+        )
+      );
       if (window.LucianUI && LucianUI.attachHero) LucianUI.attachHero(hello);
       root.appendChild(hello);
 
-      // ---- KPI & Tiến độ (chỉ hiện KPI khi đã có hoạt động thật; người mới thấy lộ trình bắt đầu nhanh)
+      // ---- 2. Bảng Điều Khiển Study-to-Unlock (Perfection Rate + 10x Queue + 3D Game Launcher)
+      if (snap && g) {
+        var stuStrip = h('section', { class: 'hm-stu-grid', 'aria-label': 'Tiến độ hoàn hảo và cổng thế giới 3D' },
+          // Cột trái: Tỷ lệ Hoàn hảo & Lỗ hổng 10x
+          h('div', { class: 'card col hm-stu-mastery' },
+            h('div', { class: 'row sp' },
+              h('h2', { style: { margin: 0 } }, 'Độ Hoàn Hảo & Khắc Phục 10x'),
+              h('span', { class: 'tag ' + (g.tier >= 1 ? 'ok' : '') }, 'Bậc ' + g.tier + ' · ' + g.tierName)
+            ),
+            h('div', { class: 'hm-pr-row' },
+              h('div', { class: 'hm-pr-big' }, g.ratePct.toFixed(1) + '%'),
+              h('div', { class: 'col', style: { gap: '4px', flex: 1, minWidth: 0 } },
+                h('div', { class: 'small' },
+                  g.nextTierMinPct !== null
+                    ? ['Còn ', h('b', null, g.pctToNextTier.toFixed(1) + '%'), ' để mở ', h('b', null, 'Bậc ' + g.nextTier + ' (' + g.nextTierMinPct + '%)')]
+                    : 'Đã đạt đỉnh 100% Huyền Thoại Tuyệt Đối!'
+                ),
+                h('div', { class: 'bar', role: 'progressbar', 'aria-valuenow': g.ratePct, 'aria-valuemin': 0, 'aria-valuemax': 100 },
+                  h('i', { style: { width: Math.min(100, g.ratePct) + '%' } })
+                ),
+                h('div', { class: 'small muted' },
+                  snap.perfectedExamsCount + '/' + Math.max(snap.qualifyingExamsCompleted, snap.campaignBaseline) + ' đề đạt 100% · ' +
+                  snap.remedialDrillsCleared + ' lỗ hổng 10x đã xóa · ' +
+                  snap.perfectionScore.toLocaleString('vi-VN') + ' điểm'
+                )
+              )
+            ),
+            topWeak
+              ? h('div', { class: 'hm-weak-callout' },
+                  h('div', { class: 'col', style: { gap: '2px', flex: 1, minWidth: 0 } },
+                    h('b', null, 'Đang chờ khắc phục: ' + (topWeak.archetypeTitle || topWeak.archetypeId)),
+                    h('span', { class: 'small muted' }, 'Tiến độ ' + (topWeak.correctProgress || 0) + '/10 câu đúng · Đề: ' + topWeak.examName)
+                  ),
+                  h('a', { class: 'btn sm pri', href: '#/remedial/' + encodeURIComponent(topWeak.weaknessId) }, App.icon('target'), 'Luyện 10x')
+                )
+              : h('div', { class: 'row', style: { gap: '8px', marginTop: 'auto' } },
+                  h('a', { class: 'btn sm pri', href: '#/remedial' }, App.icon('target'), 'Mở Phòng Luyện 10x'),
+                  h('a', { class: 'btn sm', href: '#/roadmap' }, App.icon('compass'), 'Chi tiết 6 bậc')
+                )
+          ),
+
+          // Cột phải: Cổng Phóng Thế Giới Mở 3D (Game Launcher)
+          h('div', { class: 'card col hm-game-launcher' },
+            h('div', { class: 'row sp' },
+              h('h2', { style: { margin: 0 } }, 'Cõi Tri Thức 3D'),
+              h('span', { class: 'tag ' + (g.sandboxUnlocked ? 'ok' : 'warn') },
+                App.icon(g.sandboxUnlocked ? 'cube' : 'lock'),
+                g.sandboxUnlocked ? ('Ô đất ' + g.activePlotSize + '×' + g.activePlotSize + ' · Chương ' + g.maxStoryChapter) : 'Sảnh Tập Sự (< 20%)'
+              )
+            ),
+            h('p', { class: 'small muted', style: { margin: '2px 0 6px' } }, g.summaryVi),
+            h('div', { class: 'hm-tier-chips' },
+              [
+                ['20%', 'Ô đất 16×16 & Chương 1', g.tier >= 1],
+                ['40%', 'Tham quan & 32×32', g.tier >= 2],
+                ['60%', 'Bay Sáng tạo & Xuất bản', g.tier >= 3],
+                ['80%', '64×64 & Trùm Cuối', g.tier >= 4],
+                ['100%', 'Đài Danh Vọng', g.tier >= 5]
+              ].map(function (m) {
+                return h('span', { class: 'hm-chip' + (m[2] ? ' on' : '') },
+                  App.icon(m[2] ? 'check' : 'lock'),
+                  m[0] + ' · ' + m[1]
+                );
+              })
+            ),
+            h('div', { class: 'row sp', style: { marginTop: 'auto', paddingTop: '8px' } },
+              h('a', { class: 'btn pri', href: '#/world' },
+                App.icon(g.sandboxUnlocked ? 'play' : 'eye'),
+                g.sandboxUnlocked ? 'Vào Thế Giới 3D Ngay' : 'Dạo Sảnh Tập Sự 3D'
+              ),
+              h('a', { class: 'btn', href: '#/leaderboards' }, App.icon('trophy'), 'Đua Top')
+            )
+          )
+        );
+        root.appendChild(stuStrip);
+      }
+
+      // ---- 3. Tiến độ học tập chi tiết hoặc Lộ trình Bắt đầu nhanh
       var dashEl = h('div', { class: 'dash' });
       var hasActivity = !!(d && (d.attempts > 0 || d.questionsPracticed > 0 || d.lessonsStarted > 0));
       if (d && hasActivity) {
         var pct = d.lessonsTotal ? Math.round(100 * (d.lessonsStarted || 0) / d.lessonsTotal) : 0;
         var kp = h('div', { class: 'kpis wide' });
-        [['Bài đã nộp', d.attempts], ['Điểm TB (/10)', d.avgScore10 === null || d.avgScore10 === undefined ? '–' : String(d.avgScore10).replace('.', ',')], ['Câu đã luyện', d.questionsPracticed], ['Phút làm bài', d.minutes === undefined ? '–' : d.minutes]].forEach(function (x) {
+        [['Lượt nộp đề', d.attempts], ['Điểm TB (/10)', d.avgScore10 === null || d.avgScore10 === undefined ? '–' : String(d.avgScore10).replace('.', ',')], ['Câu đã luyện', d.questionsPracticed], ['Phút làm bài', d.minutes === undefined ? '–' : d.minutes]].forEach(function (x) {
           kp.appendChild(h('div', { class: 'card kpi' }, h('div', { class: 'l' }, x[0]), h('div', { class: 'stat' }, x[1])));
         });
         dashEl.appendChild(kp);
 
-        var prog = h('section', { class: 'card', 'aria-label': 'Tiến độ học tập' }, h('h2', null, 'Tiến độ học tập'),
+        var prog = h('section', { class: 'card', 'aria-label': 'Tiến độ chương trình' }, h('h2', null, 'Tiến độ chương trình'),
           h('div', { class: 'row', style: { gap: '18px', flexWrap: 'nowrap' } },
             h('div', { class: 'ring', style: { '--p': pct }, role: 'img', 'aria-label': pct + '% bài học đã mở' }, h('b', null, pct + '%')),
             h('div', { class: 'col', style: { gap: '4px', minWidth: 0 } }, h('b', null, (d.lessonsStarted || 0) + '/' + (d.lessonsTotal || 0) + ' bài đã mở'),
-              d.weakest && d.weakest.length ? h('div', { class: 'small muted' }, 'Cần ôn: ' + d.weakest.slice(0, 2).map(function (x) { return x.name; }).join(', ')) : h('div', { class: 'small muted' }, 'Làm thêm bài để hệ thống phát hiện điểm yếu.'))),
-          h('div', { class: 'row', style: { marginTop: '14px' } }, h('a', { class: 'btn sm', href: '#/stats' }, App.icon('chart'), 'Thống kê'), h('a', { class: 'btn sm', href: '#/plan' }, App.icon('cal'), 'Lộ trình')));
+              d.weakest && d.weakest.length ? h('div', { class: 'small muted' }, 'Cần ôn: ' + d.weakest.slice(0, 2).map(function (x) { return x.name; }).join(', ')) : h('div', { class: 'small muted' }, 'Tiếp tục luyện đề để hệ thống cập nhật điểm mạnh/yếu.'))),
+          h('div', { class: 'row', style: { marginTop: '14px' } }, h('a', { class: 'btn sm', href: '#/stats' }, App.icon('chart'), 'Thống kê'), h('a', { class: 'btn sm', href: '#/plan' }, App.icon('cal'), 'Lộ trình học')));
         dashEl.appendChild(prog);
 
         var rec = h('section', { class: 'card', 'aria-label': 'Bài học gần đây' }, h('h2', null, 'Bài học gần đây'));
-        if (d.recentLessons && d.recentLessons.length) { var ll = h('div', { class: 'list-links' }); d.recentLessons.slice(0, 4).forEach(function (l) { ll.appendChild(h('a', { href: '#/lesson/' + l.code }, App.icon('book'), h('span', { style: { flex: 1, minWidth: 0 } }, l.name), App.icon('right'))); }); rec.appendChild(ll); }
-        else rec.appendChild(App.empty('book', 'Chưa có bài nào', 'Mở bài học đầu tiên để bắt đầu theo dõi tiến độ.', h('a', { class: 'btn sm pri', href: '#/learn' }, 'Chọn bài')));
-        dashEl.appendChild(rec);
-
-        if (d.history && d.history.length) {
-          var bars = h('div', { class: 'minibars', role: 'img', 'aria-label': 'Điểm các bài gần đây' });
-          d.history.slice(0, 10).reverse().forEach(function (x) { bars.appendChild(h('a', { href: '#/result/' + x.id, title: x.name + ': ' + x.score10, 'aria-label': x.name + ': ' + x.score10 + ' điểm' }, h('span', null, String(x.score10).replace('.', ',')), h('i', { style: { height: Math.max(4, x.score10 * 9) + '%' } }))); });
-          dashEl.appendChild(h('section', { class: 'card wide', 'aria-label': 'Điểm gần đây' }, h('h2', null, 'Điểm các bài gần đây'), bars));
+        if (d.recentLessons && d.recentLessons.length) {
+          var ll = h('div', { class: 'list-links' });
+          d.recentLessons.slice(0, 4).forEach(function (l) {
+            ll.appendChild(h('a', { href: '#/lesson/' + l.code }, App.icon('book'), h('span', { style: { flex: 1, minWidth: 0 } }, l.name), App.icon('right')));
+          });
+          rec.appendChild(ll);
+        } else {
+          rec.appendChild(App.empty('book', 'Chưa mở bài học nào', 'Chọn một bài học nền tảng để nắm vững lý thuyết từng bước.', h('a', { class: 'btn sm pri', href: '#/learn' }, 'Chọn bài học')));
         }
+        dashEl.appendChild(rec);
       } else if (u) {
         dashEl.appendChild(h('section', { class: 'card wide col', 'aria-label': 'Bắt đầu nhanh' },
-          h('h2', { style: { margin: 0 } }, 'Bắt đầu nhanh cho người mới'),
-          h('p', { class: 'small muted', style: { margin: 0 } }, 'Chọn một bước phù hợp nhất với trình độ hiện tại của bạn:'),
+          h('h2', { style: { margin: 0 } }, 'Ba bước khởi động lộ trình Hoàn Hảo'),
+          h('p', { class: 'small muted', style: { margin: 0 } }, 'Chọn điểm xuất phát phù hợp nhất với mục tiêu ôn tập hôm nay của bạn:'),
           h('div', { class: 'grid g3' },
-            tile('target', 'Kiểm tra gốc 5 phút', 'Xác định nhanh lỗ hổng kiến thức và gợi ý lộ trình 7 ngày.', '#/assess'),
-            tile('book', 'Học từ con số 0 (v2)', '6 bài nền tảng giải thích từng ký hiệu và ví dụ chi tiết.', '#/learn'),
-            tile('file', 'Luyện đề THPT Nguyễn Du', '210 câu đề cương nguyên bản hoặc đề sinh mới đúng ma trận.', '#/exams/nguyen-du'))));
+            tile('book', 'Học từ con số 0 (v2)', 'Bài giảng giải thích từng ký hiệu và ví dụ kiểm chứng cho người mất gốc.', '#/learn'),
+            tile('file', 'Đề cương THPT Nguyễn Du', '210 câu đề cương nguyên bản hoặc đề sinh mới đúng ma trận giữa kì.', '#/exams/nguyen-du'),
+            tile('target', 'Thi thử & Mở khóa 20%', 'Hoàn hảo đề đầu tiên qua Luyện 10x để mở ô đất 16×16 trong Cõi Tri Thức.', '#/exams'))));
       } else {
-        dashEl.appendChild(h('div', { class: 'card wide row sp' }, h('div', null, h('b', null, 'Đăng nhập để lưu tiến độ'), h('div', { class: 'small muted' }, 'Bài làm, điểm số và lộ trình cá nhân được lưu theo tài khoản.')), h('div', { class: 'row' }, h('a', { class: 'btn pri', href: '#/login' }, 'Đăng nhập'), h('a', { class: 'btn', href: '#/register' }, 'Tạo tài khoản'))));
+        dashEl.appendChild(h('div', { class: 'card wide row sp' },
+          h('div', null, h('b', null, 'Đăng nhập để lưu Tỷ lệ Hoàn hảo & Bậc Đặc quyền'), h('div', { class: 'small muted' }, 'Tiến độ đề thi, bài Luyện 10x và ô đất 3D được đồng bộ theo tài khoản của bạn.')),
+          h('div', { class: 'row' }, h('a', { class: 'btn pri', href: '#/login' }, 'Đăng nhập'), h('a', { class: 'btn', href: '#/register' }, 'Tạo tài khoản'))));
       }
       root.appendChild(dashEl);
 
-      // ---- Tạo đề bằng lời (kèm mẫu bấm nhanh)
-      var ta = h('textarea', { placeholder: 'Ví dụ: Tạo đề 15 câu về hàm số và đạo hàm, từ dễ đến khó.', maxlength: 1000, style: { minHeight: '92px' } });
+      // ---- 4. Tạo đề nhanh bằng mô tả tự nhiên
+      var ta = h('textarea', { placeholder: 'Ví dụ: Tạo đề 15 câu về hàm số và đạo hàm lớp 12, từ dễ đến khó.', maxlength: 1000, style: { minHeight: '88px' } });
       var presets = [
         'Tạo đề 15 câu hàm số lớp 12, từ dễ đến khó',
         'Luyện 10 câu phương trình bậc hai cho người mất gốc',
-        'Tạo đề 20 câu thi thử 45 phút có lời giải chi tiết'
+        'Tạo đề thi thử 90 phút chuẩn THPT 2025'
       ];
       var chips = h('div', { class: 'quick-chips', 'aria-label': 'Gợi ý mẫu đề' }, presets.map(function (txt) {
         return h('button', { type: 'button', onclick: function () { ta.value = txt; ta.focus(); } }, txt);
@@ -92,18 +206,18 @@
         if (!u) { App.go('#/login?next=' + encodeURIComponent('/')); return; }
         if (ta.value.trim().length < 5) { App.toast('Hãy mô tả đề bạn muốn hoặc chọn một gợi ý ở trên.', 'err'); return; }
         App.btnBusy(go, function () { return App.post('/api/exams/parse', { text: ta.value }); }).then(function (r) { App.confirmExam(r); }).catch(function (e) { App.toast(e.message, 'err'); });
-      } }, App.icon('flask'), 'Phân tích yêu cầu');
+      } }, App.icon('flask'), 'Phân tích & Tạo đề');
       root.appendChild(h('section', { class: 'card', style: { marginTop: '14px' }, 'aria-label': 'Tạo đề bằng lời' },
         h('h2', null, 'Tạo đề nhanh theo mô tả'), chips, App.field('Mô tả đề mong muốn', ta, 'Hệ thống chuyển thành ma trận đề và hỏi xác nhận trước khi tạo.'), go));
 
-      // ---- Lối tắt trọng tâm (không lặp lại 6 mục đã có sẵn trên thanh bên)
-      root.appendChild(h('h2', { style: { margin: '20px 0 10px' } }, 'Công cụ thường dùng'));
+      // ---- 5. Công cụ trọng tâm
+      root.appendChild(h('h2', { style: { margin: '22px 0 10px' } }, 'Kho học liệu & Công cụ hỗ trợ'));
       var t = h('div', { class: 'tiles' });
-      t.appendChild(tile('list', 'Kho công thức', '55 công thức cốt lõi có điều kiện dùng và trạng thái kiểm chứng.', '#/formulas'));
-      t.appendChild(tile('bulb', 'Gia sư AI', aiReady ? 'Gợi ý từng bước, giải thích khái niệm và hướng dẫn bấm Casio.' : 'Xem lời giải 7 bước có sẵn; bật mã truy cập để hỏi Gia sư AI.', '#/tutor'));
-      t.appendChild(tile('file', 'Đề cương THPT Nguyễn Du', 'Luyện 210 câu đề cương nguyên bản hoặc sinh đề đúng ma trận.', '#/exams/nguyen-du'));
+      t.appendChild(tile('list', 'Kho 55 công thức', 'Tra cứu nhanh công thức kèm điều kiện áp dụng và nhãn kiểm chứng.', '#/formulas'));
+      t.appendChild(tile('bulb', 'Gia sư AI có kiểm soát', aiReady ? 'Gợi ý từng bước, giải thích từ gốc và tự thử lại kết quả số.' : 'Xem lời giải 7 bước có sẵn; nhập mã truy cập khi cần hỏi Gia sư AI.', '#/tutor'));
+      t.appendChild(tile('file', 'Đề cương THPT Nguyễn Du', 'Luyện trọn bộ 210 câu nguyên bản hoặc sinh phiên bản tương tự.', '#/exams/nguyen-du'));
       root.appendChild(t);
-      root.appendChild(h('p', { class: 'small muted', style: { marginTop: '14px' } }, 'Mọi mức độ kiểm chứng nội dung, Casio và AI được công khai tại ', h('a', { href: '#/status' }, 'Trạng thái & kiểm chứng'), '.'));
+      root.appendChild(h('p', { class: 'small muted', style: { marginTop: '14px' } }, 'Mọi mức độ kiểm chứng nội dung, Casio và AI được công khai minh bạch tại ', h('a', { href: '#/status' }, 'Trạng thái & kiểm chứng'), '.'));
       return root;
     });
   });

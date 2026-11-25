@@ -382,9 +382,255 @@ body.gate main{max-width:460px;padding-top:min(7vh,56px)}
   box-shadow:var(--shadow-sm);
 }
 
-/* ---------- 9. Accessibility & Reduced Motion ---------- */
+/* ---------- 9. Study-to-Unlock: Home Strip, 10x Remedial Trainer, 3-Tab Leaderboards & Roadmap ---------- */
+::selection{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--ink)}
+html{scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent}
+
+.hm-stu-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+  margin:14px 0;
+}
+@media (max-width:860px){.hm-stu-grid{grid-template-columns:1fr}}
+.hm-stu-mastery,.hm-game-launcher{gap:10px}
+.hm-pr-row{display:flex;align-items:center;gap:16px}
+.hm-pr-big{
+  font-size:clamp(1.85rem,1.4rem + 1.4vw,2.45rem);
+  font-weight:800;
+  letter-spacing:-.035em;
+  line-height:1.05;
+  color:var(--accent);
+  font-variant-numeric:tabular-nums;
+}
+.hm-weak-callout{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:10px 12px;
+  border-radius:13px;
+  background:var(--surface2);
+  border:1px solid var(--line);
+}
+.hm-tier-chips{display:flex;flex-wrap:wrap;gap:6px}
+.hm-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:4px 10px;
+  border-radius:999px;
+  font-size:.78rem;
+  font-weight:600;
+  background:var(--surface2);
+  color:var(--muted);
+  border:1px solid var(--line);
+  font-variant-numeric:tabular-nums;
+}
+.hm-chip .ico{width:13px;height:13px}
+.hm-chip.on{
+  background:var(--accent2-soft);
+  color:var(--good);
+  border-color:color-mix(in srgb,var(--good) 32%,var(--line));
+}
+
+/* 10x Remedial Trainer */
+.rm-summary-banner,.rm-result-panel{margin-bottom:16px}
+.rm-sum-grid{
+  display:grid;
+  grid-template-columns:1.15fr 1fr;
+  gap:18px;
+  align-items:center;
+}
+@media (max-width:820px){.rm-sum-grid{grid-template-columns:1fr}}
+.rm-metric-main{display:flex;align-items:center;gap:16px}
+.rm-rate-num{
+  font-size:clamp(2rem,1.5rem + 1.6vw,2.7rem);
+  font-weight:800;
+  letter-spacing:-.035em;
+  color:var(--accent);
+  font-variant-numeric:tabular-nums;
+}
+.rm-next-box{
+  padding:12px 14px;
+  border-radius:14px;
+  background:var(--surface2);
+  border:1px solid var(--line);
+}
+.rm-legend-note{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-weight:600;
+  color:var(--good);
+}
+.rm-exam-card{display:flex;flex-direction:column;gap:10px}
+.rm-exam-card.is-perfect{border-color:color-mix(in srgb,var(--good) 40%,var(--line))}
+.rm-weak-list{display:flex;flex-direction:column;gap:8px}
+.rm-weak-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:10px 12px;
+  border-radius:12px;
+  background:var(--surface2);
+  border:1px solid var(--line);
+}
+@media (max-width:560px){.rm-weak-item{flex-direction:column;align-items:stretch}}
+.rm-all-clear{display:flex;align-items:center;gap:6px;color:var(--good);font-weight:600}
+.rm-stepper{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  padding:14px 16px;
+  margin-bottom:14px;
+  border-radius:16px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  box-shadow:var(--shadow-sm);
+}
+.rm-dots{
+  display:grid;
+  grid-template-columns:repeat(10,minmax(0,1fr));
+  gap:6px;
+}
+@media (max-width:520px){.rm-dots{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.rm-dot{
+  height:34px;
+  border-radius:10px;
+  display:grid;
+  place-items:center;
+  font-size:.84rem;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+  background:var(--surface2);
+  color:var(--muted);
+  border:1px solid var(--line);
+  transition:transform .28s var(--ease-spring),background-color .2s,color .2s,border-color .2s;
+}
+.rm-dot.is-done{
+  background:var(--good);
+  border-color:var(--good);
+  color:#fff;
+}
+.rm-dot.is-cur{
+  border-color:var(--accent);
+  color:var(--accent);
+  background:var(--accent-soft);
+}
+.rm-step-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.rm-victory{align-items:center;text-align:center;padding:28px 20px}
+.rm-vic-badge{
+  width:56px;
+  height:56px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  background:var(--accent2-soft);
+  color:var(--good);
+  border:1px solid color-mix(in srgb,var(--good) 35%,var(--line));
+}
+.rm-vic-badge .ico{width:28px;height:28px}
+.rm-vic-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:6px 0}
+
+/* 3-Tab Leaderboards & 6-Tier Roadmap */
+.lb-prog-card{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
+.lb-prog-card.is-legend-aura{border-color:color-mix(in srgb,var(--accent2) 50%,var(--accent))}
+.lb-prog-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.lb-big-rate{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.lb-big-rate strong{font-size:clamp(1.75rem,1.35rem + 1.3vw,2.3rem);font-weight:800;letter-spacing:-.035em;color:var(--accent)}
+.lb-cta-col{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+@media (max-width:700px){.lb-cta-col{align-items:flex-start}}
+.lb-next-pill{
+  padding:5px 12px;
+  border-radius:999px;
+  font-size:.82rem;
+  background:var(--surface2);
+  border:1px solid var(--line);
+  font-variant-numeric:tabular-nums;
+}
+.lb-next-pill.ok{background:var(--accent2-soft);color:var(--good)}
+.lb-sim-bar{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px;
+  padding-top:8px;
+  border-top:1px solid var(--line);
+}
+.lb-controls{padding:12px 14px;margin-bottom:14px}
+.lb-ctrl-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.lb-filter-slot{min-width:220px}
+.lb-honesty-note{display:flex;align-items:center;gap:6px;margin:0 0 10px}
+.lb-card-wrap{padding:0;overflow:hidden}
+.lb-table th,.lb-table td{padding:12px 14px;vertical-align:middle}
+.lb-num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.lb-who{display:flex;align-items:center;gap:10px}
+.lb-medal{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:3px 9px;
+  border-radius:999px;
+  font-weight:800;
+  font-size:.82rem;
+  font-variant-numeric:tabular-nums;
+  border:1px solid var(--line);
+  background:var(--surface2);
+}
+.lb-medal.m1{background:rgba(245,158,11,.16);color:var(--warn);border-color:rgba(245,158,11,.38)}
+.lb-medal.m2{background:var(--surface2);color:var(--ink)}
+.lb-medal.m3{background:rgba(180,83,9,.12);color:var(--warn)}
+.lb-rank-num{font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.lb-tier-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:4px 10px;
+  border-radius:999px;
+  font-size:.78rem;
+  font-weight:700;
+  background:var(--surface2);
+  color:var(--ink);
+  border:1px solid var(--line);
+  white-space:nowrap;
+}
+.lb-tier-pill .ico{width:14px;height:14px}
+.lb-tier-pill.t1{color:var(--good);background:var(--accent2-soft)}
+.lb-tier-pill.t2{color:var(--accent);background:var(--accent-soft)}
+.lb-tier-pill.t3{color:var(--warn);background:rgba(217,119,6,.12)}
+.lb-tier-pill.t4{color:var(--accent);background:var(--accent-soft)}
+.lb-tier-pill.t5,.lb-tier-pill.is-legend{
+  background:linear-gradient(135deg,var(--accent-soft),var(--accent2-soft));
+  color:var(--accent);
+  border-color:color-mix(in srgb,var(--accent) 45%,var(--line));
+}
+.lb-table tr.is-me td{background:color-mix(in srgb,var(--accent-soft) 55%,transparent)}
+.lb-ava-legend{box-shadow:0 0 0 2px var(--accent2)}
+
+.rm-tier-grid{margin-top:14px}
+.rm-tier-card.is-current{
+  border-color:var(--accent);
+  box-shadow:var(--shadow);
+}
+.rm-tier-card.is-locked{opacity:.88}
+.rm-perk-ul{
+  list-style:none;
+  margin:6px 0;
+  padding:0;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  font-size:.88rem;
+}
+.rm-perk-ul li{display:flex;align-items:flex-start;gap:8px}
+.rm-perk-ul li .ico{width:16px;height:16px;margin-top:3px;color:var(--good);flex-shrink:0}
+.rm-tier-card.is-locked .rm-perk-ul li .ico{color:var(--muted)}
+
+/* ---------- 10. Accessibility & Reduced Motion ---------- */
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){
-  .btn,.lift,.kpi,.fcard,.opt,.fab,.bnav a.on::after{animation:none!important;transition:none!important}
+  .btn,.lift,.kpi,.fcard,.opt,.fab,.bnav a.on::after,.rm-dot{animation:none!important;transition:none!important}
   .btn:active,.lift:hover,.kpi:hover,.fcard:hover,.fab:hover,.fab:active{transform:none!important}
 }

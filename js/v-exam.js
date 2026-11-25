@@ -342,8 +342,14 @@
         }
         root.appendChild(b.el);
       });
-      if (window.MTScores) root.insertBefore(MTScores.note(r), root.children[1] || null);
-      if (window.MTEcoUI) { try { var ec = MTEcoUI.resultCard(r); if (ec) root.insertBefore(ec, root.children[2] || null); } catch (_) {} }
+      if (window.MTRemedialUI && MTRemedialUI.examResultBanner) {
+        try {
+          var rb = MTRemedialUI.examResultBanner(r);
+          if (rb) root.insertBefore(rb, root.children[1] || null);
+        } catch (_) {}
+      }
+      if (window.MTScores) root.insertBefore(MTScores.note(r), root.children[2] || null);
+      if (window.MTEcoUI) { try { var ec = MTEcoUI.resultCard(r); if (ec) root.insertBefore(ec, root.children[3] || null); } catch (_) {} }
       aiQueue.forEach(function (x) { rowOfSlot.set(x.slot, x.row); x.slot.appendChild(h('div', { class: 'small muted' }, 'AI đang chấm câu tự luận…')); });
       App.get('/api/nd/ai-grades?attemptId=' + p.id).then(function (r) {
         r.grades.forEach(function (g) { var sl = aiSlots[g.questionId]; if (sl) { var row = r2row(g.questionId); rowOfSlot.set(sl, row); aiNote(sl, g); } });

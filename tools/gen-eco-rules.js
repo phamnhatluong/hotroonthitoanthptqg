@@ -106,6 +106,52 @@ function build() {
       match /seasons/{s} { allow read: if me(); allow create: if me() && s.matches('^S[0-9]{1,6}$') && request.resource.data.keys().hasOnly(['season', 'pp', 'at']); }
       match /friends/{f} { allow read, create, delete: if me() && f != uid; }
       match /story/{d} { allow read: if me(); allow create, update: if me() && d == 'progress' && request.resource.data.keys().size() <= 40; }
+      match /study/{d} {
+        allow read: if me();
+        allow create, update: if me() && d == 'perfection'
+          && request.resource.data.uid == uid
+          && request.resource.data.accountPerfectionRate is number
+          && request.resource.data.accountPerfectionRate >= 0
+          && request.resource.data.accountPerfectionRate <= 100
+          && request.resource.data.perfectionScore is int
+          && request.resource.data.perfectionScore >= 0
+          && request.resource.data.tier in [0, 1, 2, 3, 4, 5];
+      }
+    }
+
+    // ----- Study-to-Unlock: Bảng xếp hạng 3 tab, Bản đồ chia sẻ (Bậc 3 >= 60%) & Đài Danh Vọng (Bậc 5 = 100%) -----
+    function studyRate(u) {
+      return exists(${DB}/eco/$(u)/study/perfection) ? get(${DB}/eco/$(u)/study/perfection).data.get('accountPerfectionRate', 0) : 0;
+    }
+    match /studyPublic/{uid} {
+      allow read: if signedIn();
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.accountPerfectionRate is number
+        && request.resource.data.accountPerfectionRate >= 0
+        && request.resource.data.accountPerfectionRate <= 100
+        && request.resource.data.perfectionScore is int
+        && request.resource.data.perfectionScore >= 0;
+    }
+    match /publishedMaps/{mapId} {
+      allow read: if signedIn();
+      allow create, update: if request.auth != null
+        && request.resource.data.ownerId == request.auth.uid
+        && studyRate(request.auth.uid) >= 60
+        && request.resource.data.snapshotCode is string
+        && request.resource.data.snapshotCode.size() <= 250000;
+      match /likes/{u} {
+        allow read: if signedIn();
+        allow create, delete: if request.auth != null && request.auth.uid == u && studyRate(u) >= 40;
+      }
+    }
+    match /hallOfFame/{uid} {
+      allow read: if signedIn();
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && studyRate(uid) >= 100
+        && request.resource.data.ownerId == uid
+        && request.resource.data.inscription is string
+        && request.resource.data.inscription.size() <= 140;
     }
 
     // ----- Hồ sơ công khai (bảng xếp hạng + đồ đang trang bị). PP mùa PHẢI khớp ví; chỉ trang bị đồ đang sở hữu; cấp bậc cao nhất không giảm. -----

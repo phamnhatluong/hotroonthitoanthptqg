@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Architecture review for hotroonthitoanthptqg (MathTutor)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module">
+      import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+      mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "loose" });
+    </script>
+    <style>
+      .seam { stroke-dasharray: 5 4; }
+      .leak { stroke: #dc2626; }
+      .deep { background: linear-gradient(135deg, #0f172a, #1e293b); }
+    </style>
+  </head>
+  <body class="bg-stone-50 text-slate-900 font-sans antialiased">
+    <main class="max-w-5xl mx-auto px-6 py-12 space-y-12">
+      <header class="border-b border-stone-200 pb-8 space-y-4">
+        <div class="flex flex-wrap items-baseline justify-between gap-4">
+          <h1 class="font-serif text-3xl font-bold tracking-tight text-slate-900">
+            Architecture Review — MathTutor (hotroonthitoanthptqg)
+          </h1>
+          <span class="font-mono text-xs uppercase tracking-wider text-slate-500">2026-11-25</span>
+        </div>
+        <div class="flex flex-wrap gap-6 text-xs uppercase tracking-wider text-slate-600 pt-1">
+          <span class="inline-flex items-center gap-2">
+            <span class="w-4 h-3 border border-slate-500 bg-white inline-block"></span> Module
+          </span>
+          <span class="inline-flex items-center gap-2">
+            <span class="w-4 h-3 border-2 border-slate-900 deep inline-block"></span> Deep Module
+          </span>
+          <span class="inline-flex items-center gap-2">
+            <span class="w-5 border-t-2 border-dashed border-emerald-700 inline-block"></span> Seam
+          </span>
+          <span class="inline-flex items-center gap-2">
+            <span class="w-5 border-t-2 border-red-600 inline-block"></span> Leakage
+          </span>
+        </div>
+      </header>
+
+      <section id="candidates" class="space-y-10">
+        <!-- Candidate 1 -->
+        <article id="cand-1" class="rounded-xl border border-stone-200 bg-white p-6 shadow-sm space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="font-serif text-xl font-semibold">1. Collapse Monkey-Patched Math Curriculum &amp; Fetch Hijacker</h2>
+            <div class="flex gap-2 text-xs font-semibold uppercase tracking-wider">
+              <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Strong</span>
+              <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">local-substitutable</span>
+            </div>
+          </div>
+
+          <p class="font-mono text-xs text-slate-600">
+            js/static-backend.js · js/ext-backend.js · js/nd-backend.js · js/static-boot.js · js/dc-data.js · js/gen-nguyendu.js · js/gen-dccuong.js · js/gen-graph-family.js · js/data-lessons-v2.js · js/data-formulas.js
+          </p>
+
+          <div class="grid md:grid-cols-2 gap-4 items-stretch">
+            <div class="rounded-lg border border-slate-200 bg-stone-50 p-4 flex flex-col justify-between min-h-[300px]">
+              <div class="text-xs uppercase tracking-wider font-semibold text-slate-500 mb-2">Before — Shallow Chain &amp; Global Fetch Leak</div>
+              <pre class="mermaid">
+flowchart TB
+  V[Views: v-exam / v-learn] -.window.fetch.-> SB[static-boot.js]
+  SB --> ST[MTStatic 7.6k lines]
+  EX[MTExt.install] -.mutates.-> ST
+  ND[MTND.install] -.mutates.-> ST
+  GEN[window.MTGen* globals] -.leaks.-> EX
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class SB,EX,ND,GEN leak
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-stone-50 p-4 flex flex-col justify-between min-h-[300px]">
+              <div class="text-xs uppercase tracking-wider font-semibold text-emerald-700 mb-2">After — Single Deep Module</div>
+              <div class="flex-1 flex flex-col justify-center space-y-3">
+                <div class="border-2 border-dashed border-emerald-700 rounded-lg p-3 bg-emerald-50/40">
+                  <div class="text-xs uppercase tracking-wider font-bold text-emerald-900">MathCurriculumModule Interface (5 calls)</div>
+                  <div class="font-mono text-xs text-emerald-800 mt-1">getCatalog · composeExam · generateRemedialQuestions · gradeExamSubmission · verifyMathematicalExpression</div>
+                </div>
+                <div class="deep text-slate-100 rounded-lg p-5 border-2 border-slate-900 space-y-2">
+                  <div class="text-xs uppercase tracking-wider font-bold text-emerald-300">Deep Implementation</div>
+                  <div class="grid grid-cols-2 gap-2 text-xs text-slate-300 opacity-80 font-mono">
+                    <div class="border border-slate-700 rounded p-1.5">Verified Generators</div>
+                    <div class="border border-slate-700 rounded p-1.5">210 School Outline Items</div>
+                    <div class="border border-slate-700 rounded p-1.5">Seeded SQLite Stand-in</div>
+                    <div class="border border-slate-700 rounded p-1.5">THPT 2025 Matrix Grader</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4 text-sm">
+            <p><strong>Problem:</strong> Global <code class="font-mono text-xs">window.fetch('/api/...')</code> hijacking and post-boot mutation scatter Mock Exam and Question Archetype behavior across ten files.</p>
+            <p><strong>Solution:</strong> Hide verified generators, Lessons, Formulas, and School Outlines inside <code class="font-mono text-xs">MathCurriculumModule</code> behind one five-operation interface.</p>
+          </div>
+
+          <ul class="flex flex-wrap gap-3 text-xs font-medium text-slate-700">
+            <li class="bg-stone-100 px-3 py-1 rounded">Locality: grading lives in one module</li>
+            <li class="bg-stone-100 px-3 py-1 rounded">Leverage: one interface feeds exams, drills, shrines</li>
+            <li class="bg-stone-100 px-3 py-1 rounded">Deletes global fetch interception</li>
+          </ul>
+
+          <div class="rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">
+            Respects ADR-0002: encapsulates verified parameterized math generators verbatim rather than rewriting math logic.
+          </div>
+        </article>
+
+        <!-- Candidate 2 -->
+        <article id="cand-2" class="rounded-xl border border-stone-200 bg-white p-6 shadow-sm space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="font-serif text-xl font-semibold">2. Unify Exam Attempts, Pending Weaknesses &amp; 10x Remedial Drills</h2>
+            <div class="flex gap-2 text-xs font-semibold uppercase tracking-wider">
+              <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Strong</span>
+              <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">ports &amp; adapters</span>
+            </div>
+          </div>
+
+          <p class="font-mono text-xs text-slate-600">
+            js/mt-eco-core.js · js/mt-econ.js · js/mt-scores.js · js/v-exam.js · js/v-rewards.js
+          </p>
+
+          <div class="grid md:grid-cols-2 gap-4 items-stretch">
+            <div class="rounded-lg border border-slate-200 bg-stone-50 p-4 flex flex-col justify-between min-h-[300px]">
+              <div class="text-xs uppercase tracking-wider font-semibold text-slate-500 mb-2">Before — Split Mastery &amp; Score State</div>
+              <div class="space-y-2 my-auto">
+                <div class="h-11 border-l-4 border-red-500 bg-white px-3 flex items-center justify-between text-xs font-mono"><span>v-exam.js UI</span><span class="text-red-600">orchestrates 3 stores</span></div>
+                <div class="h-11 border-l-4 border-red-500 bg-white px-3 flex items-center justify-between text-xs font-mono"><span>SQLite attempts</span><span class="text-red-600">isolated from PR</span></div>
+                <div class="h-11 border-l-4 border-red-500 bg-white px-3 flex items-center justify-between text-xs font-mono"><span>MTScores</span><span class="text-red-600">separate cloud table</span></div>
+                <div class="h-11 border-l-4 border-red-500 bg-white px-3 flex items-center justify-between text-xs font-mono"><span>MTEcon 2x5 Mastery</span><span class="text-red-600">untied to wrong exam items</span></div>
+              </div>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-stone-50 p-4 flex flex-col justify-between min-h-[300px]">
+              <div class="text-xs uppercase tracking-wider font-semibold text-emerald-700 mb-2">After — PerfectionEngineModule + Seam</div>
+              <pre class="mermaid">
+flowchart TB
+  C[Callers &amp; Tests] --> I["PerfectionEngineModule Interface"]
+  I --> M["10x Remedial State Machine + Account Perfection Rate + Perfection Score"]
+  M -.ProgressPersistenceSeam.-> A1[LocalAdapter]
+  M -.ProgressPersistenceSeam.-> A2[FirestoreAdapter]
+  M -.ProgressPersistenceSeam.-> A3[InMemoryAdapter]
+              </pre>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4 text-sm">
+            <p><strong>Problem:</strong> Exam Attempts, scores, and skill mastery live behind three separate interfaces, forcing UI callers to stitch state transitions manually.</p>
+            <p><strong>Solution:</strong> Consolidate Qualifying Exam recording, Pending Weakness creation, 10x Remedial Drills, Exam Perfection Rate, Account Perfection Rate, and Perfection Score inside <code class="font-mono text-xs">PerfectionEngineModule</code>.</p>
+          </div>
+
+          <ul class="flex flex-wrap gap-3 text-xs font-medium text-slate-700">
+            <li class="bg-stone-100 px-3 py-1 rounded">Three adapters justify persistence seam</li>
+            <li class="bg-stone-100 px-3 py-1 rounded">Tests exercise full 10x loop in memory</li>
+            <li class="bg-stone-100 px-3 py-1 rounded">Locality: one formula source for PR &amp; Score</li>
+          </ul>
+        </article>
+
+        <!-- Candidate 3 -->
+        <article id="cand-3" class="rounded-xl border border-stone-200 bg-white p-6 shadow-sm space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="font-serif text-xl font-semibold">3. Extract Study-to-Game PrivilegeGateModule &amp; Decouple VoxelRealmModule</h2>
+            <div class="flex gap-2 text-xs font-semibold uppercase tracking-wider">
+              <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Strong</span>
+              <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">in-process + ports &amp; adapters</span>
+            </div>
+          </div>
+
+          <p class="font-mono text-xs text-slate-600">
+            js/v-world.js · js/mt-voxel.js · js/mt-world-data.js · js/mt-world-audio.js
+          </p>
+
+          <div class="grid md:grid-cols-2 gap-4 items-stretch">
+            <div class="rounded-lg border border-slate-200 bg-stone-50 p-4 flex flex-col justify-between min-h-[300px]">
+              <div class="text-xs uppercase tracking-wider font-semibold text-slate-500 mb-2">Before — Mass Diagram (Shallow Controller)</div>
+              <div class="space-y-3 my-auto">
+                <div class="border-2 border-red-400 bg-red-50 rounded p-3 text-center">
+                  <div class="text-xs uppercase tracking-wider font-bold text-red-900">Wide Tangled Surface (v-world.js + globals)</div>
+                  <div class="text-xs text-red-700 mt-1">Firestore tx + HUD DOM + Rank checks + Chunk RLE + Story + Inverted Pitch</div>
+                </div>
+                <div class="border border-slate-300 bg-white rounded p-2 text-center text-xs text-slate-500">
+                  Thin scattered checks (<code class="font-mono">hiRank &lt; 4</code>) repeated in UI &amp; World
+                </div>
+              </div>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-stone-50 p-4 flex flex-col justify-between min-h-[300px]">
+              <div class="text-xs uppercase tracking-wider font-semibold text-emerald-700 mb-2">After — Narrow Capability Seam</div>
+              <pre class="mermaid">
+flowchart LR
+  PG["PrivilegeGateModule<br/>(6 Tiers @ 20%)"] --CapabilityGrant--> VR["VoxelRealmModule<br/>(Three.js + Fixed Pitch)"]
+  PG --CapabilityGrant--> RM["RealmMapRepositoryModule<br/>(Plots, Showcase, Likes)"]
+              </pre>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4 text-sm">
+            <p><strong>Problem:</strong> Voxel rendering, Cloud Firestore transactions, rank checks, and inverted camera pitch math are coupled inside a 2,354-line view script.</p>
+            <p><strong>Solution:</strong> Place <code class="font-mono text-xs">PrivilegeGateModule</code> at the Study-to-Game seam emitting immutable <code class="font-mono text-xs">CapabilityGrant</code> values consumed by <code class="font-mono text-xs">VoxelRealmModule</code> and <code class="font-mono text-xs">RealmMapRepositoryModule</code>.</p>
+          </div>
+
+          <ul class="flex flex-wrap gap-3 text-xs font-medium text-slate-700">
+            <li class="bg-stone-100 px-3 py-1 rounded">Simulate 10%..100% tiers at one seam</li>
+            <li class="bg-stone-100 px-3 py-1 rounded">Locality: camera pitch math fixed in one place</li>
+            <li class="bg-stone-100 px-3 py-1 rounded">Non-destructive plot freeze on tier dip</li>
+          </ul>
+        </article>
+      </section>
+
+      <section id="top-recommendation" class="rounded-2xl deep text-slate-100 p-8 shadow-lg space-y-3">
+        <div class="text-xs uppercase tracking-wider font-bold text-emerald-400">Top Recommendation</div>
+        <h2 class="font-serif text-2xl font-bold">
+          Start with <a href="#cand-2" class="underline decoration-emerald-400 underline-offset-4">PerfectionEngineModule + PrivilegeGateModule</a> atop <a href="#cand-1" class="underline decoration-emerald-400 underline-offset-4">MathCurriculumModule</a>
+        </h2>
+        <p class="text-sm text-slate-300 max-w-3xl">
+          Establishing the verified curriculum interface and the 10x Remedial Mastery + 20%-Tier Privilege Gate first creates one authoritative domain core that drives the rebuilt Workbench UI, all three Leaderboards, and every Knowledge Realm unlock without duplication.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>
