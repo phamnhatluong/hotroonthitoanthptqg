@@ -83,6 +83,7 @@
     cap: '<path d="M22 10 12 5 2 10l10 5zM6 12v5c3 2.5 9 2.5 12 0v-5"/>',
     flask: '<path d="M10 2v7.3L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.3V2M8.5 2h7M7 16h10"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', print: '<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
     inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/>'
   };
@@ -206,36 +207,38 @@
       items: [
         ['#/', 'Trang chủ', 'home', 'Trang chủ'],
         ['#/learn', 'Học theo chương', 'book', 'Học'],
-        ['#/practice', 'Luyện tập', 'target', 'Luyện tập'],
-        ['#/exams', 'Đề thi', 'file', 'Đề thi']
+        ['#/exams', 'Đề thi', 'file', 'Đề thi'],
+        ['#/remedial', 'Khắc phục 10x', 'target', 'Luyện 10x']
       ]
     },
     {
       title: 'Trợ giúp',
       items: [
+        ['#/practice', 'Luyện tập', 'flask'],
         ['#/tutor', 'Gia sư AI', 'bulb'],
         ['#/formulas', 'Kho công thức', 'list'],
-        ['#/casio', 'Casio', 'calc'],
-        ['#/graph', 'Vẽ đồ thị', 'trend']
+        ['#/casio', 'Casio', 'calc']
       ]
     },
     {
-      title: 'Cộng đồng',
+      title: 'Thi đua & 3D',
       items: [
-        ['#/forum', 'Diễn đàn', 'inbox'],
-        ['#/chat', 'Trò chuyện', 'chat'],
-        ['#/rewards', 'Trung tâm thưởng', 'gift'],
-        ['#/world', 'MathTutor World', 'cube']
+        ['#/leaderboards', 'Bảng xếp hạng', 'trophy'],
+        ['#/roadmap', 'Lộ trình 6 bậc', 'compass'],
+        ['#/world', 'Cõi Tri Thức 3D', 'cube'],
+        ['#/forum', 'Diễn đàn', 'inbox']
       ]
     }
   ];
   var NAV_MORE = [
+    ['#/chat', 'Trò chuyện', 'chat'],
+    ['#/rewards', 'Trung tâm thưởng', 'gift'],
+    ['#/graph', 'Vẽ đồ thị', 'trend'],
     ['#/assess', 'Đánh giá năng lực', 'target'],
-    ['#/plan', 'Lộ trình', 'cal'],
+    ['#/plan', 'Lộ trình học', 'cal'],
     ['#/stats', 'Thống kê', 'chart'],
     ['#/shared', 'Thư viện đề', 'file'],
     ['#/casio-sim', 'Mô phỏng Casio', 'calc'],
-    ['#/arena', 'Đấu trường xếp hạng', 'trophy'],
     ['#/u/me', 'Trang cá nhân', 'user'],
     ['#/cheat', 'Phát hiện gian lận', 'shield']
   ];

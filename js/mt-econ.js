@@ -186,7 +186,7 @@
           var cur = E.seasonId(now());
           var rows = r[0].docs.map(function (d) { return d.data(); }).filter(function (x) {
             if (!x || x.hidden || !x.uid) return false;
-            if (kind === 'pr' && !((x.mastered || 0) >= 1 && (x.attempts || 0) >= 1)) return false;           // cần ≥ 1 kỹ năng kiểm chứng + ≥ 1 bài thi hợp lệ
+            if (kind === 'pr' && !((x.pr || 0) > 0 || (x.mastered || 0) >= 1 || (x.attempts || 0) >= 1)) return false;
             if (kind === 'pp' && x.season !== cur) return false;                                                // chỉ tính mùa hiện tại
             if (kind === 'attempts' && !(x.attempts > 0)) return false; if (kind === 'records' && !(x.best10 > 0)) return false;
             if (scope === 'class') return me.className && x.className === me.className && x.school === me.school;

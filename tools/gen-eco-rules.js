@@ -121,7 +121,9 @@ function build() {
 
     // ----- Study-to-Unlock: Bảng xếp hạng 3 tab, Bản đồ chia sẻ (Bậc 3 >= 60%) & Đài Danh Vọng (Bậc 5 = 100%) -----
     function studyRate(u) {
-      return exists(${DB}/eco/$(u)/study/perfection) ? get(${DB}/eco/$(u)/study/perfection).data.get('accountPerfectionRate', 0) : 0;
+      return exists(${DB}/eco/$(u)/study/perfection)
+        ? get(${DB}/eco/$(u)/study/perfection).data.get('accountPerfectionRate', 0)
+        : (exists(${DB}/ecoPublic/$(u)) ? get(${DB}/ecoPublic/$(u)).data.get('pr', 0) : 0);
     }
     match /studyPublic/{uid} {
       allow read: if signedIn();

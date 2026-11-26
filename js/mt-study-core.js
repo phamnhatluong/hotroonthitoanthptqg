@@ -1,13 +1,7 @@
 /*
- * MTStudyCore — Deep Domain Core for the MathTutor Study-to-Unlock Platform.
- * Pure, deterministic, environment-agnostic (Node + Browser UMD: window.MTStudyCore & module.exports).
- *
- * Encapsulates:
- * 1. PrivilegeGateModule (6 Privilege Tiers @ 20% intervals, concentric Personal Plot bounds, QA rate simulator)
- * 2. PerfectionEngineModule (Qualifying Exam validation, PendingWeakness creation, 10x Remedial Drill state machine,
- *    Exam Perfection Rate, Account Perfection Rate with 5-exam campaign baseline, Perfection Score, PP/WM wallet hooks)
- * 3. LeaderboardModule (Perfection, Activity, and Per-Exam High-Score ranking + tie-breakers + next-20% progress)
- * 4. RealmMapCodec & RealmMapRepositoryModule (RLE + Base64URL + CRC32 map snapshots, Showcase Maps, Likes, Hall of Fame)
+ * MTStudyCore — Core Domain Engine for MathTutor's Firebase Perfection Rate,
+ * Additive 20%-Tier Privileges (unrestricted creative building in all chapters),
+ * 10x Remedial Mastery, Live Multi-Collection Firebase Leaderboard Merger, & Map Codec.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -19,62 +13,67 @@
   var REMEDIAL_REQUIRED_CORRECT = 10;
   var WORLD_GRID_SIZE = 64;
 
+  // CRITICAL CREATIVITY RULE: Every tier (0%..100%) grants full unrestricted survival/creative building
+  // across all unlocked chapters. Each 20% Perfection Rate tier adds bonus palettes, speed, & social features!
   var TIERS = [
     {
       tier: 0,
       minPct: 0,
       maxPct: 19.9,
-      name: 'Người Tập Sự',
-      enName: 'Locked Sandbox',
-      icon: 'lock',
-      color: '#64748B',
-      sandboxUnlocked: false,
-      activePlotSize: 0,
+      name: 'Người Khởi Hành',
+      enName: 'Core Builder',
+      icon: 'cube',
+      color: '#0D8A72',
+      sandboxUnlocked: true,
+      activePlotSize: 64,
+      miningSpeedMultiplier: 1.0,
+      saveSlots: 1,
       canVisitMaps: false,
       canLikeMaps: false,
       canFlyCreative: false,
       canPublishMap: false,
       canUsePortalsAndSignposts: false,
-      maxStoryChapter: 0,
-      canFightGuardianBoss: false,
+      maxStoryChapter: 4,
+      canFightGuardianBoss: true,
       canPlaceHallOfFameMonument: false,
       allBlueprintsUnlocked: false,
       hasLegendAura: false,
-      unlockedBlockTiers: [],
-      summaryVi: 'Xem trước Sảnh Tập Sự (Tutorial Hub); khóa xây dựng & sinh tồn. Hãy làm đề và hoàn thành Luyện Khắc Phục 10x để đạt 20%!',
+      unlockedBlockTiers: ['core'],
+      summaryVi: 'Tự do đào phá & xây dựng sáng tạo không giới hạn ở mọi chương đã mở khóa cùng bộ khối Minecraft cốt lõi.',
       perksVi: [
-        'Dạo bước xem trước Sảnh Tập Sự trung tâm',
-        'Xem bảng Đài Danh Vọng & Lộ trình 6 bậc',
-        'Liên kết trực tiếp tới bài Luyện Khắc Phục 10x'
+        'Xây dựng & sinh tồn tự do không giới hạn trên mọi chiều không gian đã mở',
+        'Bộ khối Minecraft gói tài nguyên cơ bản (cỏ, đất, đá, gỗ sồi, bàn chế tạo, lò nung, đuốc, nước)',
+        'Tham gia trọn vẹn cốt truyện 4 chương theo tiến độ học Toán'
       ]
     },
     {
       tier: 1,
       minPct: 20,
       maxPct: 39.9,
-      name: 'Người Khai Phá',
-      enName: 'Game Unlock',
+      name: 'Thợ Mỏ Tinh Anh',
+      enName: 'Expanded Palette & Fast Mine',
       icon: 'leaf',
-      color: '#0D8A72',
+      color: '#16A34A',
       sandboxUnlocked: true,
-      activePlotSize: 16,
+      activePlotSize: 64,
+      miningSpeedMultiplier: 1.35,
+      saveSlots: 3,
       canVisitMaps: false,
       canLikeMaps: false,
       canFlyCreative: false,
       canPublishMap: false,
       canUsePortalsAndSignposts: false,
-      maxStoryChapter: 1,
-      canFightGuardianBoss: false,
+      maxStoryChapter: 4,
+      canFightGuardianBoss: true,
       canPlaceHallOfFameMonument: false,
       allBlueprintsUnlocked: false,
       hasLegendAura: false,
-      unlockedBlockTiers: ['basic'],
-      summaryVi: 'Mở khóa thế giới 3D, ô đất cá nhân 16×16, khối cơ bản, vòng lặp sinh tồn và Chương 1 cốt truyện.',
+      unlockedBlockTiers: ['core', 'variants'],
+      summaryVi: 'Mở rộng bảng khối (nhiều loại gỗ, gạch đá, quặng, kính, băng), tăng 35% tốc độ đào và 3 ô lưu cá nhân.',
       perksVi: [
-        'Ô đất Voxel cá nhân 16×16 (đồng tâm)',
-        'Khối cơ bản (cỏ, đất, gỗ, đá, đuốc)',
-        'Chế độ Sinh tồn (Máu, Đói, Thể lực, Ngày/Đêm)',
-        'Chương 1: Bình Minh Trên Thung Lũng Nguyên Sinh'
+        'Mở khóa biến thể gỗ (Bạch dương, Vân sam, Anh đào), gạch đá rêu/nứt, kính, băng & quặng',
+        'Tăng tốc độ khai thác khối (+35%)',
+        'Mở khóa 3 ô sao lưu thế giới cá nhân'
       ]
     },
     {
@@ -82,57 +81,59 @@
       minPct: 40,
       maxPct: 59.9,
       name: 'Nhà Thám Hiểm',
-      enName: 'Explorer & Visit Mode',
+      enName: 'Visit Mode & Decor',
       icon: 'compass',
       color: '#2550D6',
       sandboxUnlocked: true,
-      activePlotSize: 32,
+      activePlotSize: 64,
+      miningSpeedMultiplier: 1.55,
+      saveSlots: 3,
       canVisitMaps: true,
       canLikeMaps: true,
       canFlyCreative: false,
       canPublishMap: false,
       canUsePortalsAndSignposts: false,
-      maxStoryChapter: 2,
-      canFightGuardianBoss: false,
+      maxStoryChapter: 4,
+      canFightGuardianBoss: true,
       canPlaceHallOfFameMonument: false,
       allBlueprintsUnlocked: false,
       hasLegendAura: false,
-      unlockedBlockTiers: ['basic', 'mid'],
-      summaryVi: 'Mở khóa Chế độ Tham quan (Visit Mode + Thích bản đồ), mở rộng ô đất lên 32×32, khối/công cụ bậc trung và Chương 2.',
+      unlockedBlockTiers: ['core', 'variants', 'decorative'],
+      summaryVi: 'Mở khóa Chế độ Tham quan thế giới người chơi khác trên Firebase (+ Thích) và bộ khối trang trí nội thất.',
       perksVi: [
-        'Tham quan bản đồ cộng đồng & Bản đồ Mẫu (chỉ-đọc + Thích)',
-        'Mở rộng đồng tâm ô đất lên 32×32',
-        'Khối xây dựng & công cụ đá/sắt bậc trung',
-        'Chương 2: Những Nhịp Cầu Cao Nguyên Đá'
+        'Tham quan thế giới chia sẻ trên Firebase & Bản đồ Mẫu (+ thả Thích)',
+        'Mở khóa Kệ sách, Thùng gỗ, Bí ngô phát sáng, Kiện rơm, Dưa hấu, Cửa & Hoa rừng',
+        'Tăng tốc độ khai thác khối (+55%)'
       ]
     },
     {
       tier: 3,
       minPct: 60,
       maxPct: 79.9,
-      name: 'Kiến Trúc Sư',
-      enName: 'Architect & Map Publishing',
+      name: 'Kiến Trúc Sư Bầu Trời',
+      enName: 'Creative Flight & World Publish',
       icon: 'hammer',
       color: '#D97706',
       sandboxUnlocked: true,
-      activePlotSize: 32,
+      activePlotSize: 64,
+      miningSpeedMultiplier: 1.85,
+      saveSlots: 5,
       canVisitMaps: true,
       canLikeMaps: true,
       canFlyCreative: true,
       canPublishMap: true,
       canUsePortalsAndSignposts: false,
-      maxStoryChapter: 3,
-      canFightGuardianBoss: false,
+      maxStoryChapter: 4,
+      canFightGuardianBoss: true,
       canPlaceHallOfFameMonument: false,
       allBlueprintsUnlocked: false,
       hasLegendAura: false,
-      unlockedBlockTiers: ['basic', 'mid', 'decorative_emissive'],
-      summaryVi: 'Mở khóa Bay Sáng tạo (Creative Flight), khối trang trí/phát sáng, Xuất bản & Chia sẻ mã bản đồ và Chương 3.',
+      unlockedBlockTiers: ['core', 'variants', 'decorative', 'emissive_arch'],
+      summaryVi: 'Mở khóa Bay Sáng tạo (nhấn đúp Space), khối kiến trúc phát sáng hiếm và Xuất bản Thế giới lên Firebase.',
       perksVi: [
-        'Chế độ Bay Sáng tạo (Creative Flight — phím F)',
-        'Khối trang trí & khối phát sáng ấm',
-        'Xuất bản bản đồ lên Cộng đồng & xuất mã chia sẻ nén',
-        'Chương 3: Tháp Quang Minh & Đôi Cánh Kiến Tạo'
+        'Chế độ Bay Sáng tạo (nhấn đúp Space)',
+        'Mở khóa Đá phát sáng (Glowstone), Thạch anh tím (Amethyst), Hắc diện thạch khóc & Gạch Thạch anh',
+        'Xuất bản thế giới cá nhân lên thư viện cộng đồng Firebase'
       ]
     },
     {
@@ -140,11 +141,13 @@
       minPct: 80,
       maxPct: 99.9,
       name: 'Bậc Thầy Kiến Tạo',
-      enName: 'Master Builder',
+      enName: 'Master Blocks & Warp Beacons',
       icon: 'crown',
       color: '#7C3AED',
       sandboxUnlocked: true,
       activePlotSize: 64,
+      miningSpeedMultiplier: 2.25,
+      saveSlots: 5,
       canVisitMaps: true,
       canLikeMaps: true,
       canFlyCreative: true,
@@ -155,13 +158,12 @@
       canPlaceHallOfFameMonument: false,
       allBlueprintsUnlocked: false,
       hasLegendAura: false,
-      unlockedBlockTiers: ['basic', 'mid', 'decorative_emissive', 'rare_crystal_vfx'],
-      summaryVi: 'Mở rộng tối đa ô đất 64×64, khối pha lê hiếm & VFX, Cổng dịch chuyển / Biển chỉ dẫn, Chương Cuối & Trùm Hộ Vệ.',
+      unlockedBlockTiers: ['core', 'variants', 'decorative', 'emissive_arch', 'rare_crystal'],
+      summaryVi: 'Mở rộng bán kính xây dựng cao cấp, khối Kim cương / Ngọc lục bảo / Netherite và Biển dịch chuyển tùy chỉnh.',
       perksVi: [
-        'Ô đất tối đa 64×64',
-        'Khối pha lê hiếm & hiệu ứng hạt VFX',
-        'Đặt Biển chỉ dẫn (Signpost) & Cổng dịch chuyển (Portal)',
-        'Chương 4: Lõi Tri Thức & Trận chiến Trùm Hộ Vệ Cổ Đại'
+        'Mở khóa Khối Kim cương, Ngọc lục bảo, Vàng, Sắt, Netherite & Mảnh vỡ cổ đại',
+        'Đặt Biển chỉ dẫn & Đèn hiệu dịch chuyển tùy chỉnh trên thế giới riêng',
+        'Tăng tốc độ khai thác tối đa (+125%)'
       ]
     },
     {
@@ -174,6 +176,8 @@
       color: '#E11D48',
       sandboxUnlocked: true,
       activePlotSize: 64,
+      miningSpeedMultiplier: 2.6,
+      saveSlots: 5,
       canVisitMaps: true,
       canLikeMaps: true,
       canFlyCreative: true,
@@ -184,31 +188,24 @@
       canPlaceHallOfFameMonument: true,
       allBlueprintsUnlocked: true,
       hasLegendAura: true,
-      unlockedBlockTiers: ['basic', 'mid', 'decorative_emissive', 'rare_crystal_vfx'],
-      summaryVi: 'Đỉnh cao 100% Hoàn hảo: đặt Đài Danh Vọng tại Sảnh trung tâm, mở toàn bộ Blueprint và hào quang Huyền Thoại.',
+      unlockedBlockTiers: ['core', 'variants', 'decorative', 'emissive_arch', 'rare_crystal', 'legend'],
+      summaryVi: '100% Điểm Hoàn Hảo: dựng Đài Danh Vọng tại Sảnh Overworld, mở toàn bộ khối đặc biệt và Hào quang Huyền Thoại.',
       perksVi: [
-        'Đặt Đài Danh Vọng cá nhân tại Sảnh Tập Sự chung',
-        'Mở khóa miễn phí toàn bộ bản thiết kế (Blueprints)',
-        'Hào quang Huyền Thoại (Legend Aura) trên Bảng Xếp Hạng'
+        'Dựng Đài Danh Vọng cá nhân tại Thánh Địa Cổng Overworld',
+        'Mở khóa toàn bộ khối đặc biệt, công trình mẫu & trang phục',
+        'Hào quang Huyền Thoại trên Bảng Xếp Hạng Firebase & trong thế giới 3D'
       ]
     }
   ];
 
   var FEATURE_REQ = {
-    sandbox: { minTier: 1, labelVi: 'Chế độ Xây dựng & Sinh tồn' },
-    survival: { minTier: 1, labelVi: 'Chế độ Sinh tồn & Ô đất 16×16' },
-    story_ch1: { minTier: 1, labelVi: 'Chương 1 Cốt truyện' },
-    visit_mode: { minTier: 2, labelVi: 'Chế độ Tham quan (Visit Mode)' },
-    like_map: { minTier: 2, labelVi: 'Thả tim bản đồ cộng đồng' },
-    plot_32: { minTier: 2, labelVi: 'Mở rộng ô đất 32×32' },
-    story_ch2: { minTier: 2, labelVi: 'Chương 2 Cốt truyện' },
-    creative_flight: { minTier: 3, labelVi: 'Chế độ Bay Sáng tạo (Creative Flight)' },
-    publish_map: { minTier: 3, labelVi: 'Xuất bản & Chia sẻ bản đồ' },
-    story_ch3: { minTier: 3, labelVi: 'Chương 3 Cốt truyện' },
-    plot_64: { minTier: 4, labelVi: 'Mở rộng ô đất tối đa 64×64' },
-    portals_signposts: { minTier: 4, labelVi: 'Cổng dịch chuyển & Biển chỉ dẫn' },
-    story_ch4: { minTier: 4, labelVi: 'Chương 4 & Trùm Hộ Vệ Cổ Đại' },
-    guardian_boss: { minTier: 4, labelVi: 'Khiêu chiến Trùm Hộ Vệ Cổ Đại' },
+    sandbox: { minTier: 0, labelVi: 'Xây dựng & Sinh tồn tự do' },
+    variants: { minTier: 1, labelVi: 'Bộ khối biến thể & Đào nhanh' },
+    visit_mode: { minTier: 2, labelVi: 'Chế độ Tham quan thế giới Firebase' },
+    like_map: { minTier: 2, labelVi: 'Thả Thích thế giới cộng đồng' },
+    creative_flight: { minTier: 3, labelVi: 'Bay Sáng tạo (nhấn đúp Space)' },
+    publish_map: { minTier: 3, labelVi: 'Xuất bản Thế giới lên Firebase' },
+    portals_signposts: { minTier: 4, labelVi: 'Biển chỉ dẫn & Điểm dịch chuyển tùy chỉnh' },
     hall_of_fame: { minTier: 5, labelVi: 'Đài Danh Vọng 100% Hoàn Hảo' }
   };
 
@@ -223,16 +220,14 @@
   }
 
   function plotBoundsForSize(size) {
-    var s = Number(size) || 0;
-    if (s <= 0) return null;
-    var clamped = Math.min(WORLD_GRID_SIZE, s);
-    var min = Math.floor((WORLD_GRID_SIZE - clamped) / 2);
-    var max = min + clamped - 1;
-    return { size: clamped, minX: min, maxX: max, minZ: min, maxZ: max };
+    var s = Math.max(16, Math.min(WORLD_GRID_SIZE, Number(size) || WORLD_GRID_SIZE));
+    var min = Math.floor((WORLD_GRID_SIZE - s) / 2);
+    var max = min + s - 1;
+    return { size: s, minX: min, maxX: max, minZ: min, maxZ: max };
   }
 
   // =========================================================================
-  // 1. PrivilegeGateModule
+  // 1. PrivilegeGateModule (Unrestricted Creativity + 20% Additive Perks)
   // =========================================================================
   function createPrivilegeGate() {
     var simulatedPct = null;
@@ -249,7 +244,6 @@
 
       var nextSpec = spec.tier < 5 ? TIERS[spec.tier + 1] : null;
       var nextMin = nextSpec ? nextSpec.minPct : null;
-      var rem = nextSpec ? Math.max(0.1, round1(nextMin - pct)) : 0;
       var bracketSpan = nextSpec ? nextMin - spec.minPct : 20;
       var bracketProgress = nextSpec
         ? Math.max(0, Math.min(100, round1(((pct - spec.minPct) / Math.max(1, bracketSpan)) * 100)))
@@ -263,9 +257,11 @@
         color: spec.color,
         ratePct: pct,
         simulated: !!isSim,
-        sandboxUnlocked: spec.sandboxUnlocked,
+        sandboxUnlocked: true,
         activePlotSize: spec.activePlotSize,
         plotBounds: plotBoundsForSize(spec.activePlotSize),
+        miningSpeedMultiplier: spec.miningSpeedMultiplier,
+        saveSlots: spec.saveSlots,
         canVisitMaps: spec.canVisitMaps,
         canLikeMaps: spec.canLikeMaps,
         canFlyCreative: spec.canFlyCreative,
@@ -287,30 +283,27 @@
       });
     }
 
+    // Unrestricted building in any unlocked world within world grid bounds [0..63]
     function canEditPlotCell(grant, x, z) {
-      if (!grant || !grant.sandboxUnlocked || !grant.plotBounds) return false;
-      var b = grant.plotBounds;
       var ix = Math.floor(Number(x));
       var iz = Math.floor(Number(z));
-      return ix >= b.minX && ix <= b.maxX && iz >= b.minZ && iz <= b.maxZ;
+      return ix >= 0 && ix < WORLD_GRID_SIZE && iz >= 0 && iz < WORLD_GRID_SIZE;
     }
 
     function checkAccess(grant, featureKey, pendingWeaknesses) {
       var g = grant || resolveGrant(0, false);
-      var req = FEATURE_REQ[featureKey] || { minTier: 1, labelVi: 'Tính năng này' };
+      var req = FEATURE_REQ[featureKey] || { minTier: 0, labelVi: 'Đặc quyền này' };
+      if (g.tier >= req.minTier) return { allowed: true, grant: g };
+
       var reqTierSpec = TIERS[req.minTier] || TIERS[1];
-      if (g.tier >= req.minTier) {
-        return { allowed: true, grant: g };
-      }
       var list = Array.isArray(pendingWeaknesses) ? pendingWeaknesses : [];
       var top = list.filter(function (w) { return w && w.status !== 'cleared'; })[0] || null;
-      var ctaHref = top
-        ? '#/remedial/' + encodeURIComponent(top.weaknessId)
-        : '#/exams';
+      var ctaHref = top ? '#/remedial/' + encodeURIComponent(top.weaknessId) : '#/exams';
       var ctaLabel = top
         ? 'Khắc phục 10x: ' + (top.archetypeTitle || top.archetypeId) + ' (' + (top.correctProgress || 0) + '/10)'
-        : 'Làm Đề Thi Chuẩn để mở khóa';
+        : 'Làm Đề Thi để tăng Tỷ lệ Hoàn hảo';
       var needed = round1(Math.max(0.1, reqTierSpec.minPct - g.ratePct));
+
       return {
         allowed: false,
         feature: featureKey,
@@ -319,8 +312,7 @@
         requiredPct: reqTierSpec.minPct,
         missingPct: needed,
         headlineVi: req.labelVi + ' mở khóa ở Bậc ' + reqTierSpec.tier + ' (' + reqTierSpec.minPct + '% Tỷ lệ Hoàn hảo)',
-        detailVi: 'Hiện tại bạn đạt ' + g.ratePct.toFixed(1) + '% (còn thiếu ' + needed.toFixed(1) + '%). ' +
-          (top ? 'Hoàn thành 10 câu đúng dạng "' + (top.archetypeTitle || top.archetypeId) + '" để tăng nhanh Tỷ lệ Hoàn hảo!' : 'Hãy hoàn thành đề thi thử và xóa sạch lỗi sai bằng Luyện Khắc Phục 10x.'),
+        detailVi: 'Bạn vẫn được xây dựng tự do mọi nơi! Tăng thêm ' + needed.toFixed(1) + '% Tỷ lệ Hoàn hảo để nhận đặc quyền cộng thêm này.',
         ctaHref: ctaHref,
         ctaLabel: ctaLabel,
         recommendedWeakness: top
@@ -328,26 +320,16 @@
     }
 
     function setSimulationOverride(pctOrNull) {
-      if (pctOrNull === null || pctOrNull === undefined || pctOrNull === '') {
-        simulatedPct = null;
-      } else {
-        simulatedPct = clampPct(pctOrNull);
-      }
-      listeners.slice().forEach(function (fn) {
-        try { fn(simulatedPct); } catch (_) {}
-      });
+      if (pctOrNull === null || pctOrNull === undefined || pctOrNull === '') simulatedPct = null;
+      else simulatedPct = clampPct(pctOrNull);
+      listeners.slice().forEach(function (fn) { try { fn(simulatedPct); } catch (_) {} });
       return simulatedPct;
     }
 
-    function getSimulationOverride() {
-      return simulatedPct;
-    }
-
+    function getSimulationOverride() { return simulatedPct; }
     function getEffectiveGrant(realRatePct) {
-      if (simulatedPct !== null) return resolveGrant(simulatedPct, true);
-      return resolveGrant(realRatePct, false);
+      return simulatedPct !== null ? resolveGrant(simulatedPct, true) : resolveGrant(realRatePct, false);
     }
-
     function onSimulationChange(fn) {
       if (typeof fn !== 'function') return function () {};
       listeners.push(fn);
@@ -368,7 +350,7 @@
   }
 
   // =========================================================================
-  // 2. In-Memory Progress Adapter + PerfectionEngineModule
+  // 2. PerfectionEngineModule + Firebase Leaderboard Merger
   // =========================================================================
   function emptyProfileState(uid) {
     return {
@@ -376,17 +358,140 @@
       name: 'Học sinh',
       className: '',
       school: '',
-      exams: {},            // examKey -> ExamMasteryRecord
-      weaknesses: {},       // weaknessId -> PendingWeaknessRecord
+      avatarUrl: '',
+      exams: {},
+      weaknesses: {},
       drillsCleared: 0,
       qualifyingAttempts: 0,
       currentAccuracyStreak: 0,
       bestAccuracyStreak: 0,
       accountPerfectionRate: 0,
       perfectionScore: 0,
+      externalPr: 0,
       tier: 0,
       updatedAt: 0
     };
+  }
+
+  /**
+   * Merges real Firebase Firestore documents from `ecoPublic`, `studyPublic`, `examScores`, and `publicUsers`
+   * into unified learner records for all 3 Leaderboard tabs — ZERO fake/sample rows.
+   */
+  function mergeFirebaseLeaderboardDocs(sources) {
+    sources = sources || {};
+    var byUid = {};
+
+    function ensure(uid) {
+      if (!byUid[uid]) byUid[uid] = emptyProfileState(uid);
+      return byUid[uid];
+    }
+
+    (sources.publicUserDocs || []).forEach(function (u) {
+      if (!u || !u.uid) return;
+      var r = ensure(u.uid);
+      if (u.name) r.name = u.name;
+      if (u.className) r.className = u.className;
+      if (u.school) r.school = u.school;
+      if (u.avatarUrl) r.avatarUrl = u.avatarUrl;
+    });
+
+    (sources.ecoPublicDocs || []).forEach(function (d) {
+      if (!d || !d.uid || d.hidden) return;
+      var r = ensure(d.uid);
+      if (d.name) r.name = d.name;
+      if (d.className) r.className = d.className;
+      if (d.school) r.school = d.school;
+      r.externalPr = Math.max(r.externalPr || 0, clampPct(d.pr || 0));
+      r.accountPerfectionRate = Math.max(r.accountPerfectionRate || 0, r.externalPr);
+      r.qualifyingAttempts = Math.max(r.qualifyingAttempts || 0, Number(d.attempts) || 0);
+      r.drillsCleared = Math.max(r.drillsCleared || 0, Number(d.mastered) || 0);
+      r.equipped = d.equipped || r.equipped || {};
+      r.updatedAt = Math.max(r.updatedAt || 0, Number(d.updatedAt) || 0);
+      if (Number(d.best10) > 0 && !Object.keys(r.exams).length) {
+        r.exams.firebase_best = {
+          examKey: 'firebase_best',
+          examName: 'Kỷ lục bài thi hợp lệ (Firebase)',
+          qualifying: true,
+          gradableCount: 10,
+          initialCorrectCount: Math.round(Number(d.best10)),
+          recoveredCount: 0,
+          examPerfectionRate: clampPct(d.pr || (Number(d.best10) * 10)),
+          isPerfected: Number(d.best10) >= 9.99 || Number(d.pr) >= 100,
+          bestScore10: Number(d.best10) || 0,
+          fastestDurationSec: 900,
+          weaknessIds: []
+        };
+      }
+    });
+
+    (sources.studyPublicDocs || []).forEach(function (s) {
+      if (!s || !s.uid || s.hidden) return;
+      var r = ensure(s.uid);
+      if (s.name) r.name = s.name;
+      if (s.className) r.className = s.className;
+      if (s.school) r.school = s.school;
+      if (s.avatarUrl) r.avatarUrl = s.avatarUrl;
+      if (s.exams && typeof s.exams === 'object') {
+        Object.keys(s.exams).forEach(function (ek) {
+          if (ek === 'firebase_best') return;
+          r.exams[ek] = s.exams[ek];
+        });
+        if (Object.keys(r.exams).length > 1) delete r.exams.firebase_best;
+      }
+      r.externalPr = Math.max(r.externalPr || 0, clampPct(s.accountPerfectionRate || 0));
+      r.accountPerfectionRate = Math.max(r.accountPerfectionRate || 0, r.externalPr);
+      r.perfectionScore = Math.max(r.perfectionScore || 0, Number(s.perfectionScore) || 0);
+      r.qualifyingAttempts = Math.max(r.qualifyingAttempts || 0, Number(s.qualifyingAttempts) || 0);
+      r.drillsCleared = Math.max(r.drillsCleared || 0, Number(s.drillsCleared) || 0);
+      r.bestAccuracyStreak = Math.max(r.bestAccuracyStreak || 0, Number(s.bestAccuracyStreak) || 0);
+      r.updatedAt = Math.max(r.updatedAt || 0, Number(s.updatedAt) || 0);
+    });
+
+    (sources.examScoreDocs || []).forEach(function (sc) {
+      if (!sc || !sc.uid) return;
+      var r = ensure(sc.uid);
+      if (sc.name && r.name === 'Học sinh') r.name = sc.name;
+      if (sc.className && !r.className) r.className = sc.className;
+      if (sc.school && !r.school) r.school = sc.school;
+      delete r.exams.firebase_best;
+
+      var ek = 'exam_' + String(sc.examName || sc.examId || 'thpt').toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 48);
+      var prev = r.exams[ek];
+      var score10 = Math.max(0, Math.min(10, Number(sc.score10) || 0));
+      var dur = Math.max(1, Number(sc.durationSec) || 600);
+      var pct = clampPct(sc.percent !== undefined ? sc.percent : score10 * 10);
+      if (!prev) {
+        r.exams[ek] = {
+          examKey: ek,
+          examName: String(sc.examName || ('Đề #' + sc.examId)),
+          qualifying: true,
+          gradableCount: Number(sc.questions) || 10,
+          initialCorrectCount: Number(sc.fullMark) || Math.round(score10),
+          recoveredCount: 0,
+          examPerfectionRate: pct,
+          isPerfected: pct >= 99.9 || score10 >= 9.99,
+          bestScore10: score10,
+          fastestDurationSec: dur,
+          weaknessIds: pct >= 99.9 ? [] : ['pending_cloud']
+        };
+      } else {
+        if (score10 > prev.bestScore10) {
+          prev.bestScore10 = score10;
+          prev.fastestDurationSec = dur;
+        } else if (score10 === prev.bestScore10 && dur < prev.fastestDurationSec) {
+          prev.fastestDurationSec = dur;
+        }
+        prev.examPerfectionRate = Math.max(prev.examPerfectionRate || 0, pct);
+        if (prev.examPerfectionRate >= 99.9) {
+          prev.examPerfectionRate = 100;
+          prev.isPerfected = true;
+          prev.weaknessIds = [];
+        }
+      }
+      r.updatedAt = Math.max(r.updatedAt || 0, Number(sc.submittedAt) || 0);
+    });
+
+    return Object.keys(byUid).map(function (uid) { return byUid[uid]; });
   }
 
   function createInMemoryProgressAdapter(seedProfiles) {
@@ -429,22 +534,23 @@
   }
 
   function recomputeExamPerfection(examRec, weaknessesMap) {
+    if (examRec.weaknessIds && examRec.weaknessIds[0] === 'pending_cloud') {
+      return examRec;
+    }
     var total = Math.max(1, Number(examRec.gradableCount) || 1);
     var initialCorrect = Number(examRec.initialCorrectCount) || 0;
     var recovered = 0;
     (examRec.weaknessIds || []).forEach(function (wid) {
-      var w = weaknessesMap[wid];
-      if (w && w.status === 'cleared') {
-        recovered += Number(w.missedQuestionCount) || 0;
-      }
+      var w = weaknessesMap && weaknessesMap[wid];
+      if (w && w.status === 'cleared') recovered += Number(w.missedQuestionCount) || 0;
     });
     var effectiveCorrect = Math.min(total, initialCorrect + recovered);
     var pr = round1((effectiveCorrect / total) * 100);
     examRec.recoveredCount = recovered;
     examRec.examPerfectionRate = pr;
-    examRec.isPerfected = pr >= 100 || (examRec.weaknessIds || []).every(function (wid) {
-      return weaknessesMap[wid] && weaknessesMap[wid].status === 'cleared';
-    });
+    examRec.isPerfected = pr >= 100 || ((examRec.weaknessIds || []).length > 0 && (examRec.weaknessIds || []).every(function (wid) {
+      return weaknessesMap && weaknessesMap[wid] && weaknessesMap[wid].status === 'cleared';
+    }) && initialCorrect + recovered >= total);
     if (examRec.isPerfected) examRec.examPerfectionRate = 100;
     return examRec;
   }
@@ -463,21 +569,26 @@
       return acc + (Number(e.examPerfectionRate) || 0);
     }, 0);
     var denom = Math.max(qualifyingExams.length, CAMPAIGN_EXAM_BASELINE);
-    var accountPr = qualifyingExams.length ? clampPct(sumExamPr / denom) : 0;
+    var computedPr = qualifyingExams.length ? clampPct(sumExamPr / denom) : 0;
+    var accountPr = state.externalPr ? Math.max(computedPr, clampPct(state.externalPr)) : computedPr;
 
     var perfectedCount = qualifyingExams.filter(function (e) { return e.isPerfected; }).length;
     var sumBestScorePts = qualifyingExams.reduce(function (acc, e) {
       return acc + Math.round(10 * (Number(e.bestScore10) || 0));
     }, 0);
     var streakCap = Math.min(100, Number(state.bestAccuracyStreak) || 0);
-    var perfectionScore =
+    var computedScore =
       1000 * perfectedCount +
       150 * (Number(state.drillsCleared) || 0) +
       sumBestScorePts +
-      25 * streakCap;
+      25 * streakCap +
+      (state.externalPr && !perfectedCount ? Math.round(state.externalPr * 25) : 0);
 
     state.accountPerfectionRate = accountPr;
-    state.perfectionScore = Math.round(perfectionScore);
+    state.perfectionScore = Math.max(Number(state.perfectionScore) || 0, Math.round(computedScore));
+    if (qualifyingExams.length && !state.externalPr) {
+      state.perfectionScore = Math.round(computedScore);
+    }
     var grant = gate.getEffectiveGrant(accountPr);
     state.tier = grant.tier;
     return grant;
@@ -486,13 +597,11 @@
   function buildMasterySnapshot(state, gate) {
     var realGrant = gate.resolveGrant(state.accountPerfectionRate || 0);
     var effectiveGrant = gate.getEffectiveGrant(state.accountPerfectionRate || 0);
-    var allWeaknesses = Object.keys(state.weaknesses || {}).map(function (k) {
-      return state.weaknesses[k];
-    });
+    var allWeaknesses = Object.keys(state.weaknesses || {}).map(function (k) { return state.weaknesses[k]; });
     var pending = allWeaknesses
       .filter(function (w) { return w && w.status !== 'cleared'; })
       .sort(function (a, b) {
-        return (b.missedQuestionCount - a.missedQuestionCount) || (b.correctProgress - a.correctProgress) || (a.createdAt - b.createdAt);
+        return (b.missedQuestionCount - a.missedQuestionCount) || (b.correctProgress - a.correctProgress) || ((a.createdAt || 0) - (b.createdAt || 0));
       });
     var cleared = allWeaknesses
       .filter(function (w) { return w && w.status === 'cleared'; })
@@ -506,6 +615,7 @@
       name: state.name,
       className: state.className,
       school: state.school,
+      avatarUrl: state.avatarUrl || '',
       accountPerfectionRate: state.accountPerfectionRate || 0,
       perfectionScore: state.perfectionScore || 0,
       qualifyingExamsCompleted: examsList.filter(function (e) { return e.qualifying !== false; }).length,
@@ -531,9 +641,7 @@
     var subscribers = [];
 
     function notify(snapshot) {
-      subscribers.slice().forEach(function (fn) {
-        try { fn(snapshot); } catch (_) {}
-      });
+      subscribers.slice().forEach(function (fn) { try { fn(snapshot); } catch (_) {} });
     }
 
     gate.onSimulationChange(function () {
@@ -550,6 +658,7 @@
         if (learner.name) rec.name = String(learner.name).slice(0, 80);
         if (learner.className !== undefined) rec.className = String(learner.className || '').slice(0, 40);
         if (learner.school !== undefined) rec.school = String(learner.school || '').slice(0, 100);
+        if (learner.avatarUrl) rec.avatarUrl = String(learner.avatarUrl);
       }
       return rec;
     }
@@ -558,14 +667,12 @@
       var ts = nowFn();
       var state = await loadOrInit(learner);
       var tierBefore = gate.resolveGrant(state.accountPerfectionRate || 0).tier;
-
       var examKey = String(submission.examKey || ('exam_' + submission.examId || 'custom')).trim();
       var qualifying = isQualifyingSubmission(submission);
       var items = Array.isArray(submission.items) ? submission.items : [];
       var gradable = items.filter(function (it) { return it && it.type !== 'essay'; });
       var totalGradable = Math.max(1, gradable.length);
 
-      // Update accuracy streak across exam items
       gradable.forEach(function (it) {
         var fullItemCorrect = it.correct === true && (it.points === undefined || Number(it.score) >= Number(it.points) - 1e-9);
         if (fullItemCorrect) {
@@ -579,13 +686,14 @@
       });
 
       if (!qualifying) {
+        recomputeLearnerTotals(state, gate);
         state.updatedAt = ts;
         await storage.saveLearnerRecord(state.uid, state);
         var snapNonQual = buildMasterySnapshot(state, gate);
         notify(snapNonQual);
         return {
           qualifying: false,
-          reasonVi: 'Đề thi cần tối thiểu 10 câu (hoặc đề chuẩn), làm tối thiểu 3 phút và trả lời ít nhất 50% số câu để tính vào Tỷ lệ Hoàn hảo & Bảng xếp hạng.',
+          reasonVi: 'Đề thi cần tối thiểu 10 câu (hoặc đề chuẩn), làm tối thiểu 3 phút và trả lời ít nhất 50% số câu để tính vào Tỷ lệ Hoàn hảo & Bảng xếp hạng Firebase.',
           examPerfectionRate: null,
           tierBefore: tierBefore,
           tierAfter: snapNonQual.grant.tier,
@@ -594,7 +702,6 @@
         };
       }
 
-      // Group missed items by Question Archetype
       var wrongByArch = {};
       var correctCount = 0;
       gradable.forEach(function (it) {
@@ -624,8 +731,6 @@
 
       var durSec = Math.max(1, Math.round(Number(submission.durationSec) || 0));
       var rawScore10 = Math.max(0, Math.min(10, Math.round(Number(submission.score10 || 0) * 100) / 100));
-
-      // Decide whether this sitting supersedes the tracked perfection baseline for examKey
       var newInitialRatio = correctCount / totalGradable;
       var prevEffectiveRatio = prevExam ? (prevExam.examPerfectionRate || 0) / 100 : -1;
 
@@ -660,7 +765,6 @@
         examRec.fastestDurationSec = durSec;
       }
 
-      // Update tracked weaknesses for this exam if first time OR if this attempt improves/matches baseline without discarding partial progress!
       if (!prevExam || newInitialRatio >= prevEffectiveRatio) {
         examRec.gradableCount = totalGradable;
         examRec.initialCorrectCount = correctCount;
@@ -671,7 +775,6 @@
           nextWeakIds.push(wid);
           var existingW = state.weaknesses[wid];
           if (existingW) {
-            // Preserve existing k/10 progress if still pending; if previously cleared on an older attempt, reopen ONLY if missed again in a higher-baseline retake
             existingW.missedQuestionCount = info.missedCount;
             existingW.archetypeTitle = info.archetypeTitle || existingW.archetypeTitle;
             if (existingW.status === 'cleared') {
@@ -699,7 +802,6 @@
             };
           }
         });
-        // Any previously pending weakness on this exam that the learner answered 100% right on this retake is now resolved!
         (examRec.weaknessIds || []).forEach(function (oldWid) {
           if (nextWeakIds.indexOf(oldWid) < 0 && state.weaknesses[oldWid] && state.weaknesses[oldWid].status !== 'cleared') {
             state.weaknesses[oldWid].status = 'cleared';
@@ -745,7 +847,6 @@
       if (!alreadySeen && !wasCleared) {
         seen.push(fp);
         if (seen.length > 250) seen.splice(0, seen.length - 250);
-
         if (stepResult && stepResult.correct) {
           w.correctProgress = Math.min(REMEDIAL_REQUIRED_CORRECT, (Number(w.correctProgress) || 0) + 1);
           state.currentAccuracyStreak = (state.currentAccuracyStreak || 0) + 1;
@@ -758,7 +859,6 @@
             state.drillsCleared = (state.drillsCleared || 0) + 1;
           }
         } else {
-          // Non-punitive on k/10 progress, resets consecutive accuracy streak
           state.currentAccuracyStreak = 0;
         }
         w.updatedAt = ts;
@@ -806,7 +906,7 @@
   }
 
   // =========================================================================
-  // 3. LeaderboardModule (3 Competitive Views + Progression Header)
+  // 3. LeaderboardModule (3 Competitive Tabs)
   // =========================================================================
   function createLeaderboardModule(opts) {
     opts = opts || {};
@@ -824,7 +924,6 @@
       var all = await storage.listAllLearnerRecords();
       all.forEach(function (r) { recomputeLearnerTotals(r, gate); });
 
-      // Collect available exams across all records for the Exam High-Score selector
       var examCatalogMap = {};
       all.forEach(function (r) {
         Object.keys(r.exams || {}).forEach(function (ek) {
@@ -846,19 +945,23 @@
       var rows = [];
       if (tab === 'perfection') {
         rows = filtered
-          .filter(function (r) { return Object.keys(r.exams || {}).length > 0 || r.uid === viewerId; })
+          .filter(function (r) {
+            return (r.accountPerfectionRate > 0 || Object.keys(r.exams || {}).length > 0 || (r.qualifyingAttempts || 0) > 0 || r.uid === viewerId);
+          })
           .map(function (r) {
             var g = gate.resolveGrant(r.accountPerfectionRate || 0);
+            var examsLen = Math.max(Object.keys(r.exams || {}).length, Number(r.qualifyingAttempts) || 0);
+            var perfCount = Object.keys(r.exams || {}).filter(function (k) { return r.exams[k].isPerfected; }).length;
             return {
               uid: r.uid,
               name: r.name || 'Học sinh',
               className: r.className || '',
               school: r.school || '',
-              isSample: !!r.isSample,
+              avatarUrl: r.avatarUrl || '',
               accountPerfectionRate: r.accountPerfectionRate || 0,
               perfectionScore: r.perfectionScore || 0,
-              perfectedExamsCount: Object.keys(r.exams || {}).filter(function (k) { return r.exams[k].isPerfected; }).length,
-              qualifyingExamsCompleted: Object.keys(r.exams || {}).length,
+              perfectedExamsCount: perfCount,
+              qualifyingExamsCompleted: examsLen,
               remedialDrillsCleared: r.drillsCleared || 0,
               tier: g.tier,
               tierName: g.tierName,
@@ -877,7 +980,9 @@
           });
       } else if (tab === 'activity') {
         rows = filtered
-          .filter(function (r) { return (r.qualifyingAttempts || Object.keys(r.exams || {}).length || r.drillsCleared) > 0 || r.uid === viewerId; })
+          .filter(function (r) {
+            return ((r.qualifyingAttempts || Object.keys(r.exams || {}).length || r.drillsCleared) > 0 || r.uid === viewerId);
+          })
           .map(function (r) {
             var g = gate.resolveGrant(r.accountPerfectionRate || 0);
             var examsDone = Math.max(Number(r.qualifyingAttempts) || 0, Object.keys(r.exams || {}).length);
@@ -887,7 +992,7 @@
               name: r.name || 'Học sinh',
               className: r.className || '',
               school: r.school || '',
-              isSample: !!r.isSample,
+              avatarUrl: r.avatarUrl || '',
               qualifyingExamsCompleted: examsDone,
               remedialDrillsCleared: drills,
               activityIndex: drills * 2 + examsDone,
@@ -909,7 +1014,6 @@
             );
           });
       } else {
-        // tab === 'exam_highscore'
         rows = filtered
           .filter(function (r) { return activeExamKey && r.exams && r.exams[activeExamKey]; })
           .map(function (r) {
@@ -920,7 +1024,7 @@
               name: r.name || 'Học sinh',
               className: r.className || '',
               school: r.school || '',
-              isSample: !!r.isSample,
+              avatarUrl: r.avatarUrl || '',
               examKey: activeExamKey,
               examName: ex.examName,
               bestScore10: ex.bestScore10 || 0,
@@ -964,15 +1068,13 @@
   }
 
   // =========================================================================
-  // 4. RealmMapCodec & RealmMapRepositoryModule (Snapshots + Showcase Maps + HoF)
+  // 4. RealmMapCodec & RealmMapRepositoryModule
   // =========================================================================
   function crc32(str) {
     var crc = -1;
     for (var i = 0; i < str.length; i++) {
       crc ^= str.charCodeAt(i);
-      for (var j = 0; j < 8; j++) {
-        crc = (crc >>> 1) ^ (0xEDB88320 & -(crc & 1));
-      }
+      for (var j = 0; j < 8; j++) crc = (crc >>> 1) ^ (0xEDB88320 & -(crc & 1));
     }
     return (crc ^ -1) >>> 0;
   }
@@ -999,9 +1101,7 @@
   function base64UrlToUtf8(b64url) {
     var b64 = String(b64url || '').replace(/-/g, '+').replace(/_/g, '/');
     while (b64.length % 4) b64 += '=';
-    if (typeof Buffer !== 'undefined') {
-      return Buffer.from(b64, 'base64').toString('utf8');
-    }
+    if (typeof Buffer !== 'undefined') return Buffer.from(b64, 'base64').toString('utf8');
     var bin = atob(b64);
     var bytes = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -1010,15 +1110,14 @@
 
   function encodeMapSnapshot(snapshot) {
     snapshot = snapshot || {};
-    // Palette + linear coordinate packing for compact shareable map snapshots
     var palette = [];
     var palIdx = {};
     var packedBlocks = [];
-    (snapshot.blocks || []).slice(0, 20000).forEach(function (b) {
+    (snapshot.blocks || []).slice(0, 24000).forEach(function (b) {
       var x = Math.max(0, Math.min(63, Math.floor(Number(b[0]) || 0)));
-      var y = Math.max(0, Math.min(31, Math.floor(Number(b[1]) || 0)));
+      var y = Math.max(0, Math.min(47, Math.floor(Number(b[1]) || 0)));
       var z = Math.max(0, Math.min(63, Math.floor(Number(b[2]) || 0)));
-      var name = sanitizePlainText(b[3] || 'air', 32) || 'air';
+      var name = sanitizePlainText(b[3] || 'air', 40) || 'air';
       if (palIdx[name] === undefined) {
         palIdx[name] = palette.length;
         palette.push(name);
@@ -1028,7 +1127,6 @@
     });
     packedBlocks.sort(function (a, b) { return a[0] - b[0]; });
 
-    // RLE on contiguous coordinates with identical palette index
     var rle = [];
     for (var i = 0; i < packedBlocks.length; i++) {
       var cur = packedBlocks[i];
@@ -1048,7 +1146,7 @@
     var signposts = (snapshot.signposts || []).slice(0, 32).map(function (s) {
       return {
         x: Math.max(0, Math.min(63, Math.floor(Number(s.x) || 32))),
-        y: Math.max(1, Math.min(31, Math.floor(Number(s.y) || 6))),
+        y: Math.max(1, Math.min(47, Math.floor(Number(s.y) || 6))),
         z: Math.max(0, Math.min(63, Math.floor(Number(s.z) || 32))),
         text: sanitizePlainText(s.text, 140)
       };
@@ -1057,10 +1155,10 @@
     var portals = (snapshot.portals || []).slice(0, 16).map(function (p) {
       return {
         x: Math.max(0, Math.min(63, Math.floor(Number(p.x) || 32))),
-        y: Math.max(1, Math.min(31, Math.floor(Number(p.y) || 6))),
+        y: Math.max(1, Math.min(47, Math.floor(Number(p.y) || 6))),
         z: Math.max(0, Math.min(63, Math.floor(Number(p.z) || 32))),
         targetX: Math.max(0, Math.min(63, Math.floor(Number(p.targetX) || 32))),
-        targetY: Math.max(1, Math.min(31, Math.floor(Number(p.targetY) || 6))),
+        targetY: Math.max(1, Math.min(47, Math.floor(Number(p.targetY) || 6))),
         targetZ: Math.max(0, Math.min(63, Math.floor(Number(p.targetZ) || 32))),
         label: sanitizePlainText(p.label || 'Cổng Dịch Chuyển', 60)
       };
@@ -1068,9 +1166,9 @@
 
     var payloadObj = {
       v: 1,
-      t: sanitizePlainText(snapshot.title || 'Bản Đồ Cõi Tri Thức', 60),
+      t: sanitizePlainText(snapshot.title || 'Thế Giới Minecraft Toán Học', 60),
       d: sanitizePlainText(snapshot.desc || '', 160),
-      th: sanitizePlainText(snapshot.theme || 'meadow', 24),
+      th: sanitizePlainText(snapshot.theme || 'overworld', 24),
       s: Number(snapshot.seed) || 42,
       p: palette,
       b: rle,
@@ -1111,7 +1209,7 @@
       version: 1,
       title: sanitizePlainText(obj.t, 60),
       desc: sanitizePlainText(obj.d, 160),
-      theme: obj.th || 'meadow',
+      theme: obj.th || 'overworld',
       seed: Number(obj.s) || 42,
       blocks: blocks,
       signposts: Array.isArray(obj.sp) ? obj.sp : [],
@@ -1120,96 +1218,79 @@
   }
 
   function buildShowcaseMaps() {
-    // 1. Thư Viện Hình Học Cổ (Ancient Geometry Library)
     var b1 = [];
     for (var x = 26; x <= 38; x++) {
       for (var z = 26; z <= 38; z++) {
-        b1.push([x, 5, z, (x + z) % 2 === 0 ? 'brick' : 'stone']);
+        b1.push([x, 6, z, (x + z) % 2 === 0 ? 'stone_bricks' : 'quartz_bricks']);
         if ((x === 26 || x === 38) && (z === 26 || z === 38)) {
-          for (var y = 6; y <= 11; y++) b1.push([x, y, z, 'pillar']);
-          b1.push([x, 12, z, 'lantern']);
+          for (var y = 7; y <= 12; y++) b1.push([x, y, z, 'quartz_pillar']);
+          b1.push([x, 13, z, 'glowstone']);
         }
       }
     }
-    for (var rx = 28; rx <= 36; rx++) {
-      for (var rz = 28; rz <= 36; rz++) b1.push([rx, 11, rz, 'roof']);
-    }
+    b1.push([32, 7, 32, 'bookshelf']);
+    b1.push([33, 7, 32, 'crafting_table']);
 
-    // 2. Đài Thiên Văn Đạo Hàm (Calculus Sky Observatory)
     var b2 = [];
     for (var t = 0; t < 14; t++) {
       var sx = 32 + Math.round(Math.cos(t * 0.55) * 4);
       var sz = 32 + Math.round(Math.sin(t * 0.55) * 4);
-      b2.push([sx, 5 + t, sz, 'brick']);
-      if (t % 3 === 0) b2.push([sx, 6 + t, sz, 'lantern']);
+      b2.push([sx, 6 + t, sz, 'end_stone_bricks']);
+      if (t % 3 === 0) b2.push([sx, 7 + t, sz, 'torch']);
     }
     for (var px = 29; px <= 35; px++) {
-      for (var pz = 29; pz <= 35; pz++) {
-        b2.push([px, 18, pz, 'glass']);
-      }
+      for (var pz = 29; pz <= 35; pz++) b2.push([px, 19, pz, 'glass']);
     }
-    b2.push([32, 19, 32, 'crystal']);
+    b2.push([32, 20, 32, 'amethyst_block']);
 
-    // 3. Thành Phố Pha Lê Oxyz (Oxyz Crystal Sanctum)
     var b3 = [];
     for (var i = -6; i <= 6; i++) {
-      b3.push([32 + i, 6, 32, 'led']);
-      b3.push([32, 6, 32 + i, 'crystal']);
-      if (i >= 0) b3.push([32, 6 + i, 32, 'crystal']);
+      b3.push([32 + i, 7, 32, 'emerald_block']);
+      b3.push([32, 7, 32 + i, 'diamond_block']);
+      if (i >= 0) b3.push([32, 7 + i, 32, 'gold_block']);
     }
 
     var rawList = [
       {
         mapId: 'showcase_geometry_library',
         ownerId: 'showcase_curator',
-        ownerName: 'Học Viện MathTutor [Bản đồ Mẫu]',
+        ownerName: 'Thư Viện Mẫu MathTutor',
         isShowcase: true,
         title: 'Thư Viện Hình Học Cổ Đại',
-        desc: 'Đền thờ đối xứng tâm với bốn trụ đá hoa cương và mái vòm cổ điển.',
-        theme: 'meadow',
+        desc: 'Đền thờ gạch đá và cột thạch anh đối xứng tâm với kệ sách Toán học.',
+        theme: 'overworld',
         seed: 101,
-        likes: 48,
+        likes: 12,
         blocks: b1,
-        signposts: [
-          { x: 32, y: 6, z: 26, text: 'Thư Viện Hình Học Cổ — Chào mừng Nhà Thám Hiểm Bậc 2+!' },
-          { x: 32, y: 6, z: 32, text: 'Mẹo: Đạt 60% Tỷ lệ Hoàn hảo để mở khóa Bay Sáng Tạo & Xuất bản đảo riêng.' }
-        ],
-        portals: [
-          { x: 32, y: 6, z: 37, targetX: 32, targetY: 12, targetZ: 32, label: 'Lên Đỉnh Mái Vòm' }
-        ]
+        signposts: [{ x: 32, y: 7, z: 27, text: 'Thư Viện Hình Học Cổ — Mở khóa Tham quan từ 40% Tỷ lệ Hoàn hảo!' }],
+        portals: []
       },
       {
         mapId: 'showcase_calculus_observatory',
         ownerId: 'showcase_curator',
-        ownerName: 'Học Viện MathTutor [Bản đồ Mẫu]',
+        ownerName: 'Thư Viện Mẫu MathTutor',
         isShowcase: true,
         title: 'Đài Thiên Văn Đạo Hàm',
-        desc: 'Tháp xoắn ốc vươn lên tầng mây với sàn kính ngắm sao và cổng dịch chuyển.',
-        theme: 'snow',
+        desc: 'Tháp gạch End xoắn ốc vươn lên tầng mây với sàn kính quan sát.',
+        theme: 'overworld',
         seed: 202,
-        likes: 64,
+        likes: 18,
         blocks: b2,
-        signposts: [
-          { x: 32, y: 6, z: 28, text: 'Bước vào Cổng Dịch Chuyển phía trước để bay thẳng lên Đài Quan Sát tầng 19!' }
-        ],
-        portals: [
-          { x: 32, y: 6, z: 30, targetX: 32, targetY: 19, targetZ: 30, label: 'Tới Đài Kính Tầng Mây' }
-        ]
+        signposts: [{ x: 32, y: 7, z: 29, text: 'Đài Thiên Văn Đạo Hàm — Đỉnh kính tầng 19!' }],
+        portals: [{ x: 32, y: 7, z: 30, targetX: 32, targetY: 20, targetZ: 30, label: 'Lên Đài Kính' }]
       },
       {
         mapId: 'showcase_oxyz_crystal',
         ownerId: 'showcase_curator',
-        ownerName: 'Học Viện MathTutor [Bản đồ Mẫu]',
+        ownerName: 'Thư Viện Mẫu MathTutor',
         isShowcase: true,
-        title: 'Trục Tọa Độ Pha Lê Oxyz',
-        desc: 'Mô hình hệ trục không gian ba chiều Oxyz dựng từ pha lê phát sáng và đèn hiệu.',
-        theme: 'night',
+        title: 'Hệ Trục Không Gian Oxyz',
+        desc: 'Mô hình ba trục tọa độ Ox, Oy, Oz từ khối Ngọc lục bảo, Kim cương và Vàng.',
+        theme: 'overworld',
         seed: 303,
-        likes: 91,
+        likes: 25,
         blocks: b3,
-        signposts: [
-          { x: 32, y: 7, z: 33, text: 'Gốc tọa độ O(32, 6, 32): Ba tia phát sáng biểu diễn ba trục Ox, Oy, Oz.' }
-        ],
+        signposts: [{ x: 32, y: 8, z: 33, text: 'Gốc tọa độ O(32, 7, 32) trong không gian ba chiều Oxyz.' }],
         portals: []
       }
     ];
@@ -1235,11 +1316,9 @@
 
   function createInMemoryRealmAdapter() {
     var published = new Map();
-    var likes = new Map(); // `${mapId}::${uid}` -> true
-    var monuments = new Map(); // ownerId -> monument
-    SHOWCASE_MAPS.forEach(function (m) {
-      published.set(m.mapId, JSON.parse(JSON.stringify(m)));
-    });
+    var likes = new Map();
+    var monuments = new Map();
+    SHOWCASE_MAPS.forEach(function (m) { published.set(m.mapId, JSON.parse(JSON.stringify(m))); });
 
     return {
       kind: 'memory',
@@ -1267,9 +1346,7 @@
         }
         return { liked: liked, likes: m.likes };
       },
-      async hasLiked(uid, mapId) {
-        return likes.has(mapId + '::' + uid);
-      },
+      async hasLiked(uid, mapId) { return likes.has(mapId + '::' + uid); },
       async upsertMonument(monumentDoc) {
         var copy = JSON.parse(JSON.stringify(monumentDoc));
         monuments.set(copy.ownerId, copy);
@@ -1288,17 +1365,14 @@
 
     async function listVisitableMaps(viewerId) {
       var list = await storage.listPublishedMaps();
-      // Ensure Showcase Maps are always present
       var byId = {};
       list.forEach(function (m) { byId[m.mapId] = m; });
       SHOWCASE_MAPS.forEach(function (sm) {
-        if (!byId[sm.mapId]) {
-          byId[sm.mapId] = JSON.parse(JSON.stringify(sm));
-        }
+        if (!byId[sm.mapId]) byId[sm.mapId] = JSON.parse(JSON.stringify(sm));
       });
       var merged = Object.keys(byId).map(function (k) { return byId[k]; });
       merged.sort(function (a, b) {
-        return (b.likes || 0) - (a.likes || 0) || (b.updatedAt || 0) - (a.updatedAt || 0);
+        return (a.isShowcase === b.isShowcase ? 0 : a.isShowcase ? 1 : -1) || (b.likes || 0) - (a.likes || 0) || (b.updatedAt || 0) - (a.updatedAt || 0);
       });
       if (viewerId && storage.hasLiked) {
         for (var i = 0; i < merged.length; i++) {
@@ -1311,7 +1385,7 @@
     async function publishMap(ownerId, payload, grant) {
       var g = grant || gate.resolveGrant(0);
       if (!g.canPublishMap) {
-        throw new Error('Cần đạt Bậc 3 (60% Tỷ lệ Hoàn hảo) trở lên để xuất bản bản đồ.');
+        throw new Error('Cần đạt Bậc 3 (60% Tỷ lệ Hoàn hảo) trở lên để xuất bản bản đồ lên cộng đồng Firebase.');
       }
       var decoded = decodeMapSnapshot(payload.snapshotCode);
       var doc = {
@@ -1319,9 +1393,9 @@
         ownerId: ownerId,
         ownerName: sanitizePlainText(payload.ownerName || 'Kiến Trúc Sư', 60),
         isShowcase: false,
-        title: sanitizePlainText(payload.title || decoded.title || 'Đảo Cõi Tri Thức', 60),
+        title: sanitizePlainText(payload.title || decoded.title || 'Thế Giới Cõi Tri Thức', 60),
         desc: sanitizePlainText(payload.desc || decoded.desc || '', 160),
-        theme: decoded.theme || 'meadow',
+        theme: decoded.theme || 'overworld',
         seed: decoded.seed || 42,
         likes: Number(payload.likes) || 0,
         snapshotCode: payload.snapshotCode,
@@ -1380,6 +1454,7 @@
     sanitizePlainText: sanitizePlainText,
     encodeMapSnapshot: encodeMapSnapshot,
     decodeMapSnapshot: decodeMapSnapshot,
+    mergeFirebaseLeaderboardDocs: mergeFirebaseLeaderboardDocs,
     createPrivilegeGate: createPrivilegeGate,
     createInMemoryProgressAdapter: createInMemoryProgressAdapter,
     createPerfectionEngine: createPerfectionEngine,

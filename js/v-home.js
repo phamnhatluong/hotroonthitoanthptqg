@@ -22,10 +22,12 @@
     var u = App.state.user;
     var dashP = u ? App.get('/api/dashboard').catch(function () { return null; }) : Promise.resolve(null);
     var snapP = window.MTPlatform ? window.MTPlatform.getMySnapshot().catch(function () { return null; }) : Promise.resolve(null);
+    var campP = window.MTPlatform && window.MTPlatform.loadCampaignProgress ? window.MTPlatform.loadCampaignProgress().catch(function () { return null; }) : Promise.resolve(null);
 
-    return Promise.all([dashP, snapP]).then(function (pair) {
+    return Promise.all([dashP, snapP, campP]).then(function (pair) {
       var d = pair[0];
       var snap = pair[1];
+      var camp = pair[2];
       var g = snap ? snap.grant : null;
       var topWeak = snap && snap.pendingWeaknesses && snap.pendingWeaknesses[0];
       var root = h('div', { class: 'stag hm-page' });
@@ -64,7 +66,7 @@
           h('a', { class: 'u425-go', href: u ? contHref : '#/learn' }, contLabel, arrSvg),
           h('a', { class: 'btn lg', href: '#/exams' }, App.icon('file'), 'Thi thử'),
           h('a', { class: 'btn lg', href: '#/leaderboards' }, App.icon('trophy'), 'Bảng xếp hạng'),
-          h('a', { class: 'btn lg', href: '#/world' }, App.icon('cube'), g && g.sandboxUnlocked ? 'Vào Cõi Tri Thức 3D' : 'Sảnh Tập Sự 3D')
+          h('a', { class: 'btn lg', href: '#/world' }, App.icon('cube'), 'Thế Giới Minecraft 3D')
         )
       );
       if (window.LucianUI && LucianUI.attachHero) LucianUI.attachHero(hello);
@@ -111,23 +113,26 @@
                 )
           ),
 
-          // Cột phải: Cổng Phóng Thế Giới Mở 3D (Game Launcher)
+          // Cột phải: Cổng Phóng Thế Giới Mở Minecraft 3D (Unrestricted Creativity + 4 Chapters + Dragon Egg)
           h('div', { class: 'card col hm-game-launcher' },
             h('div', { class: 'row sp' },
-              h('h2', { style: { margin: 0 } }, 'Cõi Tri Thức 3D'),
-              h('span', { class: 'tag ' + (g.sandboxUnlocked ? 'ok' : 'warn') },
-                App.icon(g.sandboxUnlocked ? 'cube' : 'lock'),
-                g.sandboxUnlocked ? ('Ô đất ' + g.activePlotSize + '×' + g.activePlotSize + ' · Chương ' + g.maxStoryChapter) : 'Sảnh Tập Sự (< 20%)'
+              h('h2', { style: { margin: 0 } }, 'Thế Giới Minecraft 3D'),
+              h('span', { class: 'tag ok' },
+                App.icon('cube'),
+                camp && camp.hasDragonEgg
+                  ? 'Sở hữu Trứng Rồng · 4/4 Chương'
+                  : ('Sáng tạo tự do · Mở ' + ((camp && camp.unlockedChapters ? camp.unlockedChapters.length : 1)) + '/4 Chương')
               )
             ),
             h('p', { class: 'small muted', style: { margin: '2px 0 6px' } }, g.summaryVi),
             h('div', { class: 'hm-tier-chips' },
               [
-                ['20%', 'Ô đất 16×16 & Chương 1', g.tier >= 1],
-                ['40%', 'Tham quan & 32×32', g.tier >= 2],
-                ['60%', 'Bay Sáng tạo & Xuất bản', g.tier >= 3],
-                ['80%', '64×64 & Trùm Cuối', g.tier >= 4],
-                ['100%', 'Đài Danh Vọng', g.tier >= 5]
+                ['0%+', 'Sáng tạo tự do & Lớp 9 Overworld', true],
+                ['20%', 'Gỗ/Đá/Quặng đa sắc', g.tier >= 1],
+                ['40%', 'Tham quan & Thả tim', g.tier >= 2],
+                ['60%', 'Bay 2×Space & Xuất bản', g.tier >= 3],
+                ['80%', 'Khối Quý Hiếm & Biển Dịch Chuyển', g.tier >= 4],
+                ['100%', 'Đài Danh Vọng Huyền Thoại', g.tier >= 5]
               ].map(function (m) {
                 return h('span', { class: 'hm-chip' + (m[2] ? ' on' : '') },
                   App.icon(m[2] ? 'check' : 'lock'),
@@ -137,10 +142,10 @@
             ),
             h('div', { class: 'row sp', style: { marginTop: 'auto', paddingTop: '8px' } },
               h('a', { class: 'btn pri', href: '#/world' },
-                App.icon(g.sandboxUnlocked ? 'play' : 'eye'),
-                g.sandboxUnlocked ? 'Vào Thế Giới 3D Ngay' : 'Dạo Sảnh Tập Sự 3D'
+                App.icon('play'),
+                camp && camp.hasDragonEgg ? 'Trứng Rồng: Dịch Chuyển Vào Minecraft' : 'Vào Thế Giới Minecraft 3D'
               ),
-              h('a', { class: 'btn', href: '#/leaderboards' }, App.icon('trophy'), 'Đua Top')
+              h('a', { class: 'btn', href: '#/leaderboards' }, App.icon('trophy'), 'Bảng Xếp Hạng Trực Tuyến')
             )
           )
         );
@@ -184,7 +189,7 @@
           h('div', { class: 'grid g3' },
             tile('book', 'Học từ con số 0 (v2)', 'Bài giảng giải thích từng ký hiệu và ví dụ kiểm chứng cho người mất gốc.', '#/learn'),
             tile('file', 'Đề cương THPT Nguyễn Du', '210 câu đề cương nguyên bản hoặc đề sinh mới đúng ma trận giữa kì.', '#/exams/nguyen-du'),
-            tile('target', 'Thi thử & Mở khóa 20%', 'Hoàn hảo đề đầu tiên qua Luyện 10x để mở ô đất 16×16 trong Cõi Tri Thức.', '#/exams'))));
+            tile('target', 'Thi thử & Nâng Bậc 20%', 'Hoàn hảo đề đầu tiên qua Luyện 10x để nhận thêm đặc quyền sáng tạo trong Thế Giới Minecraft 3D.', '#/exams'))));
       } else {
         dashEl.appendChild(h('div', { class: 'card wide row sp' },
           h('div', null, h('b', null, 'Đăng nhập để lưu Tỷ lệ Hoàn hảo & Bậc Đặc quyền'), h('div', { class: 'small muted' }, 'Tiến độ đề thi, bài Luyện 10x và ô đất 3D được đồng bộ theo tài khoản của bạn.')),

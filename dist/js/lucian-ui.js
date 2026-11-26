@@ -12,6 +12,7 @@
  *   #425 CTA card                    (https://lucianlabs.dev/uxui-prompt/#425)
  *   #440 First-run empty state       (https://lucianlabs.dev/uxui-prompt/#440)
  *   #417 Collapsible sidebar         (https://lucianlabs.dev/uxui-prompt/#417)
+ *   #444 Milestone progress stepper  (https://lucianlabs.dev/uxui-prompt/#444)
  */
 (function () {
   'use strict';
@@ -73,9 +74,17 @@
     lesson: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
     formula: '<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/>',
     type: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
-    casio: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01"/>'
+    casio: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01"/>',
+    feature: '<path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/>'
   };
-  var KIND_LABEL = { lesson: 'Bài học', formula: 'Công thức', type: 'Dạng bài', casio: 'Casio' };
+  var KIND_LABEL = { lesson: 'Bài học', formula: 'Công thức', type: 'Dạng bài', casio: 'Casio', feature: 'Tính năng' };
+  var QUICK_FEATURES = [
+    { kind: 'feature', title: 'Phòng Luyện Khắc Phục 10x', href: '#/remedial', kw: 'khac phuc 10x lo hong sua sai perfection' },
+    { kind: 'feature', title: 'Bảng Xếp Hạng Thi Đua (3 Tab)', href: '#/leaderboards', kw: 'bang xep hang dua top diem hoan hao' },
+    { kind: 'feature', title: 'Lộ Trình 6 Bậc Đặc Quyền (20%)', href: '#/roadmap', kw: 'lo trinh dac quyen 20% tier mo khoa' },
+    { kind: 'feature', title: 'Cõi Tri Thức 3D (Knowledge Realm)', href: '#/world', kw: 'coi tri thuc world voxel 3d minecraft xay dung' },
+    { kind: 'feature', title: 'Đề cương THPT Nguyễn Du (210 câu)', href: '#/exams/nguyen-du', kw: 'nguyen du de cuong 210 cau giua ki' }
+  ];
 
   LU.searchBox = function () {
     if (searchEl) return searchEl;
@@ -111,6 +120,7 @@
       return esc(s.slice(0, i)) + '<mark>' + esc(s.slice(i, i + q.length)) + '</mark>' + esc(s.slice(i + q.length));
     }
     function hrefOf(x) {
+      if (x.href) return x.href;
       if (x.kind === 'casio') return '#/casio?code=' + x.code;
       if (x.kind === 'type') return '#/practice/' + x.code + '?problemType=' + x.problemType;
       return '#/lesson/' + x.code;
@@ -145,7 +155,12 @@
       if (!window.App || !App.get) return;
       App.get('/api/search?q=' + encodeURIComponent(q)).then(function (r) {
         if (my !== seq) return;
-        list = (r && r.results ? r.results : []).slice(0, 8);
+        var fq = window.App && App.fold ? App.fold(q) : q.toLowerCase();
+        var featHits = QUICK_FEATURES.filter(function (f) {
+          var hay = (window.App && App.fold ? App.fold(f.title) : f.title.toLowerCase()) + ' ' + f.kw;
+          return hay.indexOf(fq) >= 0;
+        });
+        list = featHits.concat(r && r.results ? r.results : []).slice(0, 8);
         if (!list.length) {
           lb.innerHTML = '<div class="u429-no">Không tìm thấy kết quả phù hợp.</div>';
         } else {
@@ -823,6 +838,92 @@
         setTimeout(function () { if (!b.classList.contains('is-busy')) lb.style.width = ''; }, 300);
       });
     });
+    return root;
+  };
+
+  // =========================================================================
+  // #444 — Milestone progress stepper (https://lucianlabs.dev/uxui-prompt/#444)
+  // Adapted for 6-Tier 20% Privilege Milestones with responsive 100% max-width
+  // =========================================================================
+  LU.milestoneStepper = function (steps, currentIdx, onSelect) {
+    var root = document.createElement('div');
+    root.className = 'ux u444';
+    root.innerHTML = '<ol class="u444-st" aria-label="Cột mốc đặc quyền 20%"></ol><p class="u444-live" role="status"></p>';
+    var st = root.querySelector('.u444-st');
+    var live = root.querySelector('.u444-live');
+    var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5.5 12.5 4 4 9-9.5"/></svg>';
+    var nSteps = steps.length || 1;
+
+    steps.forEach(function (s, i) {
+      if (i > 0) {
+        var ln = document.createElement('li');
+        ln.className = 'u444-ln';
+        ln.setAttribute('aria-hidden', 'true');
+        ln.style.left = 'calc(' + ((i - 0.5) * (100 / nSteps)).toFixed(3) + '% + 18px)';
+        ln.style.width = 'calc(' + (100 / nSteps).toFixed(3) + '% - 36px)';
+        ln.innerHTML = '<i></i>';
+        st.appendChild(ln);
+      }
+      var li = document.createElement('li');
+      li.className = 'u444-s';
+      li.innerHTML = '<button type="button" class="u444-dot"><b>' + (i) + '</b>' + CHECK + '</button><span aria-hidden="true"></span>';
+      li.querySelector('span').textContent = s.label || String(s);
+      if (s.title) li.querySelector('button').title = s.title;
+      st.appendChild(li);
+    });
+
+    var S = st.querySelectorAll('.u444-s');
+    var L = st.querySelectorAll('.u444-ln');
+    var D = st.querySelectorAll('.u444-dot');
+    var cur = Math.max(0, Math.min(nSteps - 1, Number(currentIdx) || 0));
+
+    function go(n, focus, notify) {
+      var from = cur;
+      var step = isRM() ? 0 : 0.22;
+      cur = n;
+      for (var k = 0; k < L.length; k++) {
+        var on = k < cur;
+        var dl = on && k >= from ? (k - from) * step : !on && k < from ? (from - 1 - k) * step * 0.6 : 0;
+        L[k].style.setProperty('--d', dl + 's');
+        L[k].classList.toggle('is-on', on);
+      }
+      for (var j = 0; j < S.length; j++) {
+        var done = j < cur;
+        var isCur = j === cur;
+        var ds = done && j >= from ? (j - from) * step + step : 0;
+        var title = (steps[j] && (steps[j].title || steps[j].label)) || ('Bậc ' + j);
+        S[j].style.setProperty('--d', ds + 's');
+        D[j].style.setProperty('--d', ds + 's');
+        S[j].classList.toggle('is-done', done);
+        S[j].classList.toggle('is-cur', isCur);
+        D[j].setAttribute('aria-label', title + (done ? ', đã mở khóa' : isCur ? ', bậc hiện tại' : ', chưa mở khóa'));
+        D[j].tabIndex = isCur ? 0 : -1;
+        if (isCur) S[j].setAttribute('aria-current', 'step');
+        else S[j].removeAttribute('aria-current');
+      }
+      live.textContent = (steps[cur] && (steps[cur].title || steps[cur].label)) || '';
+      if (focus && D[cur]) D[cur].focus({ preventScroll: true });
+      if (notify && typeof onSelect === 'function') onSelect(cur);
+    }
+
+    for (var idx = 0; idx < D.length; idx++) {
+      (function (i) {
+        D[i].addEventListener('click', function () {
+          go(i, false, true);
+        });
+      })(idx);
+    }
+
+    st.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var next = Math.max(0, Math.min(nSteps - 1, cur + d));
+      if (next !== cur) go(next, true, true);
+    });
+
+    go(cur, false, false);
     return root;
   };
 })();

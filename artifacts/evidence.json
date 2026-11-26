@@ -1,44 +1,49 @@
 {
   "version": 1,
-  "runId": "pass-3",
+  "runId": "pass-4",
   "captures": [
     {
       "mode": "desktop",
-      "state": "active-play",
-      "report": "artifacts/pass-3/desktop-active-play.json"
+      "state": "overworld-play",
+      "report": "artifacts/pass-4/desktop-overworld-play.json"
     },
     {
       "mode": "mobile",
-      "state": "active-play",
-      "report": "artifacts/pass-3/mobile-active-play.json"
+      "state": "overworld-play",
+      "report": "artifacts/pass-4/mobile-overworld-play.json"
     },
     {
       "mode": "desktop",
-      "state": "night-survival",
-      "report": "artifacts/pass-3/desktop-night-survival.json"
+      "state": "portal-hub",
+      "report": "artifacts/pass-4/desktop-portal-hub.json"
     },
     {
       "mode": "desktop",
-      "state": "crystal-cavern",
-      "report": "artifacts/pass-3/desktop-crystal-cavern.json"
+      "state": "nether-play",
+      "report": "artifacts/pass-4/desktop-nether-play.json"
     },
     {
       "mode": "desktop",
-      "state": "boss-encounter",
-      "report": "artifacts/pass-3/desktop-boss-encounter.json"
+      "state": "end-play",
+      "report": "artifacts/pass-4/desktop-end-play.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "dragon-boss",
+      "report": "artifacts/pass-4/desktop-dragon-boss.json"
     },
     {
       "mode": "mobile",
-      "state": "boss-encounter",
-      "report": "artifacts/pass-3/mobile-boss-encounter.json"
+      "state": "dragon-boss",
+      "report": "artifacts/pass-4/mobile-dragon-boss.json"
     },
     {
       "mode": "desktop",
-      "state": "crafting-ui",
-      "report": "artifacts/pass-3/desktop-crafting-ui.json"
+      "state": "dragon-egg-epilogue",
+      "report": "artifacts/pass-4/desktop-dragon-egg-epilogue.json"
     }
   ],
   "artifacts": [
-    "artifacts/pass-3/bot-playtest-report.json"
+    "artifacts/pass-4/bot-playtest-report.json"
   ]
 }

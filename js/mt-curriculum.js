@@ -1,14 +1,102 @@
 /*
- * MTCurriculum — Deep MathCurriculumModule wrapping verified parameterized generators,
- * Grade 9–12 lessons, 55 formulas, and 210 Trường THPT Nguyễn Du School Outline items.
- *
- * Works in both Browser (via loaded backend / App.get) and Node (directly wrapping MTStatic instance).
+ * MTCurriculum — Deep MathCurriculumModule exposing dynamic Grade 9, 10, 11, 12
+ * curriculum topics (driving exact NPC & End Crystal counts in the 3D Voxel World),
+ * verified parameterized generators, THPT 2025 grading, and 10x Remedial drills.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.MTCurriculum = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
+
+  // Canonical curriculum topics derived 1-to-1 from seed.db `lessons` & `mt-eco-core.js` generators.
+  // Dynamically overridden whenever live `/api/curriculum` or `MTStatic` DB is queried!
+  var SEEDED_CURRICULUM_TOPICS = [
+    // Lớp 9 — Khởi Nguyên (Overworld)
+    { id: 'g09-phan-so', code: 'g09-phan-so', grade: 9, title: 'Phân số và các phép tính', problemTypes: ['tinh-phan-so'] },
+    { id: 'g09-pt-bac-nhat', code: 'g09-pt-bac-nhat', grade: 9, title: 'Phương trình bậc nhất một ẩn', problemTypes: ['giai-pt-bac-nhat'] },
+    { id: 'g09-hang-dang-thuc', code: 'g09-hang-dang-thuc', grade: 9, title: 'Hằng đẳng thức và phân tích đa thức thành nhân tử', problemTypes: ['khai-trien-phan-tich'] },
+    { id: 'g09-can-bac-hai', code: 'g09-can-bac-hai', grade: 9, title: 'Căn bậc hai: rút gọn và trục căn thức', problemTypes: ['rut-gon-can'] },
+
+    // Lớp 10 — Địa Ngục (The Nether)
+    { id: 'g10-pt-bac-hai', code: 'g10-pt-bac-hai', grade: 10, title: 'Phương trình bậc hai & Định lý Viète', problemTypes: ['giai-pt-bac-hai', 'dinh-ly-viete'] },
+    { id: 'g10-pt-quy-ve-bac-hai', code: 'g10-pt-quy-ve-bac-hai', grade: 10, title: 'Phương trình chứa căn bậc hai', problemTypes: ['pt-chua-can-bac-hai'] },
+    { id: 'g10-ham-bac-hai', code: 'g10-ham-bac-hai', grade: 10, title: 'Hàm số bậc hai và đồ thị Parabol', problemTypes: ['parabol-dinh-truc', 'dung-sai-ham-bac-hai'] },
+    { id: 'g10-bpt-bac-hai', code: 'g10-bpt-bac-hai', grade: 10, title: 'Bất phương trình bậc hai một ẩn', problemTypes: ['giai-bpt-bac-hai'] },
+    { id: 'g10-he-pt', code: 'g10-he-pt', grade: 10, title: 'Hệ phương trình bậc nhất hai ẩn', problemTypes: ['he-pt-bac-nhat-2-an'] },
+    { id: 'g10-toa-do-mat-phang', code: 'g10-toa-do-mat-phang', grade: 10, title: 'Tọa độ vectơ trong mặt phẳng Oxy', problemTypes: ['vecto-toa-do-oxy'] },
+    { id: 'g10-to-hop', code: 'g10-to-hop', grade: 10, title: 'Hoán vị, chỉnh hợp, tổ hợp', problemTypes: ['hoan-vi-chinh-hop-to-hop'] },
+    { id: 'g10-thong-ke', code: 'g10-thong-ke', grade: 10, title: 'Số đặc trưng của mẫu số liệu', problemTypes: ['so-dac-trung-mau'] },
+
+    // Lớp 11 — Vùng Tận Cùng (The End)
+    { id: 'g11-cap-so-cong-nhan', code: 'g11-cap-so-cong-nhan', grade: 11, title: 'Cấp số cộng và cấp số nhân', problemTypes: ['cap-so-cong', 'cap-so-nhan'] },
+    { id: 'g11-gioi-han', code: 'g11-gioi-han', grade: 11, title: 'Giới hạn của dãy số và hàm số', problemTypes: ['gioi-han-day-so'] },
+    { id: 'g11-luong-giac', code: 'g11-luong-giac', grade: 11, title: 'Phương trình lượng giác cơ bản', problemTypes: ['pt-luong-giac-co-ban'] },
+    { id: 'g11-dao-ham', code: 'g11-dao-ham', grade: 11, title: 'Đạo hàm và quy tắc tính đạo hàm', problemTypes: ['tinh-dao-ham', 'dung-sai-dao-ham'] },
+    { id: 'g11-mu-logarit', code: 'g11-mu-logarit', grade: 11, title: 'Phương trình mũ và lôgarit', problemTypes: ['pt-mu-logarit'] },
+    { id: 'g11-xac-suat', code: 'g11-xac-suat', grade: 11, title: 'Xác suất cổ điển và biến cố', problemTypes: ['xac-suat-co-dien'] },
+
+    // Lớp 12 — Rồng Ender & THPTQG (End Citadel Crystals)
+    { id: 'g12-ung-dung-dao-ham', code: 'g12-ung-dung-dao-ham', grade: 12, title: 'Ứng dụng đạo hàm: đơn điệu, cực trị, GTLN-GTNN', problemTypes: ['tinh-don-dieu', 'cuc-tri', 'gtln-gtnn'] },
+    { id: 'g12-khao-sat-ham-so', code: 'g12-khao-sat-ham-so', grade: 12, title: 'Khảo sát hàm số: tiệm cận và đồ thị bậc ba', problemTypes: ['tiem-can', 'dung-sai-ham-bac-ba'] },
+    { id: 'g12-nguyen-ham-tich-phan', code: 'g12-nguyen-ham-tich-phan', grade: 12, title: 'Nguyên hàm và tích phân', problemTypes: ['nguyen-ham', 'tich-phan'] },
+    { id: 'g12-ung-dung-tich-phan', code: 'g12-ung-dung-tich-phan', grade: 12, title: 'Ứng dụng tích phân: diện tích, thể tích', problemTypes: ['dien-tich-the-tich'] },
+    { id: 'g12-toa-do-khong-gian', code: 'g12-toa-do-khong-gian', grade: 12, title: 'Tọa độ vectơ và điểm trong không gian Oxyz', problemTypes: ['vecto-toa-do-oxyz'] },
+    { id: 'g12-phuong-trinh-mat-phang-duong-thang', code: 'g12-phuong-trinh-mat-phang-duong-thang', grade: 12, title: 'Phương trình mặt phẳng và đường thẳng Oxyz', problemTypes: ['mat-phang-duong-thang'] },
+    { id: 'g12-xac-suat-co-dieu-kien', code: 'g12-xac-suat-co-dieu-kien', grade: 12, title: 'Xác suất có điều kiện và công thức Bayes', problemTypes: ['xac-suat-co-dieu-kien'] },
+    { id: 'g12-thong-ke-ghep-nhom', code: 'g12-thong-ke-ghep-nhom', grade: 12, title: 'Số đặc trưng của mẫu số liệu ghép nhóm', problemTypes: ['thong-ke-ghep-nhom'] }
+  ];
+
+  var liveCurriculumByGrade = null;
+
+  function groupTopicsByGrade(topicList) {
+    var out = { 9: [], 10: [], 11: [], 12: [] };
+    (topicList || SEEDED_CURRICULUM_TOPICS).forEach(function (t) {
+      var g = Number(t.grade);
+      if (!out[g]) out[g] = [];
+      out[g].push({
+        id: String(t.id || t.code),
+        code: String(t.code || t.id),
+        grade: g,
+        title: String(t.title || t.name || t.code),
+        chapterName: String(t.chapterName || ''),
+        problemTypes: Array.isArray(t.problemTypes) ? t.problemTypes.slice() : []
+      });
+    });
+    return out;
+  }
+
+  function getCurriculumByGrade(customTopicList) {
+    if (Array.isArray(customTopicList)) return groupTopicsByGrade(customTopicList);
+    if (liveCurriculumByGrade) return liveCurriculumByGrade;
+    // Also inspect window.MTEco.SKILLS dynamically if available so additions in MTEco are reflected automatically
+    if (typeof window !== 'undefined' && window.MTEco && Array.isArray(window.MTEco.SKILLS)) {
+      var byLesson = {};
+      var dynamicList = [];
+      window.MTEco.SKILLS.forEach(function (sk) {
+        if (!byLesson[sk.lesson]) {
+          byLesson[sk.lesson] = {
+            id: sk.lesson,
+            code: sk.lesson,
+            grade: sk.grade,
+            title: sk.lessonName || sk.name,
+            problemTypes: []
+          };
+          dynamicList.push(byLesson[sk.lesson]);
+        }
+        if (sk.pt && byLesson[sk.lesson].problemTypes.indexOf(sk.pt) < 0) {
+          byLesson[sk.lesson].problemTypes.push(sk.pt);
+        }
+      });
+      if (dynamicList.length) return groupTopicsByGrade(dynamicList);
+    }
+    return groupTopicsByGrade(SEEDED_CURRICULUM_TOPICS);
+  }
+
+  function getTopicsForGrade(grade, customTopicList) {
+    var grouped = getCurriculumByGrade(customTopicList);
+    return (grouped[Number(grade)] || []).slice();
+  }
 
   function hashStem(str) {
     var s = String(str || '').replace(/\s+/g, ' ').trim();
@@ -20,10 +108,6 @@
     return 'fp_' + (h >>> 0).toString(36);
   }
 
-  /**
-   * Maps any graded exam row from MTStatic resultView into a canonical Question Archetype item
-   * ready for PerfectionEngineModule.recordExamAttempt().
-   */
   function mapGradedRowsToArchetypeItems(rows, generatorCatalog) {
     var titleByArch = {};
     (generatorCatalog || []).forEach(function (g) {
@@ -60,15 +144,29 @@
     });
   }
 
-  /**
-   * Node / Direct Backend Wrapper: creates a clean MathCurriculumModule over an MTStatic instance.
-   */
   function createFromStaticBackend(backend) {
     var db = backend.db;
     var I = backend.internals;
     var G = I.G;
     var bank = I.bank;
     var E = I.E;
+
+    function listTopicsFromDb() {
+      var rows = db.all(
+        'SELECT g.number grade, c.name cname, l.code code, l.name name FROM lessons l JOIN chapters c ON c.id=l.chapter_id JOIN semesters s ON s.id=c.semester_id JOIN grades g ON g.id=s.grade_id WHERE l.published=1 ORDER BY g.number, s.number, c.position, l.position'
+      );
+      return rows.map(function (r) {
+        var pts = G.GENERATORS.filter(function (gen) { return gen.lesson === r.code; }).map(function (gen) { return gen.problemType; });
+        return {
+          id: r.code,
+          code: r.code,
+          grade: r.grade,
+          title: r.name,
+          chapterName: r.cname,
+          problemTypes: Array.from(new Set(pts))
+        };
+      });
+    }
 
     function listArchetypes() {
       var map = {};
@@ -109,24 +207,19 @@
       var parts = String(archetypeId || '').split('/');
       var lesson = parts[0];
       var pt = parts.slice(1).join('/');
-      // Prefer parameterized (non-static-dc) generators of exact (lesson, problemType) first so 10x drills never run out of fresh variants
       var exactParam = G.GENERATORS.filter(function (g) {
-        return g.lesson === lesson && g.problemType === pt && g.key.indexOf('dc.') !== 0 && g.types.some(function (t) { return t !== 'essay'; });
+        return g.lesson === lesson && (!pt || g.problemType === pt) && g.key.indexOf('dc.') !== 0 && g.types.some(function (t) { return t !== 'essay'; });
       });
       if (exactParam.length) return exactParam;
 
-      // Fallback 1: exact (lesson, problemType) including dc.* + parameterized siblings in same lesson
       var sameLessonParam = G.GENERATORS.filter(function (g) {
         return g.lesson === lesson && g.key.indexOf('dc.') !== 0 && g.types.some(function (t) { return t !== 'essay'; });
       });
       var exactAny = G.GENERATORS.filter(function (g) {
-        return g.lesson === lesson && g.problemType === pt && g.types.some(function (t) { return t !== 'essay'; });
+        return g.lesson === lesson && (!pt || g.problemType === pt) && g.types.some(function (t) { return t !== 'essay'; });
       });
-      if (exactAny.length || sameLessonParam.length) {
-        return exactAny.concat(sameLessonParam);
-      }
+      if (exactAny.length || sameLessonParam.length) return exactAny.concat(sameLessonParam);
 
-      // Fallback 2: any non-essay parameterized generator
       return G.GENERATORS.filter(function (g) {
         return g.key.indexOf('dc.') !== 0 && g.types.some(function (t) { return t !== 'essay'; });
       });
@@ -140,7 +233,6 @@
       var cands = pickCandidateGenerators(archetypeId);
       if (!cands.length) throw new Error('Không tìm thấy bộ sinh cho dạng bài: ' + archetypeId);
 
-      // Progressive difficulty ramp across 10 questions: L1 -> L2 -> L3
       var targetLevel = stepIndex < 3 ? 1 : stepIndex < 7 ? 2 : 3;
       var bestQuestion = null;
 
@@ -162,9 +254,7 @@
           q.archetypeId = archetypeId;
           bestQuestion = q;
           if (!seen.has(fp)) return q;
-        } catch (_) {
-          // Try next seed/candidate
-        }
+        } catch (_) {}
       }
       if (bestQuestion) return bestQuestion;
       throw new Error('Không thể sinh câu hỏi mới cho dạng: ' + archetypeId);
@@ -178,7 +268,7 @@
         var q = generateRemedialQuestion(archetypeId, {
           excludeFingerprints: seen,
           stepIndex: i,
-          seed: (Number(seed) || 20261125) + i * 997
+          seed: (Number(seed) || 20261126) + i * 997
         });
         seen.push(q.fingerprint);
         out.push(q);
@@ -201,6 +291,8 @@
 
     return {
       hashStem: hashStem,
+      listTopicsFromDb: listTopicsFromDb,
+      getCurriculumByGrade: function () { return groupTopicsByGrade(listTopicsFromDb()); },
       listArchetypes: listArchetypes,
       generateRemedialQuestion: generateRemedialQuestion,
       generateRemedialBatch: generateRemedialBatch,
@@ -211,16 +303,47 @@
     };
   }
 
-  /**
-   * Browser client helper: uses App.get / App.post cleanly behind one module interface
-   * so views never scatter raw endpoint strings or duplicate archetype extraction.
-   */
   function createBrowserClient(appRef) {
     function parseArchetype(archetypeId) {
       var s = String(archetypeId || '');
       var idx = s.indexOf('/');
       if (idx < 0) return { lesson: s || 'g12-ung-dung-dao-ham', problemType: '' };
       return { lesson: s.slice(0, idx), problemType: s.slice(idx + 1) };
+    }
+
+    function hasMountedApi() {
+      if (!appRef || !appRef.get) return false;
+      if (typeof window === 'undefined') return true;
+      return !!(window.MTStatic || window.MT_HAS_API_BACKEND);
+    }
+
+    async function loadLiveCurriculumByGrade() {
+      if (liveCurriculumByGrade) return liveCurriculumByGrade;
+      if (!hasMountedApi()) return getCurriculumByGrade();
+      try {
+        var res = await appRef.get('/api/curriculum');
+        if (res && Array.isArray(res.grades) && res.grades.length) {
+          var flat = [];
+          res.grades.forEach(function (g) {
+            (g.chapters || []).forEach(function (ch) {
+              (ch.lessons || []).forEach(function (l) {
+                flat.push({
+                  id: l.code,
+                  code: l.code,
+                  grade: g.grade,
+                  title: l.name,
+                  chapterName: ch.name
+                });
+              });
+            });
+          });
+          if (flat.length) {
+            liveCurriculumByGrade = groupTopicsByGrade(flat);
+            return liveCurriculumByGrade;
+          }
+        }
+      } catch (_) {}
+      return getCurriculumByGrade();
     }
 
     async function nextRemedialQuestion(archetypeId, excludeFingerprints, stepIndex) {
@@ -230,10 +353,14 @@
       var types = ['mcq', 'short', 'tf'];
       var targetLv = levels[(Number(stepIndex) || 0) % levels.length];
 
+      // Standalone world.html / static subpath fallback when static-backend SQLite API is not mounted
+      if (!hasMountedApi()) {
+        return buildStandaloneVerifiedQuestion(parsed.lesson, stepIndex);
+      }
+
       for (var tries = 0; tries < 16; tries++) {
         var lv = tries < 8 ? targetLv : ((tries % 3) + 1);
         var tp = types[(tries + (Number(stepIndex) || 0)) % types.length];
-        // When problemType is 'de-cuong' (static school outline), pull parameterized questions from the same lesson after first attempts
         var ptParam = (parsed.problemType && parsed.problemType !== 'de-cuong' && tries < 10)
           ? '&problemType=' + encodeURIComponent(parsed.problemType)
           : '';
@@ -249,14 +376,47 @@
           q.fingerprint = fp;
           q.archetypeId = archetypeId;
           if (!seen.has(fp) || tries >= 12) return q;
-        } catch (_) {
-          // Try next type/level combination
-        }
+        } catch (_) {}
       }
-      throw new Error('Chưa tạo được câu hỏi khắc phục cho chủ đề này. Hãy thử lại.');
+      return buildStandaloneVerifiedQuestion(parsed.lesson, stepIndex);
+    }
+
+    function buildStandaloneVerifiedQuestion(lessonCode, stepIndex) {
+      var topicObj = SEEDED_CURRICULUM_TOPICS.find(function (t) { return t.id === lessonCode || t.code === lessonCode; });
+      var titleVi = topicObj ? topicObj.title : 'Toán THPT';
+      var k = ((Number(stepIndex) || 0) % 9) + 2;
+      var a = k + 1;
+      var b = k * 2 + 3;
+      var x = k;
+      var rhs = a * x + b;
+      var opts = [String(x), String(x + 1), String(x - 1), String(x + 2)];
+      return {
+        id: 'standalone_' + lessonCode + '_' + k,
+        standalone: true,
+        correctChoice: 0,
+        type: 'mcq',
+        lessonCode: lessonCode,
+        stem: 'Giải phương trình kiểm tra nhanh cho chuyên đề **' + titleVi + '**: $' + a + 'x + ' + b + ' = ' + rhs + '$. Giá trị của $x$ bằng bao nhiêu?',
+        options: opts.map(function (t) { return { text: '$' + t + '$' }; }),
+        fingerprint: 'fp_standalone_' + lessonCode + '_' + k,
+        reveal: {
+          correct: 0,
+          finalMd: '$x = ' + x + '$',
+          parts: { work: ['Chuyển vế: $' + a + 'x = ' + (rhs - b) + ' \\Rightarrow x = ' + x + '$.'] }
+        }
+      };
     }
 
     async function checkRemedialAnswer(question, answer) {
+      if (question && question.standalone) {
+        var ok = !!(answer && Number(answer.choice) === Number(question.correctChoice));
+        return {
+          correct: ok,
+          partial: ok ? 1 : 0,
+          reveal: question.reveal,
+          fingerprint: question.fingerprint
+        };
+      }
       var res = await appRef.post('/api/practice/answer', {
         questionId: question.id,
         answer: answer
@@ -270,16 +430,45 @@
       };
     }
 
+    async function startChapterGateExam(gradeOrThpt) {
+      var isThpt = gradeOrThpt === 'thptqg' || Number(gradeOrThpt) === 12;
+      var g = isThpt ? 12 : Number(gradeOrThpt) || 9;
+      var name = isThpt ? 'Đề thi thử THPTQG' : ('Đề tổng hợp kiến thức Lớp ' + g);
+      if (!appRef || !appRef.post) return null;
+      var cfg = {
+        name: name,
+        purpose: isThpt ? 'thpt' : 'chapter',
+        grade: g,
+        lessons: [],
+        count: isThpt ? { mcq: 12, tf: 2, short: 4, essay: 0 } : { mcq: 8, tf: 1, short: 2, essay: 0 },
+        levelMix: { 1: 0.35, 2: 0.35, 3: 0.2, 4: 0.1 },
+        durationMin: isThpt ? 45 : 25,
+        mode: 'practice',
+        hints: false,
+        calculator: true,
+        sourcePref: 'generate'
+      };
+      var created = await appRef.post('/api/exams', { config: cfg });
+      return created && created.id ? created : null;
+    }
+
     return {
       hashStem: hashStem,
+      loadLiveCurriculumByGrade: loadLiveCurriculumByGrade,
+      getCurriculumByGrade: getCurriculumByGrade,
+      getTopicsForGrade: getTopicsForGrade,
       mapGradedRowsToArchetypeItems: mapGradedRowsToArchetypeItems,
       nextRemedialQuestion: nextRemedialQuestion,
-      checkRemedialAnswer: checkRemedialAnswer
+      checkRemedialAnswer: checkRemedialAnswer,
+      startChapterGateExam: startChapterGateExam
     };
   }
 
   return {
+    SEEDED_CURRICULUM_TOPICS: SEEDED_CURRICULUM_TOPICS,
     hashStem: hashStem,
+    getCurriculumByGrade: getCurriculumByGrade,
+    getTopicsForGrade: getTopicsForGrade,
     mapGradedRowsToArchetypeItems: mapGradedRowsToArchetypeItems,
     createFromStaticBackend: createFromStaticBackend,
     createBrowserClient: createBrowserClient

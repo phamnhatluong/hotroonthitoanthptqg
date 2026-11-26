@@ -1,0 +1,131 @@
+{
+  "url": "http://127.0.0.1:5189/world.html",
+  "mode": "desktop",
+  "state": "overworld-play",
+  "requestedState": "overworld-play",
+  "appliedState": "overworld-play",
+  "runId": "pass-4",
+  "seed": 42,
+  "screenshotPath": "artifacts/pass-4/desktop-overworld-play.png",
+  "gpu": {
+    "renderer": "ANGLE (Intel, Intel(R) HD Graphics 530 (0x0000191B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (Intel)",
+    "softwareRendered": false
+  },
+  "result": {
+    "ok": true,
+    "reason": "nonblank",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 720
+    },
+    "drawingBuffer": {
+      "width": 1280,
+      "height": 720
+    },
+    "alphaPixels": 4096,
+    "variance": 231,
+    "colorBuckets": 287,
+    "metrics": {
+      "colorBuckets": 380,
+      "colorEntropyBits": 6.19,
+      "edgeDensity": 0.467,
+      "luminance": {
+        "mean": 105.9,
+        "p5": 27.3,
+        "p95": 187.4,
+        "contrast": 160.1
+      },
+      "dominantColorShare": 0.102,
+      "nonBackgroundShare": 0.898
+    },
+    "renderBudget": {
+      "tier": "desktop",
+      "note": "starting-point budget; adjust per game and document overrides",
+      "rows": [
+        {
+          "metric": "calls",
+          "actual": 40,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "triangles",
+          "actual": 26010,
+          "limit": 750000,
+          "ok": true
+        },
+        {
+          "metric": "geometries",
+          "actual": 68,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "textures",
+          "actual": 5,
+          "limit": 60,
+          "ok": true
+        }
+      ],
+      "withinBudget": true
+    },
+    "diagnostics": {
+      "frame": 3,
+      "elapsed": 0.07,
+      "fps": 60,
+      "dimension": "overworld",
+      "chapter": 1,
+      "grade": 9,
+      "curriculumTopicCount": 4,
+      "npcCount": 4,
+      "intactCrystals": 0,
+      "dragonActive": false,
+      "dragonVulnerable": false,
+      "dragonDefeated": false,
+      "hasDragonEgg": false,
+      "unlockedChapters": [
+        1
+      ],
+      "perfectionRate": 0,
+      "privilegeTier": 0,
+      "canFlyCreative": false,
+      "player": {
+        "position": {
+          "x": 32.5,
+          "y": 8.02,
+          "z": 34.5
+        },
+        "sneaking": false,
+        "flying": false,
+        "sprinting": false,
+        "ground": true,
+        "firstPerson": true,
+        "pitch": -0.05,
+        "yaw": 0.05,
+        "heldBlock": "grass_block"
+      },
+      "renderer": {
+        "calls": 40,
+        "triangles": 26010,
+        "geometries": 68,
+        "textures": 5,
+        "loadedResourcePackPngs": 124,
+        "expectedResourcePackPngs": 124
+      },
+      "canvas": {
+        "clientWidth": 1280,
+        "clientHeight": 720,
+        "width": 1280,
+        "height": 720,
+        "dpr": 1
+      }
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "consoleErrorCount": 0,
+  "pageErrorCount": 0
+}

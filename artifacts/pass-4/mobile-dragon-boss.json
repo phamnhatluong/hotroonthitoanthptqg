@@ -1,0 +1,134 @@
+{
+  "url": "http://127.0.0.1:5189/world.html",
+  "mode": "mobile",
+  "state": "dragon-boss",
+  "requestedState": "dragon-boss",
+  "appliedState": "dragon-boss",
+  "runId": "pass-4",
+  "seed": 42,
+  "screenshotPath": "artifacts/pass-4/mobile-dragon-boss.png",
+  "gpu": {
+    "renderer": "ANGLE (Intel, Intel(R) HD Graphics 530 (0x0000191B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (Intel)",
+    "softwareRendered": false
+  },
+  "result": {
+    "ok": true,
+    "reason": "nonblank",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 390,
+      "height": 664
+    },
+    "drawingBuffer": {
+      "width": 585,
+      "height": 996
+    },
+    "alphaPixels": 4111,
+    "variance": 240,
+    "colorBuckets": 181,
+    "metrics": {
+      "colorBuckets": 236,
+      "colorEntropyBits": 5.46,
+      "edgeDensity": 0.418,
+      "luminance": {
+        "mean": 62.6,
+        "p5": 18.5,
+        "p95": 160.3,
+        "contrast": 141.8
+      },
+      "dominantColorShare": 0.146,
+      "nonBackgroundShare": 0.854
+    },
+    "renderBudget": {
+      "tier": "mobile",
+      "note": "starting-point budget; adjust per game and document overrides",
+      "rows": [
+        {
+          "metric": "calls",
+          "actual": 37,
+          "limit": 150,
+          "ok": true
+        },
+        {
+          "metric": "triangles",
+          "actual": 14150,
+          "limit": 300000,
+          "ok": true
+        },
+        {
+          "metric": "geometries",
+          "actual": 36,
+          "limit": 200,
+          "ok": true
+        },
+        {
+          "metric": "textures",
+          "actual": 5,
+          "limit": 40,
+          "ok": true
+        }
+      ],
+      "withinBudget": true
+    },
+    "diagnostics": {
+      "frame": 23,
+      "elapsed": 0.52,
+      "fps": 61,
+      "dimension": "dragon_arena",
+      "chapter": 4,
+      "grade": 12,
+      "curriculumTopicCount": 8,
+      "npcCount": 0,
+      "intactCrystals": 8,
+      "dragonActive": true,
+      "dragonVulnerable": false,
+      "dragonDefeated": false,
+      "hasDragonEgg": false,
+      "unlockedChapters": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "perfectionRate": 0,
+      "privilegeTier": 0,
+      "canFlyCreative": false,
+      "player": {
+        "position": {
+          "x": 32.5,
+          "y": 8.02,
+          "z": 44.5
+        },
+        "sneaking": false,
+        "flying": false,
+        "sprinting": false,
+        "ground": true,
+        "firstPerson": false,
+        "pitch": 0.22,
+        "yaw": 0,
+        "heldBlock": "grass_block"
+      },
+      "renderer": {
+        "calls": 37,
+        "triangles": 14150,
+        "geometries": 36,
+        "textures": 5,
+        "loadedResourcePackPngs": 124,
+        "expectedResourcePackPngs": 124
+      },
+      "canvas": {
+        "clientWidth": 390,
+        "clientHeight": 664,
+        "width": 585,
+        "height": 996,
+        "dpr": 1.5
+      }
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "consoleErrorCount": 0,
+  "pageErrorCount": 0
+}

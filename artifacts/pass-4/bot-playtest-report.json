@@ -1,0 +1,105 @@
+{
+  "loadedResourcePackPngs": 124,
+  "expectedResourcePackPngs": 124,
+  "notFoundUrls": [],
+  "mousePitchCheck": {
+    "fpPitchUp": 0.288,
+    "tpPitchUp": 0.288,
+    "nonInvertedOk": true
+  },
+  "distanceMoved": 3.02,
+  "unlockedPaletteAt0Pct": 16,
+  "f5CameraToggledTo3rdPerson": true,
+  "sneakLedgeResult": {
+    "x": 20.5,
+    "y": 26.0001,
+    "z": 19.71377293554557,
+    "stayedOnBlock": true
+  },
+  "multiChapterAudit": {
+    "overworld": {
+      "npcCount": 4,
+      "topicCount": 4,
+      "placedBlock": "oak_planks"
+    },
+    "nether": {
+      "npcCount": 8,
+      "topicCount": 8,
+      "placedBlock": "glowstone"
+    },
+    "end": {
+      "npcCount": 6,
+      "topicCount": 6,
+      "placedBlock": "amethyst_block"
+    },
+    "dragonArena": {
+      "crystalsBefore": 8,
+      "topicCount": 8,
+      "vulnerableBefore": false,
+      "crystalsAfter": 0,
+      "vulnerableAfter": true,
+      "placedBlock": "obsidian"
+    }
+  },
+  "tierAudit": [
+    {
+      "pct": 10,
+      "tier": 0,
+      "visit": false,
+      "fly": false,
+      "publish": false,
+      "hof": false
+    },
+    {
+      "pct": 30,
+      "tier": 1,
+      "visit": false,
+      "fly": false,
+      "publish": false,
+      "hof": false
+    },
+    {
+      "pct": 50,
+      "tier": 2,
+      "visit": true,
+      "fly": false,
+      "publish": false,
+      "hof": false
+    },
+    {
+      "pct": 70,
+      "tier": 3,
+      "visit": true,
+      "fly": true,
+      "publish": true,
+      "hof": false
+    },
+    {
+      "pct": 90,
+      "tier": 4,
+      "visit": true,
+      "fly": true,
+      "publish": true,
+      "hof": false
+    },
+    {
+      "pct": 100,
+      "tier": 5,
+      "visit": true,
+      "fly": true,
+      "publish": true,
+      "hof": true
+    }
+  ],
+  "doubleSpaceCreativeFlightWorked": true,
+  "socialPrivilegeModalsVerified": true,
+  "dragonDefeatedAndEpilogueVi": true,
+  "mobileTouchMovedZ": 2.28,
+  "liveFirebaseLeaderboardVerified": true,
+  "spaFirebasePerfectionSynced": true,
+  "dragonEggRealityToHomeWorked": true,
+  "consoleErrors": [],
+  "pageErrors": [],
+  "mobileErrors": [],
+  "spaErrors": []
+}

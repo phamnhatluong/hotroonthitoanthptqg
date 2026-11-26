@@ -1,0 +1,14 @@
+{
+  "pack": {
+    "description": "A custom resource pack",
+    "pack_format": 86,
+    "min_format": [
+      86,
+      0
+    ],
+    "max_format": [
+      92,
+      0
+    ]
+  }
+}

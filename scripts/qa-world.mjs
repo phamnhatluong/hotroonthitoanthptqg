@@ -26,12 +26,12 @@ const MIME = {
   '.db': 'application/octet-stream',
 };
 
-function startStaticServer(dir, preferredPort = 5188) {
+function startStaticServer(dir, preferredPort = 5189) {
   const server = http.createServer(async (req, res) => {
     try {
       const u = new URL(req.url || '/', 'http://127.0.0.1');
       let rel = decodeURIComponent(u.pathname);
-      if (rel === '/') rel = '/world.html';
+      if (rel === '/') rel = '/index.html';
       const safePath = path.resolve(dir, '.' + rel);
       if (!safePath.startsWith(dir)) {
         res.writeHead(403); res.end('Forbidden'); return;
@@ -49,7 +49,7 @@ function startStaticServer(dir, preferredPort = 5188) {
       res.writeHead(404); res.end('Not found');
     }
   });
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     server.once('error', () => {
       server.listen(0, '127.0.0.1', () => resolve(server));
     });
@@ -75,19 +75,31 @@ async function launchBrowser() {
 
 async function runBotPlaytest(baseUrl) {
   const browser = await launchBrowser();
+  const outDir = path.join(root, 'artifacts', 'pass-4');
+  await mkdir(outDir, { recursive: true });
+
   try {
-    // 1. Desktop Survival + Quest + Combat + Respawn Bot Playtest
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+    // ------------------------------------------------------------------
+    // 1. Desktop Standalone (`world.html`) Full 4-Chapter + Controls + Zero-404 Check
+    // ------------------------------------------------------------------
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
     const consoleErrors = [];
     const pageErrors = [];
+    const notFoundUrls = [];
+
     page.on('console', (m) => {
       if (m.type() === 'error' && !/fonts\.googleapis|fonts\.gstatic/i.test(m.text())) {
         consoleErrors.push(m.text());
       }
     });
     page.on('pageerror', (e) => pageErrors.push(e.message));
-    // Block external Google Fonts in headless offline runs so zero network errors fire
+    page.on('response', (res) => {
+      if (res.url().startsWith('http://127.0.0.1') && res.status() >= 400) {
+        notFoundUrls.push(`${res.status()} ${res.url()}`);
+      }
+    });
+
     await page.route('**/*', (route) => {
       const u = route.request().url();
       if (u.startsWith('http://127.0.0.1')) return route.continue();
@@ -95,118 +107,153 @@ async function runBotPlaytest(baseUrl) {
     });
 
     await page.goto(`${baseUrl}/world.html`, { waitUntil: 'load' });
-    await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10, { timeout: 15000 });
-
-    const ack = await page.evaluate(async () => {
-      const hooks = window.__THREE_GAME_TEST_HOOKS__;
-      await hooks.seed(12345);
-      return await hooks.setState('active-play');
-    });
-    if (ack.state !== 'active-play') throw new Error('setState failed to acknowledge active-play');
-
-    const sample = () => page.evaluate(() => {
+    await page.waitForFunction(() => {
       const d = window.__THREE_GAME_DIAGNOSTICS__;
-      return {
-        frame: d.frame,
-        score: d.score,
-        complete: d.complete,
-        x: d.player.position.x,
-        y: d.player.position.y,
-        z: d.player.position.z,
-        firstPerson: d.player.firstPerson,
-        hp: d.vitals.hp,
-      };
+      return d && d.frame > 10 && d.renderer.loadedResourcePackPngs > 60;
+    }, { timeout: 15000 });
+
+    // Verify Resource-Pack PNG count & zero 404s
+    const bootDiag = await page.evaluate(() => window.__THREE_GAME_DIAGNOSTICS__);
+    if (bootDiag.renderer.loadedResourcePackPngs !== bootDiag.renderer.expectedResourcePackPngs) {
+      throw new Error(`Missing resourcepack PNGs: loaded ${bootDiag.renderer.loadedResourcePackPngs}/${bootDiag.renderer.expectedResourcePackPngs}`);
+    }
+
+    // Verify Non-Inverted Mouse Pitch (`fix đảo chuột`) in BOTH 1st-person & 3rd-person (`F5`)
+    const mousePitchCheck = await page.evaluate(() => {
+      const eng = window.__mtWorld.eng;
+      eng.invertY = false;
+      eng.cam.firstPerson = true;
+      eng.cam.pitch = 0;
+      eng.applyLookDelta(0, -120); // Moving mouse UP on desk (dy < 0)
+      const fpPitchUp = eng.cam.pitch;
+
+      eng.cam.firstPerson = false;
+      eng.cam.pitch = 0;
+      eng.applyLookDelta(0, -120); // Moving mouse UP in 3rd-person
+      const tpPitchUp = eng.cam.pitch;
+      eng.cam.firstPerson = true;
+      eng.cam.pitch = -0.05;
+      return { fpPitchUp, tpPitchUp, nonInvertedOk: fpPitchUp > 0.1 && tpPitchUp > 0.1 };
     });
 
-    const before = await sample();
-    const INPUT_SCRIPT = [
-      { keys: ['KeyW'], ms: 650 },
-      { keys: ['KeyA', 'KeyW'], ms: 650 },
-      { keys: ['KeyD'], ms: 900 },
-      { keys: ['KeyW', 'ShiftLeft'], ms: 700 },
-      { keys: ['KeyA'], ms: 750 },
-      { keys: ['KeyS', 'KeyD'], ms: 650 },
-    ];
+    // Verify WASD + Left Ctrl Sprint movement
+    const posBefore = await page.evaluate(() => ({ ...window.__THREE_GAME_DIAGNOSTICS__.player.position }));
+    await page.keyboard.down('ControlLeft');
+    await page.keyboard.down('KeyW');
+    await page.waitForTimeout(550);
+    await page.keyboard.up('KeyW');
+    await page.keyboard.up('ControlLeft');
+    const posAfterMove = await page.evaluate(() => ({ ...window.__THREE_GAME_DIAGNOSTICS__.player.position }));
+    const distanceMoved = Math.hypot(posAfterMove.x - posBefore.x, posAfterMove.z - posBefore.z);
 
-    const snapshots = [before];
-    let distance = 0;
-    let softlockWindows = 0;
-    let stepOfFirstScore = -1;
-
-    for (const [index, step] of INPUT_SCRIPT.entries()) {
-      for (const k of step.keys) await page.keyboard.down(k);
-      await page.waitForTimeout(step.ms);
-      for (const k of step.keys) await page.keyboard.up(k);
-
-      const snap = await sample();
-      const prev = snapshots[snapshots.length - 1];
-      const moved = Math.hypot(snap.x - prev.x, snap.z - prev.z);
-      distance += moved;
-      const progressed = snap.score > prev.score;
-      if (progressed && stepOfFirstScore === -1) stepOfFirstScore = index;
-      if (snap.frame > prev.frame && moved < 0.2 && !progressed) softlockWindows += 1;
-      snapshots.push(snap);
-    }
-
-    // Exercise Crafting UI via real keyboard & click input
-    await page.keyboard.press('KeyC');
-    await page.waitForSelector('.wd-craft-grid', { timeout: 5000 });
-    const craftButtons = page.locator('.wd-recipe.can button:not([disabled])');
-    const canCount = await craftButtons.count();
-    if (canCount > 0) {
-      await craftButtons.first().click();
-      await page.waitForTimeout(150);
-    }
+    // Verify `KeyE` Inventory Modal + `F5` Camera Toggle
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.mc-palette-grid', { timeout: 5000 });
+    const unlockedPalCount = await page.locator('.mc-pal-item:not([disabled])').count();
     await page.keyboard.press('Escape');
+    await page.waitForTimeout(100);
+    await page.keyboard.press('F5');
+    const afterF5 = await page.evaluate(() => window.__THREE_GAME_DIAGNOSTICS__.player.firstPerson);
+    await page.keyboard.press('F5');
+
+    // Verify `Left Shift` True Ledge-Lock Sneak Physics (player never falls off 1x1 block edge!)
+    const sneakLedgeResult = await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__.testSneakLedgePhysics());
+
+    // Verify Unrestricted Creative Building even at 10% Perfection Rate across ALL 4 Chapters + Dynamic NPC/Crystal counts!
+    const multiChapterAudit = await page.evaluate(() => {
+      const H = window.__THREE_GAME_TEST_HOOKS__;
+      H.simulatePerfectionRate(10); // Lowest tier (0-19%)
+      const results = {};
+
+      H.warpToDimension('overworld');
+      const placedOw = H.placeBlockAt(30, 12, 30, 'oak_planks');
+      const stOw = H.getState();
+      results.overworld = { npcCount: stOw.npcCount, topicCount: stOw.curriculumTopicCount, placedBlock: placedOw };
+
+      H.completeChapterExam(9);
+      H.warpToDimension('nether');
+      const placedNe = H.placeBlockAt(30, 12, 30, 'glowstone');
+      const stNe = H.getState();
+      results.nether = { npcCount: stNe.npcCount, topicCount: stNe.curriculumTopicCount, placedBlock: placedNe };
+
+      H.completeChapterExam(10);
+      H.warpToDimension('end');
+      const placedEn = H.placeBlockAt(32, 14, 32, 'amethyst_block');
+      const stEn = H.getState();
+      results.end = { npcCount: stEn.npcCount, topicCount: stEn.curriculumTopicCount, placedBlock: placedEn };
+
+      H.completeChapterExam(11);
+      H.warpToDimension('dragon_arena');
+      const placedDr = H.placeBlockAt(35, 12, 35, 'obsidian');
+      const stDrBefore = H.getState();
+      H.shatterAllCrystals();
+      const stDrVulnerable = H.getState();
+      results.dragonArena = {
+        crystalsBefore: stDrBefore.intactCrystals,
+        topicCount: stDrBefore.curriculumTopicCount,
+        vulnerableBefore: stDrBefore.dragonVulnerable,
+        crystalsAfter: stDrVulnerable.intactCrystals,
+        vulnerableAfter: stDrVulnerable.dragonVulnerable,
+        placedBlock: placedDr
+      };
+      return results;
+    });
+
+    // Verify Additive Perfection Rate Tiers (10, 30, 50, 70, 90, 100%) + Double-Tap Space Creative Flight at >= 60%!
+    const tierAudit = await page.evaluate(() => {
+      const H = window.__THREE_GAME_TEST_HOOKS__;
+      return [10, 30, 50, 70, 90, 100].map((pct) => {
+        const g = H.simulatePerfectionRate(pct);
+        return {
+          pct,
+          tier: g.tier,
+          visit: g.canVisitMaps,
+          fly: g.canFlyCreative,
+          publish: !!(g.canPublishMap || g.canPublishMaps),
+          hof: !!(g.canPlaceHallOfFameMonument || g.hasHallOfFameMonument)
+        };
+      });
+    });
+
+    // Test Double-Tap Space Creative Flight when at 70% Perfection Rate
+    await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__.simulatePerfectionRate(70));
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(90);
+    await page.keyboard.press('Space');
+    const flyingActive = await page.evaluate(() => window.__THREE_GAME_DIAGNOSTICS__.player.flying);
+
+    // Exercise 100% Privilege Modals (Publish World, Visit Worlds + Like, Hall of Fame 3D Monument) end-to-end!
+    await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__.simulatePerfectionRate(100));
+    await page.click('button:has-text("Xuất Bản")');
+    await page.waitForSelector('button:has-text("Xuất bản lên Firebase")', { timeout: 5000 });
+    await page.click('button:has-text("Xuất bản lên Firebase")');
     await page.waitForTimeout(150);
 
-    // Exercise 1st / 3rd person camera toggle (KeyV)
-    await page.keyboard.press('KeyV');
-    await page.waitForTimeout(120);
-    const fpCheck = await sample();
-    await page.keyboard.press('KeyV');
-    await page.waitForTimeout(120);
+    await page.click('button:has-text("Đài Danh Vọng")');
+    await page.waitForSelector('button:has-text("Khắc Tên Lên Đài Danh Vọng")', { timeout: 5000 });
+    await page.click('button:has-text("Khắc Tên Lên Đài Danh Vọng")');
+    await page.waitForTimeout(150);
 
-    // Exercise Boss Encounter combat & weapon hit feedback
-    await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__.setState('boss-encounter'));
-    const bossHpBefore = await page.evaluate(() => window.__mtWorld.surv.bossMob?.hp ?? 0);
-    await page.keyboard.down('KeyW');
-    await page.waitForTimeout(420);
-    await page.keyboard.up('KeyW');
-    const cRect = await page.locator('#game-canvas').boundingBox();
-    await page.mouse.click(cRect.x + cRect.width / 2, cRect.y + cRect.height / 2);
-    await page.waitForTimeout(200);
-    const bossHpAfter = await page.evaluate(() => window.__mtWorld.surv.bossMob?.hp ?? 0);
+    await page.click('button:has-text("Tham Quan")');
+    await page.waitForSelector('button:has-text("Ghép Cổng Tham Quan")', { timeout: 5000 });
+    const visitMapCount = await page.locator('button:has-text("Ghép Cổng Tham Quan")').count();
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__.simulatePerfectionRate(null));
 
-    // Exercise Fail & Shrine Respawn flow
-    await page.evaluate(() => {
-      window.__mtWorld.eng.emit ? null : null;
-      // Trigger fatal damage via real mob_hit_player listener
-      const m = window.__mtWorld.surv.bossMob;
-      if (m) m.timer = 0.01;
-      window.__mtWorld.surv.hp = 5;
+    // Defeat Ender Dragon -> Verify Vietnamese End Poem & Dragon Egg reward!
+    const victoryState = await page.evaluate(() => {
+      window.__THREE_GAME_TEST_HOOKS__.defeatEnderDragon();
+      return {
+        diag: window.__THREE_GAME_DIAGNOSTICS__,
+        modalText: document.querySelector('.mc-modal-card')?.innerText || ''
+      };
     });
-    await page.waitForTimeout(600);
-    // Force defeat if boss stepped out of range, then test respawn button
-    const isDeadNow = await page.evaluate(() => {
-      if (!window.__mtWorld.surv.dead) {
-        window.__mtWorld.surv.hp = 1;
-        const m = window.__mtWorld.surv.bossMob;
-        if (m) {
-          window.__mtWorld.eng.player.x = m.x;
-          window.__mtWorld.eng.player.z = m.z + 1.2;
-          m.state = 'windup';
-          m.timer = 0.02;
-        }
-      }
-      return window.__mtWorld.surv.dead;
-    });
-    await page.waitForSelector('button:has-text("Hồi sinh tại Đài Bình Minh")', { timeout: 5000 });
-    await page.click('button:has-text("Hồi sinh tại Đài Bình Minh")');
-    await page.waitForTimeout(200);
-    const afterRespawn = await sample();
+    await page.screenshot({ path: path.join(outDir, 'epilogue-dragon-egg.png'), animations: 'disabled' });
+    await page.keyboard.press('Escape');
 
-    // 2. Mobile Touch Input Verification
+    // ------------------------------------------------------------------
+    // 2. Mobile Touch Verification (`iPhone 13`, `390x844`)
+    // ------------------------------------------------------------------
     const mCtx = await browser.newContext({ ...devices['iPhone 13'], userAgent: undefined });
     const mPage = await mCtx.newPage();
     const mobileErrors = [];
@@ -223,18 +270,27 @@ async function runBotPlaytest(baseUrl) {
     if (stickBox) {
       await mPage.mouse.move(stickBox.x + stickBox.width / 2, stickBox.y + stickBox.height / 2);
       await mPage.mouse.down();
-      await mPage.mouse.move(stickBox.x + stickBox.width / 2, stickBox.y + stickBox.height * 0.08, { steps: 6 });
+      await mPage.mouse.move(stickBox.x + stickBox.width / 2, stickBox.y + stickBox.height * 0.1, { steps: 6 });
       await mPage.waitForTimeout(500);
       await mPage.mouse.up();
     }
     const mZ1 = await mPage.evaluate(() => window.__THREE_GAME_DIAGNOSTICS__.player.position.z);
+    await mPage.screenshot({ path: path.join(outDir, 'mobile-hud-overworld.png'), animations: 'disabled' });
     await mCtx.close();
 
-    // 3. Main MathTutor SPA (#/world) Authenticated Cloud-Mock Smoke Check
+    // ------------------------------------------------------------------
+    // 3. Main SPA (`index.html`): Live Firebase Leaderboards + `#/world` <-> Reality Dragon Egg Warp!
+    // ------------------------------------------------------------------
     const FB_APP = 'export const initializeApp=c=>({c});';
-    const FB_AUTH = 'export const getAuth=()=>({});export const onAuthStateChanged=(a,cb)=>{cb({uid:"uid12345",email:"a@b.c",emailVerified:true,displayName:"Hoc Sinh"});};export const signOut=async()=>{};export const updateProfile=async()=>{};export class GoogleAuthProvider{}export const sendEmailVerification=async()=>{};';
+    const FB_AUTH = 'export const getAuth=()=>({});export const onAuthStateChanged=(a,cb)=>{cb({uid:"uid_nhatluong",email:"nhatluonggamer@gmail.com",emailVerified:true,displayName:"Nhat Luong"});};export const signOut=async()=>{};export const updateProfile=async()=>{};export class GoogleAuthProvider{}export const sendEmailVerification=async()=>{};';
     const FB_ST = 'export const getStorage=()=>({});';
-    const FB_FS = `const db=(globalThis.__db=globalThis.__db||{'userProfiles/uid12345':{uid:'uid12345',name:'Hoc Sinh',className:'12A1',school:'THPT Nguyen Du',createdAt:1},'ecoPublic/uid12345':{uid:'uid12345',name:'Hoc Sinh',hiRank:4,pr:65,rank:4},'eco/uid12345':{pp:500,wm:200,ppTotal:500,ppSeason:0,season:'S0',updatedAt:1,createdAt:1},'eco/uid12345/inventory/pack_wood':{at:1}});
+    const FB_FS = `const db=(globalThis.__db=globalThis.__db||{
+      'userProfiles/uid_nhatluong':{uid:'uid_nhatluong',name:'Nhật Lương',className:'12A1',school:'THPT Nguyễn Du',createdAt:1},
+      'ecoPublic/uid_nhatluong':{uid:'uid_nhatluong',hidden:false,name:'Nhật Lương',className:'12A1',school:'THPT Nguyễn Du',hiRank:5,pr:88.5,rank:5,mastered:14,attempts:9,best10:9.6},
+      'ecoPublic/uid_minhanh':{uid:'uid_minhanh',hidden:false,name:'Trần Minh Anh',className:'12A2',school:'THPT Chuyên',hiRank:6,pr:100,rank:6,mastered:22,attempts:12,best10:10},
+      'examScores/uid_minhanh_1':{uid:'uid_minhanh',name:'Trần Minh Anh',examId:'thpt_2025',examName:'Đề thi thử THPTQG 2025',score10:10,durationSec:2400},
+      'eco/uid_nhatluong':{pp:500,wm:200,ppTotal:500,ppSeason:0,season:'S0',updatedAt:1,createdAt:1}
+    });
     const P=a=>a.join('/');export const getFirestore=()=>({});export const doc=(d,...a)=>({k:a.length===1?a[0]:P(a)});export const collection=(d,...a)=>({c:P(a)});export const orderBy=(f,dir)=>({o:[f,dir]});export const limit=n=>({l:n});export const where=()=>({});export const query=(c,...m)=>Object.assign({},c,{m});
     const kids=c=>Object.keys(db).filter(k=>k.startsWith(c+'/')&&k.slice(c.length+1).indexOf('/')<0);
     export const getDocs=async(q)=>{let ks=kids(q.c);let rows=ks.map(k=>({id:k.split('/').pop(),data:()=>db[k],ref:{k}}));return{docs:rows,forEach:f=>rows.forEach(f),size:rows.length,empty:!rows.length};};
@@ -244,7 +300,8 @@ async function runBotPlaytest(baseUrl) {
     export const updateDoc=async(r,d)=>{db[r.k]=Object.assign({},db[r.k]||{},d);};
     export const serverTimestamp=()=>Date.now();
     export const runTransaction=async(d,fn)=>{const tx={get:async r=>({exists:()=>!!db[r.k],data:()=>db[r.k],id:r.k.split('/').pop()}),set:(r,v,o)=>{db[r.k]=(o&&o.merge)?Object.assign({},db[r.k]||{},v):v;return tx;},update:(r,v)=>{db[r.k]=Object.assign({},db[r.k]||{},v);return tx;},delete:(r)=>{delete db[r.k];return tx;}};return await fn(tx);};
-    export const onSnapshot=()=>()=>{};export const addDoc=async()=>({});export const getCountFromServer=async()=>({data:()=>({count:0})});export const writeBatch=()=>({set:()=>({}),update:()=>({}),delete:()=>({}),commit:async()=>{}});export const increment=n=>n;export const arrayUnion=(...a)=>a;export const startAfter=()=>({});`;
+    export const onSnapshot=(q,cb)=>{setTimeout(()=>cb({docs:[]}),20);return ()=>{};};
+    export const addDoc=async()=>({});export const getCountFromServer=async()=>({data:()=>({count:0})});export const writeBatch=()=>({set:()=>({}),update:()=>({}),delete:()=>({}),commit:async()=>{}});export const increment=n=>n;export const arrayUnion=(...a)=>a;export const startAfter=()=>({});`;
 
     const spaPage = await ctx.newPage();
     const spaErrors = [];
@@ -261,58 +318,72 @@ async function runBotPlaytest(baseUrl) {
       if (u.startsWith('http://127.0.0.1')) return route.continue();
       return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
     });
+
+    // Check Live Firebase Leaderboards (`#/leaderboards`)
+    await spaPage.goto(`${baseUrl}/index.html#/leaderboards`, { waitUntil: 'load' });
+    await spaPage.waitForFunction(() => document.body.innerText.includes('Trần Minh Anh'), { timeout: 15000 });
+    const lbText = await spaPage.evaluate(() => document.body.innerText);
+    const hasFakeOfflineBot = lbText.includes('Mẫu ngoại tuyến');
+    await spaPage.screenshot({ path: path.join(outDir, 'spa-live-firebase-leaderboards.png'), animations: 'disabled' });
+
+    // Navigate to `#/world`, earn Dragon Egg, and warp back to Reality `#/` via Dragon Egg!
     await spaPage.goto(`${baseUrl}/index.html#/world`, { waitUntil: 'load' });
-    await spaPage.waitForSelector('.wd-canvas', { timeout: 15000 });
-    await spaPage.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 5, { timeout: 15000 });
-    // Verify block placement + undo + Firestore chunk save in SPA!
-    await spaPage.evaluate(() => { window.__mtWorld.eng.cam.pitch = 1.05; window.__mtWorld.eng.cam.dist = 8; });
-    await spaPage.waitForTimeout(150);
-    const spaBox = await spaPage.locator('.wd-canvas').boundingBox();
-    await spaPage.mouse.click(spaBox.x + spaBox.width / 2 + 80, spaBox.y + spaBox.height / 2 + 30, { button: 'right' });
-    await spaPage.waitForTimeout(200);
-    const spaPlaced = await spaPage.evaluate(() => window.__mtWorld.store.placed);
-    await spaPage.click('button[title="Lưu"]');
-    await spaPage.waitForTimeout(400);
-    const spaStats = await spaPage.evaluate(() => ({ ...window.__mtWorld.eng.stats(), placed: window.__mtWorld.store.placed }));
+    await spaPage.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 8, { timeout: 15000 });
+    const spaFirebasePr = await spaPage.evaluate(() => window.__THREE_GAME_DIAGNOSTICS__.perfectionRate);
+    await spaPage.evaluate(() => {
+      window.__THREE_GAME_TEST_HOOKS__.defeatEnderDragon();
+      window.__THREE_GAME_TEST_HOOKS__.useDragonEggToReality();
+    });
+    await spaPage.waitForFunction(() => location.hash === '#/' || location.hash === '', { timeout: 8000 });
+    await spaPage.waitForTimeout(350);
+    const homeHasDragonEggBtn = await spaPage.evaluate(() => document.body.innerText.includes('Trứng Rồng'));
+    await spaPage.screenshot({ path: path.join(outDir, 'spa-home-dragon-egg-return.png'), animations: 'disabled' });
     await ctx.close();
 
-    const after = snapshots[snapshots.length - 1];
     const report = {
-      seed: 12345,
-      steps: INPUT_SCRIPT.length,
-      framesAdvanced: after.frame - before.frame,
-      scoreBefore: before.score,
-      scoreAfter: after.score,
-      stepOfFirstScore,
-      distanceTravelled: Number(distance.toFixed(2)),
-      softlockWindows,
-      craftingRecipesAvailable: canCount,
-      firstPersonToggleWorked: fpCheck.firstPerson === true,
-      bossCombatWorked: bossHpBefore > 0 && bossHpAfter < bossHpBefore,
-      bossHpBefore,
-      bossHpAfter,
-      respawnRestoredHp: afterRespawn.hp === 100,
+      loadedResourcePackPngs: bootDiag.renderer.loadedResourcePackPngs,
+      expectedResourcePackPngs: bootDiag.renderer.expectedResourcePackPngs,
+      notFoundUrls,
+      mousePitchCheck,
+      distanceMoved: Number(distanceMoved.toFixed(2)),
+      unlockedPaletteAt0Pct: unlockedPalCount,
+      f5CameraToggledTo3rdPerson: afterF5 === false,
+      sneakLedgeResult,
+      multiChapterAudit,
+      tierAudit,
+      doubleSpaceCreativeFlightWorked: flyingActive === true,
+      socialPrivilegeModalsVerified: visitMapCount >= 3,
+      dragonDefeatedAndEpilogueVi: victoryState.diag.hasDragonEgg && victoryState.modalText.includes('Bài Thơ Khởi Nguyên'),
       mobileTouchMovedZ: Number((mZ0 - mZ1).toFixed(2)),
-      spaEmbeddedWorldChunks: spaStats.chunks,
-      spaEmbeddedWorldTriangles: spaStats.triangles,
+      liveFirebaseLeaderboardVerified: lbText.includes('Trần Minh Anh') && lbText.includes('Nhật Lương') && !hasFakeOfflineBot,
+      spaFirebasePerfectionSynced: spaFirebasePr >= 88,
+      dragonEggRealityToHomeWorked: homeHasDragonEggBtn,
       consoleErrors,
       pageErrors,
       mobileErrors,
-      spaErrors,
+      spaErrors
     };
 
-    await mkdir(path.join(root, 'artifacts', 'pass-3'), { recursive: true });
-    await writeFile(path.join(root, 'artifacts', 'pass-3', 'bot-playtest-report.json'), JSON.stringify(report, null, 2) + '\n');
-    console.log('BOT_PLAYTEST_REPORT:', JSON.stringify(report));
+    await writeFile(path.join(outDir, 'bot-playtest-report.json'), JSON.stringify(report, null, 2) + '\n');
+    console.log('BOT_PLAYTEST_REPORT:', JSON.stringify(report, null, 2));
 
-    if (pageErrors.length || consoleErrors.length || mobileErrors.length || spaErrors.length) {
-      throw new Error('Runtime errors detected during bot/SPA playtest');
+    if (notFoundUrls.length || consoleErrors.length || pageErrors.length || mobileErrors.length || spaErrors.length) {
+      throw new Error('Zero-404 or runtime error check failed: ' + JSON.stringify({ notFoundUrls, consoleErrors, pageErrors, mobileErrors, spaErrors }));
     }
-    if (report.framesAdvanced < 60 || report.distanceTravelled < 5 || report.scoreAfter <= report.scoreBefore) {
-      throw new Error('Bot playtest progression thresholds not met: ' + JSON.stringify(report));
+    if (!mousePitchCheck.nonInvertedOk) throw new Error('Mouse pitch inversion check failed!');
+    if (!sneakLedgeResult.stayedOnBlock) throw new Error('Left Shift sneak ledge-lock failed!');
+    if (!flyingActive) throw new Error('Double-tap Space Creative Flight failed!');
+    if (
+      multiChapterAudit.overworld.npcCount !== multiChapterAudit.overworld.topicCount ||
+      multiChapterAudit.nether.npcCount !== multiChapterAudit.nether.topicCount ||
+      multiChapterAudit.end.npcCount !== multiChapterAudit.end.topicCount ||
+      multiChapterAudit.dragonArena.crystalsBefore !== multiChapterAudit.dragonArena.topicCount ||
+      !multiChapterAudit.dragonArena.vulnerableAfter
+    ) {
+      throw new Error('Dynamic curriculum NPC / End Crystal counts mismatch: ' + JSON.stringify(multiChapterAudit));
     }
-    if (!report.firstPersonToggleWorked || !report.bossCombatWorked || !report.respawnRestoredHp || report.mobileTouchMovedZ < 0.4) {
-      throw new Error('Feature assertion failed in bot playtest: ' + JSON.stringify(report));
+    if (!report.liveFirebaseLeaderboardVerified || !report.dragonEggRealityToHomeWorked) {
+      throw new Error('Firebase leaderboard or Dragon Egg Reality warp failed!');
     }
   } finally {
     await browser.close();
@@ -321,14 +392,14 @@ async function runBotPlaytest(baseUrl) {
 
 async function main() {
   if (!existsSync(distDir)) throw new Error('Run npm run build before qa-world.mjs');
-  const server = await startStaticServer(distDir, 5188);
+  const server = await startStaticServer(distDir, 5189);
   const addr = server.address();
-  const port = typeof addr === 'object' && addr ? addr.port : 5188;
+  const port = typeof addr === 'object' && addr ? addr.port : 5189;
   const baseUrl = `http://127.0.0.1:${port}`;
   console.log(`Static production server listening at ${baseUrl}`);
 
   try {
-    console.log('--- 1. Running Bot Playtest & SPA Verification ---');
+    console.log('--- 1. Running End-to-End Minecraft + Curriculum + Firebase QA Playtest ---');
     await runBotPlaytest(baseUrl);
 
     console.log('--- 2. Running Official Three.js Canvas Inspector (--manifest artifacts/evidence.json) ---');

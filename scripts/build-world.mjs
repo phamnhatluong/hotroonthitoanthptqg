@@ -45,6 +45,7 @@ async function main() {
     'js',
     'vendor',
     'img',
+    'assets',
   ];
   for (const item of copyItems) {
     const src = path.join(root, item);

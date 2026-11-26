@@ -1,0 +1,132 @@
+{
+  "url": "http://127.0.0.1:5189/world.html",
+  "mode": "desktop",
+  "state": "nether-play",
+  "requestedState": "nether-play",
+  "appliedState": "nether-play",
+  "runId": "pass-4",
+  "seed": 42,
+  "screenshotPath": "artifacts/pass-4/desktop-nether-play.png",
+  "gpu": {
+    "renderer": "ANGLE (Intel, Intel(R) HD Graphics 530 (0x0000191B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (Intel)",
+    "softwareRendered": false
+  },
+  "result": {
+    "ok": true,
+    "reason": "nonblank",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 720
+    },
+    "drawingBuffer": {
+      "width": 1280,
+      "height": 720
+    },
+    "alphaPixels": 4096,
+    "variance": 208,
+    "colorBuckets": 198,
+    "metrics": {
+      "colorBuckets": 231,
+      "colorEntropyBits": 5.82,
+      "edgeDensity": 0.38,
+      "luminance": {
+        "mean": 54.3,
+        "p5": 22.9,
+        "p95": 113.1,
+        "contrast": 90.2
+      },
+      "dominantColorShare": 0.116,
+      "nonBackgroundShare": 0.884
+    },
+    "renderBudget": {
+      "tier": "desktop",
+      "note": "starting-point budget; adjust per game and document overrides",
+      "rows": [
+        {
+          "metric": "calls",
+          "actual": 38,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "triangles",
+          "actual": 13268,
+          "limit": 750000,
+          "ok": true
+        },
+        {
+          "metric": "geometries",
+          "actual": 92,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "textures",
+          "actual": 5,
+          "limit": 60,
+          "ok": true
+        }
+      ],
+      "withinBudget": true
+    },
+    "diagnostics": {
+      "frame": 8,
+      "elapsed": 0.22,
+      "fps": 30,
+      "dimension": "nether",
+      "chapter": 2,
+      "grade": 10,
+      "curriculumTopicCount": 8,
+      "npcCount": 8,
+      "intactCrystals": 0,
+      "dragonActive": false,
+      "dragonVulnerable": false,
+      "dragonDefeated": false,
+      "hasDragonEgg": false,
+      "unlockedChapters": [
+        1,
+        2
+      ],
+      "perfectionRate": 0,
+      "privilegeTier": 0,
+      "canFlyCreative": false,
+      "player": {
+        "position": {
+          "x": 32.5,
+          "y": 8.02,
+          "z": 34.5
+        },
+        "sneaking": false,
+        "flying": false,
+        "sprinting": false,
+        "ground": true,
+        "firstPerson": true,
+        "pitch": -0.04,
+        "yaw": 0.12,
+        "heldBlock": "grass_block"
+      },
+      "renderer": {
+        "calls": 38,
+        "triangles": 13268,
+        "geometries": 92,
+        "textures": 5,
+        "loadedResourcePackPngs": 124,
+        "expectedResourcePackPngs": 124
+      },
+      "canvas": {
+        "clientWidth": 1280,
+        "clientHeight": 720,
+        "width": 1280,
+        "height": 720,
+        "dpr": 1
+      }
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "consoleErrorCount": 0,
+  "pageErrorCount": 0
+}

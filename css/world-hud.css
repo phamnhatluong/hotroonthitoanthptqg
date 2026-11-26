@@ -1,0 +1,724 @@
+/*
+ * world-hud.css — Authentic Minecraft-Inspired Vietnamese HUD & Overlay System.
+ * Respects project craft floor: full 4-side borders, tabular-nums, SVG/resource-pack icons only,
+ * responsive desktop & mobile touch controls, and prefers-reduced-motion.
+ */
+
+.mc-world-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mc-stage {
+  position: relative;
+  width: 100%;
+  height: min(82vh, 820px);
+  min-height: 540px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0b1020;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  user-select: none;
+  -webkit-user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+
+body.wd-solo {
+  margin: 0;
+  padding: 0;
+  background: #090d16;
+  overflow: hidden;
+}
+
+body.wd-solo #world-root,
+body.wd-solo .mc-world-wrap,
+body.wd-solo .mc-stage {
+  width: 100vw;
+  height: 100dvh;
+  min-height: 100dvh;
+  border-radius: 0;
+  border: none;
+}
+
+.mc-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  cursor: crosshair;
+}
+
+/* Top HUD Grid */
+.mc-hud-top {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: grid;
+  grid-template-columns: minmax(240px, 340px) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.mc-card-hud {
+  pointer-events: auto;
+  background: rgba(11, 15, 26, 0.80);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: #f8fafc;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+}
+
+.mc-chapter-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #f8fafc;
+  margin: 0 0 4px;
+}
+
+.mc-chapter-sub {
+  font-size: 0.76rem;
+  color: #cbd5e1;
+  line-height: 1.35;
+  margin-bottom: 8px;
+}
+
+.mc-mastery-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #e2e8f0;
+  margin-bottom: 6px;
+}
+
+.mc-mini-bar {
+  width: 100%;
+  height: 7px;
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.mc-mini-bar > i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #10b981, #34d399);
+  border-radius: inherit;
+  transition: width 0.25s ease;
+}
+
+.mc-chapter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.mc-hbtn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  font-family: inherit;
+  color: #f1f5f9;
+  background: rgba(30, 41, 59, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.mc-hbtn:hover {
+  background: rgba(51, 65, 85, 0.94);
+}
+
+.mc-hbtn.pri {
+  background: #2563eb;
+  border-color: rgba(147, 197, 253, 0.45);
+  color: #ffffff;
+}
+
+.mc-hbtn.pri:hover {
+  background: #1d4ed8;
+}
+
+.mc-hbtn.gold {
+  background: rgba(120, 53, 15, 0.9);
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #fef3c7;
+}
+
+.mc-hbtn.egg {
+  background: rgba(88, 28, 135, 0.9);
+  border-color: rgba(216, 180, 254, 0.55);
+  color: #f3e8ff;
+}
+
+.mc-hbtn svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* Center Column: Compass + Ender Dragon Boss Bar */
+.mc-center-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.mc-compass-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(11, 15, 26, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.mc-boss-box {
+  pointer-events: auto;
+  width: min(440px, 92%);
+  background: rgba(19, 9, 34, 0.88);
+  border: 1px solid rgba(217, 70, 239, 0.48);
+  border-radius: 12px;
+  padding: 8px 14px;
+  color: #fdf4ff;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.44);
+  display: none;
+}
+
+.mc-boss-box.on {
+  display: block;
+}
+
+.mc-boss-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.80rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.mc-boss-track {
+  width: 100%;
+  height: 10px;
+  background: rgba(46, 16, 101, 0.8);
+  border: 1px solid rgba(232, 121, 249, 0.36);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.mc-boss-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #a855f7, #ec4899);
+  transition: width 0.25s ease;
+}
+
+/* Top-Right Privilege & Tool Strip */
+.mc-right-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.mc-priv-badge {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(11, 15, 26, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  padding: 7px 11px;
+  color: #f8fafc;
+  font-size: 0.77rem;
+  font-weight: 600;
+}
+
+.mc-priv-rate {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+  font-weight: 700;
+}
+
+.mc-tool-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* Center Crosshair */
+.mc-crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 10;
+}
+
+.mc-crosshair::before,
+.mc-crosshair::after {
+  content: '';
+  position: absolute;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.85);
+}
+
+.mc-crosshair::before {
+  top: 8px;
+  left: 2px;
+  width: 14px;
+  height: 2px;
+}
+
+.mc-crosshair::after {
+  left: 8px;
+  top: 2px;
+  width: 2px;
+  height: 14px;
+}
+
+/* Projected 3D World Nameplates (NPCs, Portals, End Crystals) */
+.mc-tags-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 9;
+}
+
+.mc-world-tag {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(11, 15, 26, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mc-world-tag.mastered {
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #a7f3d0;
+}
+
+.mc-world-tag.crystal {
+  border-color: rgba(232, 121, 249, 0.6);
+  color: #fae8ff;
+}
+
+.mc-world-tag.portal {
+  border-color: rgba(168, 85, 247, 0.6);
+  color: #e9d5ff;
+}
+
+/* Proximity Interaction Prompt & Toast */
+.mc-prompt-btn {
+  position: absolute;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  z-index: 14;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.94);
+  border: 1px solid rgba(191, 219, 254, 0.65);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.5);
+}
+
+.mc-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 136px;
+  transform: translateX(-50%);
+  z-index: 15;
+  padding: 7px 14px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+  font-size: 0.80rem;
+  font-weight: 600;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.mc-toast.on {
+  opacity: 1;
+}
+
+/* Authentic 9-Slot Minecraft Hotbar at Bottom Center */
+.mc-bottom-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  z-index: 13;
+}
+
+.mc-held-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #f1f5f9;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+
+.mc-hotbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 2px solid rgba(148, 163, 184, 0.42);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.mc-slot {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(30, 41, 59, 0.85);
+  border: 2px solid rgba(100, 116, 139, 0.45);
+  border-radius: 6px;
+  cursor: pointer;
+  color: #f8fafc;
+}
+
+.mc-slot.active {
+  border-color: #f8fafc;
+  background: rgba(51, 65, 85, 0.96);
+  outline: 2px solid rgba(248, 250, 252, 0.72);
+  outline-offset: 1px;
+}
+
+.mc-slot img {
+  width: 30px;
+  height: 30px;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.mc-slot-key {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+/* Status Pill Bottom-Left */
+.mc-status-line {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 12;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: rgba(11, 15, 26, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  color: #cbd5e1;
+  font-size: 0.70rem;
+  pointer-events: none;
+}
+
+/* In-World Modal Overlay (Inventory, NPC Curriculum Lesson, Chapter Gate Exam, End Poem) */
+.mc-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(9, 13, 24, 0.74);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.mc-modal-card {
+  width: min(680px, 100%);
+  max-height: min(86vh, 720px);
+  overflow-y: auto;
+  background: var(--surface, #111827);
+  color: var(--ink, #f8fafc);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.5);
+}
+
+.mc-inset-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.mc-palette-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.mc-pal-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.10);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  color: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.mc-pal-item:hover:not(:disabled) {
+  border-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.12);
+}
+
+.mc-pal-item:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.mc-pal-item img {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+
+/* Dimension Portal Warp Flash */
+.mc-warp-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.55), rgba(15, 23, 42, 0.88));
+  opacity: 0;
+  transition: opacity 0.32s ease;
+}
+
+.mc-warp-flash.on {
+  opacity: 1;
+}
+
+/* Standalone MCQ Option Buttons inside World Overlay */
+.mc-quiz-opts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.mc-quiz-opt {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(148, 163, 184, 0.08);
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mc-quiz-opt.selected {
+  border-color: #2563eb;
+  background: rgba(37, 99, 235, 0.16);
+}
+
+/* Mobile Touch Controls (Shown on coarse pointer / narrow screens) */
+.mc-touch-joy,
+.mc-touch-cluster {
+  display: none;
+}
+
+@media (max-width: 860px), (pointer: coarse) {
+  .mc-card-hud,
+  .mc-modal-backdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .mc-hud-top {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
+  .mc-card-hud {
+    padding: 8px 10px;
+  }
+  .mc-chapter-sub,
+  .mc-compass-pill,
+  .mc-priv-badge,
+  .mc-held-label,
+  .mc-status-line {
+    display: none;
+  }
+  .mc-center-col {
+    grid-column: 1 / -1;
+    align-items: stretch;
+  }
+  .mc-boss-box {
+    width: 100%;
+  }
+  .mc-right-col {
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .mc-tool-strip {
+    max-width: 148px;
+    gap: 4px;
+  }
+  .mc-hbtn {
+    min-height: 40px;
+    padding: 6px 9px;
+    font-size: 0.72rem;
+  }
+  .mc-bottom-bar {
+    bottom: 6px;
+    max-width: calc(100% - 16px);
+  }
+  .mc-hotbar {
+    gap: 3px;
+    padding: 4px;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .mc-slot {
+    width: 38px;
+    height: 40px;
+    flex-shrink: 0;
+  }
+  .mc-slot img {
+    width: 24px;
+    height: 24px;
+  }
+
+  .mc-touch-joy {
+    display: block;
+    position: absolute;
+    left: 12px;
+    bottom: 62px;
+    width: 92px;
+    height: 92px;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.56);
+    border: 2px solid rgba(255, 255, 255, 0.24);
+    z-index: 16;
+    touch-action: none;
+  }
+
+  .mc-touch-knob {
+    position: absolute;
+    top: 27px;
+    left: 27px;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(248, 250, 252, 0.85);
+    pointer-events: none;
+  }
+
+  .mc-touch-cluster {
+    display: grid;
+    grid-template-columns: repeat(2, 46px);
+    gap: 6px;
+    position: absolute;
+    right: 12px;
+    bottom: 62px;
+    z-index: 16;
+  }
+
+  .mc-tbtn {
+    width: 46px;
+    height: 42px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: #f8fafc;
+    font-size: 0.72rem;
+    font-weight: 700;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+  }
+
+  .mc-tbtn.on {
+    background: rgba(37, 99, 235, 0.88);
+    border-color: #93c5fd;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-mini-bar > i,
+  .mc-boss-fill,
+  .mc-toast,
+  .mc-warp-flash,
+  .mc-hbtn {
+    transition: none !important;
+  }
+}

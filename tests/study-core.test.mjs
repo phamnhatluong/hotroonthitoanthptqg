@@ -25,52 +25,41 @@ await test('PrivilegeGateModule maps boundary Account Perfection Rates to exact 
 
   const t0a = gate.resolveGrant(0);
   assert.equal(t0a.tier, 0);
-  assert.equal(t0a.sandboxUnlocked, false);
-  assert.equal(t0a.activePlotSize, 0);
-  assert.equal(t0a.maxStoryChapter, 0);
+  assert.equal(t0a.sandboxUnlocked, true); // Unrestricted creativity in all chapters!
+  assert.equal(t0a.activePlotSize, 64);
   assert.equal(t0a.nextTierMinPct, 20);
   assert.equal(t0a.pctToNextTier, 20);
 
   const t0b = gate.resolveGrant(19.9);
   assert.equal(t0b.tier, 0);
-  assert.equal(t0b.sandboxUnlocked, false);
+  assert.equal(t0b.sandboxUnlocked, true);
   assert.equal(t0b.pctToNextTier, 0.1);
 
   const t1 = gate.resolveGrant(20);
   assert.equal(t1.tier, 1);
   assert.equal(t1.sandboxUnlocked, true);
-  assert.equal(t1.activePlotSize, 16);
   assert.equal(t1.canVisitMaps, false);
-  assert.equal(t1.maxStoryChapter, 1);
-  assert.deepEqual(t1.unlockedBlockTiers, ['basic']);
+  assert.deepEqual(t1.unlockedBlockTiers, ['core', 'variants']);
 
   const t2 = gate.resolveGrant(40);
   assert.equal(t2.tier, 2);
-  assert.equal(t2.activePlotSize, 32);
   assert.equal(t2.canVisitMaps, true);
   assert.equal(t2.canLikeMaps, true);
   assert.equal(t2.canFlyCreative, false);
-  assert.equal(t2.maxStoryChapter, 2);
 
   const t3 = gate.resolveGrant(60);
   assert.equal(t3.tier, 3);
-  assert.equal(t3.activePlotSize, 32);
   assert.equal(t3.canFlyCreative, true);
   assert.equal(t3.canPublishMap, true);
   assert.equal(t3.canUsePortalsAndSignposts, false);
-  assert.equal(t3.maxStoryChapter, 3);
 
   const t4 = gate.resolveGrant(80);
   assert.equal(t4.tier, 4);
-  assert.equal(t4.activePlotSize, 64);
   assert.equal(t4.canUsePortalsAndSignposts, true);
-  assert.equal(t4.canFightGuardianBoss, true);
   assert.equal(t4.canPlaceHallOfFameMonument, false);
-  assert.equal(t4.maxStoryChapter, 4);
 
   const t5 = gate.resolveGrant(100);
   assert.equal(t5.tier, 5);
-  assert.equal(t5.activePlotSize, 64);
   assert.equal(t5.canPlaceHallOfFameMonument, true);
   assert.equal(t5.allBlueprintsUnlocked, true);
   assert.equal(t5.hasLegendAura, true);
@@ -78,13 +67,13 @@ await test('PrivilegeGateModule maps boundary Account Perfection Rates to exact 
   assert.equal(t5.pctToNextTier, 0);
 });
 
-await test('PrivilegeGateModule enforces concentric plot bounds and generates actionable 10x CTA on locked features', () => {
+await test('PrivilegeGateModule keeps plot editing unrestricted and generates actionable 10x CTA on additive locked features', () => {
   const gate = Core.createPrivilegeGate();
-  const g16 = gate.resolveGrant(30); // 16x16 centered on 64x64 => [24..39]
+  const g16 = gate.resolveGrant(30);
   assert.equal(gate.canEditPlotCell(g16, 24, 24), true);
-  assert.equal(gate.canEditPlotCell(g16, 39, 39), true);
-  assert.equal(gate.canEditPlotCell(g16, 23, 24), false);
-  assert.equal(gate.canEditPlotCell(g16, 40, 32), false);
+  assert.equal(gate.canEditPlotCell(g16, 5, 5), true);
+  assert.equal(gate.canEditPlotCell(g16, -1, 24), false);
+  assert.equal(gate.canEditPlotCell(g16, 64, 32), false);
 
   const denial = gate.checkAccess(g16, 'creative_flight', [
     { weaknessId: 'ex1::g12-dao-ham/cuc-tri', archetypeTitle: 'Cực trị của hàm số', correctProgress: 4 }
