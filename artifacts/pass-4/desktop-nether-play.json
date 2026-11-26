@@ -27,19 +27,19 @@
     },
     "alphaPixels": 4096,
     "variance": 208,
-    "colorBuckets": 198,
+    "colorBuckets": 211,
     "metrics": {
-      "colorBuckets": 231,
-      "colorEntropyBits": 5.82,
-      "edgeDensity": 0.38,
+      "colorBuckets": 253,
+      "colorEntropyBits": 5.81,
+      "edgeDensity": 0.397,
       "luminance": {
-        "mean": 54.3,
-        "p5": 22.9,
-        "p95": 113.1,
-        "contrast": 90.2
+        "mean": 56.7,
+        "p5": 22.3,
+        "p95": 111.8,
+        "contrast": 89.5
       },
-      "dominantColorShare": 0.116,
-      "nonBackgroundShare": 0.884
+      "dominantColorShare": 0.118,
+      "nonBackgroundShare": 0.882
     },
     "renderBudget": {
       "tier": "desktop",
@@ -73,8 +73,8 @@
       "withinBudget": true
     },
     "diagnostics": {
-      "frame": 8,
-      "elapsed": 0.22,
+      "frame": 11,
+      "elapsed": 0.27,
       "fps": 30,
       "dimension": "nether",
       "chapter": 2,
@@ -93,6 +93,11 @@
       "perfectionRate": 0,
       "privilegeTier": 0,
       "canFlyCreative": false,
+      "touchControlsActive": false,
+      "autoJump": false,
+      "graphicsPreset": "high",
+      "renderDistanceChunks": 6,
+      "cloudSyncStatus": "synced",
       "player": {
         "position": {
           "x": 32.5,
@@ -102,7 +107,7 @@
         "sneaking": false,
         "flying": false,
         "sprinting": false,
-        "ground": true,
+        "ground": false,
         "firstPerson": true,
         "pitch": -0.04,
         "yaw": 0.12,
@@ -113,6 +118,8 @@
         "triangles": 13268,
         "geometries": 92,
         "textures": 5,
+        "dpr": 1,
+        "shadowsEnabled": true,
         "loadedResourcePackPngs": 124,
         "expectedResourcePackPngs": 124
       },

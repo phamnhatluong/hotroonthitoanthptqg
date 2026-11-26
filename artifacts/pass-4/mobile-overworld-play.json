@@ -22,24 +22,24 @@
       "height": 664
     },
     "drawingBuffer": {
-      "width": 585,
-      "height": 996
+      "width": 487,
+      "height": 830
     },
     "alphaPixels": 4111,
-    "variance": 224,
-    "colorBuckets": 199,
+    "variance": 237,
+    "colorBuckets": 259,
     "metrics": {
-      "colorBuckets": 237,
-      "colorEntropyBits": 6.01,
-      "edgeDensity": 0.443,
+      "colorBuckets": 364,
+      "colorEntropyBits": 5.77,
+      "edgeDensity": 0.509,
       "luminance": {
-        "mean": 82.1,
-        "p5": 32.4,
-        "p95": 133.9,
-        "contrast": 101.5
+        "mean": 116.1,
+        "p5": 37.7,
+        "p95": 206.9,
+        "contrast": 169.2
       },
-      "dominantColorShare": 0.07,
-      "nonBackgroundShare": 0.93
+      "dominantColorShare": 0.108,
+      "nonBackgroundShare": 0.892
     },
     "renderBudget": {
       "tier": "mobile",
@@ -59,13 +59,13 @@
         },
         {
           "metric": "geometries",
-          "actual": 66,
+          "actual": 26,
           "limit": 200,
           "ok": true
         },
         {
           "metric": "textures",
-          "actual": 5,
+          "actual": 3,
           "limit": 40,
           "ok": true
         }
@@ -73,8 +73,8 @@
       "withinBudget": true
     },
     "diagnostics": {
-      "frame": 6,
-      "elapsed": 0.15,
+      "frame": 8,
+      "elapsed": 0.2,
       "fps": 60,
       "dimension": "overworld",
       "chapter": 1,
@@ -92,6 +92,11 @@
       "perfectionRate": 0,
       "privilegeTier": 0,
       "canFlyCreative": false,
+      "touchControlsActive": true,
+      "autoJump": true,
+      "graphicsPreset": "medium",
+      "renderDistanceChunks": 4,
+      "cloudSyncStatus": "synced",
       "player": {
         "position": {
           "x": 32.5,
@@ -101,7 +106,7 @@
         "sneaking": false,
         "flying": false,
         "sprinting": false,
-        "ground": true,
+        "ground": false,
         "firstPerson": true,
         "pitch": -0.05,
         "yaw": 0.05,
@@ -110,17 +115,19 @@
       "renderer": {
         "calls": 29,
         "triangles": 16280,
-        "geometries": 66,
-        "textures": 5,
+        "geometries": 26,
+        "textures": 3,
+        "dpr": 1.25,
+        "shadowsEnabled": false,
         "loadedResourcePackPngs": 124,
         "expectedResourcePackPngs": 124
       },
       "canvas": {
         "clientWidth": 390,
         "clientHeight": 664,
-        "width": 585,
-        "height": 996,
-        "dpr": 1.5
+        "width": 487,
+        "height": 830,
+        "dpr": 1.25
       }
     }
   },

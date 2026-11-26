@@ -101,11 +101,43 @@
       }
     }
 
+    // ----- Tiến trình người chơi hợp nhất (Single Source of Truth: users/{uid}/progress/main) -----
+    function validUserProgress(d, u) {
+      return d.keys().hasOnly(['uid', 'meta', 'story', 'playerState', 'mathProgress', 'worldEdits'])
+        && d.uid == u
+        && d.meta is map
+        && d.meta.schemaVersion == 1
+        && d.meta.displayName is string && d.meta.displayName.size() <= 80
+        && d.meta.deviceType in ['mobile', 'desktop']
+        && d.story is map
+        && d.story.currentDimension in ['overworld', 'nether', 'end', 'dragon_arena']
+        && d.story.unlockedChapters is list && d.story.unlockedChapters.size() <= 6
+        && d.story.destroyedCrystals is list && d.story.destroyedCrystals.size() <= 40
+        && d.story.enderDragonDefeated is bool
+        && d.playerState is map
+        && d.playerState.privilegeTier in [0, 20, 40, 60, 80, 100]
+        && d.playerState.selectedHotbarSlot is int && d.playerState.selectedHotbarSlot >= 0 && d.playerState.selectedHotbarSlot <= 8
+        && d.mathProgress is map
+        && d.mathProgress.perfectionRate is number && d.mathProgress.perfectionRate >= 0 && d.mathProgress.perfectionRate <= 100
+        && d.mathProgress.totalAttempts is int && d.mathProgress.totalAttempts >= 0
+        && d.worldEdits is map && d.worldEdits.keys().size() <= 8;
+    }
+    match /users/{uid}/progress/{docId} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && docId == 'main'
+        && validUserProgress(request.resource.data, uid);
+      allow delete: if isAdmin();
+    }
+
     // ----- Study-to-Unlock: Bảng xếp hạng 3 tab, Bản đồ chia sẻ (Bậc 3 >= 60%) & Đài Danh Vọng (Bậc 5 = 100%) -----
     function studyRate(u) {
-      return exists(/databases/$(database)/documents/eco/$(u)/study/perfection)
-        ? get(/databases/$(database)/documents/eco/$(u)/study/perfection).data.get('accountPerfectionRate', 0)
-        : (exists(/databases/$(database)/documents/ecoPublic/$(u)) ? get(/databases/$(database)/documents/ecoPublic/$(u)).data.get('pr', 0) : 0);
+      return exists(/databases/$(database)/documents/users/$(u)/progress/main)
+        ? get(/databases/$(database)/documents/users/$(u)/progress/main).data.mathProgress.get('perfectionRate', 0)
+        : (exists(/databases/$(database)/documents/eco/$(u)/study/perfection)
+          ? get(/databases/$(database)/documents/eco/$(u)/study/perfection).data.get('accountPerfectionRate', 0)
+          : (exists(/databases/$(database)/documents/ecoPublic/$(u)) ? get(/databases/$(database)/documents/ecoPublic/$(u)).data.get('pr', 0) : 0));
     }
     match /studyPublic/{uid} {
       allow read: if signedIn();

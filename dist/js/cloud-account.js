@@ -63,19 +63,40 @@
   function errMsg(e) { var c = e && e.code; if (c && AUTH_MSG[c]) return AUTH_MSG[c]; return String(e && e.message || e || 'Lỗi không xác định').slice(0, 160); }
 
   // ------------------------------------------------------------------ Firebase (nạp lười từ gstatic)
-  var S = null, fbP = null, state = { ready: false, user: null }, listeners = [];
+  var S = null, fbP = null, authReadyP = null, authReadyResolve = null, state = { ready: false, user: null }, listeners = [];
   function emit() { listeners.slice().forEach(function (f) { try { f(state.user, state.ready); } catch (_) {} }); }
-  function setUser(u) { state.user = u ? { uid: u.uid, email: u.email || '', displayName: u.displayName || '', emailVerified: !!u.emailVerified } : null; state.ready = true; emit(); }
+  function setUser(u) {
+    state.user = u ? { uid: u.uid, email: u.email || '', displayName: u.displayName || '', emailVerified: !!u.emailVerified, isAnonymous: !!u.isAnonymous } : null;
+    state.ready = true;
+    if (authReadyResolve) { var r = authReadyResolve; authReadyResolve = null; r(state.user); }
+    emit();
+  }
   function init() {
     if (!firebaseReady()) return Promise.reject(new Error('NOT_CONFIGURED'));
     if (fbP) return fbP;
+    authReadyP = new Promise(function (res) { authReadyResolve = res; });
     var c = cfg(), base = 'https://www.gstatic.com/firebasejs/' + (c.firebaseVersion || '10.14.1') + '/';
     fbP = Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-storage.js'), import(base + 'firebase-firestore.js').catch(function () { return null; })]).then(function (m) {
       var app = m[0].initializeApp(c.firebase), auth = m[1].getAuth(app); try { auth.languageCode = 'vi'; } catch (_) {}
-      S = { app: app, auth: auth, storage: m[2].getStorage(app), A: m[1], St: m[2], FS: m[3] || null, db: m[3] ? m[3].getFirestore(app) : null };
+      var db = null;
+      if (m[3]) {
+        if (m[3].setLogLevel) { try { m[3].setLogLevel('silent'); } catch (_) {} }
+        try {
+          if (m[3].initializeFirestore && m[3].persistentLocalCache) {
+            var cacheCfg = m[3].persistentMultipleTabManager ? { tabManager: m[3].persistentMultipleTabManager() } : undefined;
+            db = m[3].initializeFirestore(app, { localCache: m[3].persistentLocalCache(cacheCfg) });
+          } else {
+            db = m[3].getFirestore(app);
+            if (m[3].enableIndexedDbPersistence) m[3].enableIndexedDbPersistence(db).catch(function () {});
+          }
+        } catch (_) {
+          db = m[3].getFirestore(app);
+        }
+      }
+      S = { app: app, auth: auth, storage: m[2].getStorage(app), A: m[1], St: m[2], FS: m[3] || null, db: db };
       m[1].onAuthStateChanged(auth, setUser, function () { setUser(null); });
       return S;
-    }).catch(function (e) { fbP = null; state.ready = true; emit(); throw e; });
+    }).catch(function (e) { fbP = null; state.ready = true; if (authReadyResolve) { authReadyResolve(null); authReadyResolve = null; } emit(); throw e; });
     return fbP;
   }
   function onAuth(cb) { listeners.push(cb); if (state.ready) { try { cb(state.user, true); } catch (_) {} } return function () { listeners = listeners.filter(function (f) { return f !== cb; }); }; }
@@ -85,6 +106,38 @@
   function signIn(email, pw) { return wrapAuth(function (A, a) { return A.signInWithEmailAndPassword(a, email, pw); }); }
   function signUp(email, pw, name) { return wrapAuth(function (A, a) { return A.createUserWithEmailAndPassword(a, email, pw).then(function (cr) { return name ? A.updateProfile(cr.user, { displayName: String(name).slice(0, 60) }).then(function () { setUser(a.currentUser); }) : null; }); }); }
   function signInGoogle() { return wrapAuth(function (A, a) { return A.signInWithPopup(a, new A.GoogleAuthProvider()); }); }
+  function signInAnonymous() { return wrapAuth(function (A, a) { if (!A.signInAnonymously) throw new Error('Anonymous Auth chưa bật.'); return A.signInAnonymously(a); }); }
+  function ensureAnonymousOrCurrentUser() {
+    return init().then(function () { return authReadyP; }).then(function () {
+      if (state.user) return state.user;
+      if (S && S.A && S.A.signInAnonymously) {
+        return S.A.signInAnonymously(S.auth).then(function (cr) { setUser(cr.user); return state.user; }).catch(function () { return null; });
+      }
+      return null;
+    });
+  }
+  function linkWithEmail(email, pw, name) {
+    return wrapAuth(function (A, a) {
+      if (!a.currentUser || !A.EmailAuthProvider || !A.linkWithCredential) throw new Error('Không thể liên kết tài khoản lúc này.');
+      var cred = A.EmailAuthProvider.credential(email, pw);
+      return A.linkWithCredential(a.currentUser, cred).then(function (cr) {
+        if (name && A.updateProfile) {
+          return A.updateProfile(cr.user, { displayName: String(name).slice(0, 60) }).then(function () { setUser(a.currentUser); return state.user; });
+        }
+        setUser(a.currentUser);
+        return state.user;
+      });
+    });
+  }
+  function linkWithGoogle() {
+    return wrapAuth(function (A, a) {
+      if (!a.currentUser || !A.linkWithPopup) throw new Error('Không thể liên kết Google lúc này.');
+      return A.linkWithPopup(a.currentUser, new A.GoogleAuthProvider()).then(function () {
+        setUser(a.currentUser);
+        return state.user;
+      });
+    });
+  }
   function resetPassword(email) { return wrapAuth(function (A, a) { return A.sendPasswordResetEmail(a, email); }); }
   function signOut() { return wrapAuth(function (A, a) { return A.signOut(a); }); }
 
@@ -219,7 +272,7 @@
 
 
 
-  return { uploadImage: uploadImage, fsApi: fsApi, getProfile: getProfile, saveProfile: saveProfile, listProfiles: listProfiles, saveScore: saveScore, listScores: listScores, deleteScore: deleteScore, sendVerification: sendVerification, reloadUser: reloadUser, setDisplayName: setDisplayName, saveAvatar: saveAvatar, loadAvatar: loadAvatar, deleteAvatar: deleteAvatar, state: state, cfg: cfg, firebaseReady: firebaseReady, cloudinaryReady: cloudinaryReady, deleteReady: function () { return !!cfg().deleteEndpoint; }, folderRoot: folderRoot, init: init, onAuth: onAuth, signIn: signIn, signUp: signUp, signInGoogle: signInGoogle, resetPassword: resetPassword, signOut: signOut,
+  return { uploadImage: uploadImage, fsApi: fsApi, getProfile: getProfile, saveProfile: saveProfile, listProfiles: listProfiles, saveScore: saveScore, listScores: listScores, deleteScore: deleteScore, sendVerification: sendVerification, reloadUser: reloadUser, setDisplayName: setDisplayName, saveAvatar: saveAvatar, loadAvatar: loadAvatar, deleteAvatar: deleteAvatar, state: state, cfg: cfg, firebaseReady: firebaseReady, cloudinaryReady: cloudinaryReady, deleteReady: function () { return !!cfg().deleteEndpoint; }, folderRoot: folderRoot, init: init, onAuth: onAuth, signIn: signIn, signUp: signUp, signInGoogle: signInGoogle, signInAnonymous: signInAnonymous, ensureAnonymousOrCurrentUser: ensureAnonymousOrCurrentUser, linkWithEmail: linkWithEmail, linkWithGoogle: linkWithGoogle, resetPassword: resetPassword, signOut: signOut,
     uploadImage: uploadImage, deleteImages: deleteImages, saveReport: saveReport, listReports: listReports, getReport: getReport, deleteReport: deleteReport,
     buildReport: buildReport, sanitizeReport: sanitizeReport, thumbUrl: thumbUrl, validImageUrl: validImageUrl, publicIdOk: publicIdOk, safeUid: safeUid, parseReportName: parseReportName, reportName: reportName, makeQueue: makeQueue, errMsg: errMsg, isPlaceholder: isPlaceholder };
 });

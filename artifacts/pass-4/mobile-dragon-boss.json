@@ -22,24 +22,24 @@
       "height": 664
     },
     "drawingBuffer": {
-      "width": 585,
-      "height": 996
+      "width": 487,
+      "height": 830
     },
     "alphaPixels": 4111,
-    "variance": 240,
-    "colorBuckets": 181,
+    "variance": 235,
+    "colorBuckets": 203,
     "metrics": {
-      "colorBuckets": 236,
-      "colorEntropyBits": 5.46,
-      "edgeDensity": 0.418,
+      "colorBuckets": 274,
+      "colorEntropyBits": 5.65,
+      "edgeDensity": 0.405,
       "luminance": {
-        "mean": 62.6,
-        "p5": 18.5,
-        "p95": 160.3,
-        "contrast": 141.8
+        "mean": 68.4,
+        "p5": 19.7,
+        "p95": 177.3,
+        "contrast": 157.6
       },
-      "dominantColorShare": 0.146,
-      "nonBackgroundShare": 0.854
+      "dominantColorShare": 0.133,
+      "nonBackgroundShare": 0.867
     },
     "renderBudget": {
       "tier": "mobile",
@@ -59,13 +59,13 @@
         },
         {
           "metric": "geometries",
-          "actual": 36,
+          "actual": 30,
           "limit": 200,
           "ok": true
         },
         {
           "metric": "textures",
-          "actual": 5,
+          "actual": 3,
           "limit": 40,
           "ok": true
         }
@@ -73,9 +73,9 @@
       "withinBudget": true
     },
     "diagnostics": {
-      "frame": 23,
-      "elapsed": 0.52,
-      "fps": 61,
+      "frame": 8,
+      "elapsed": 0.22,
+      "fps": 60,
       "dimension": "dragon_arena",
       "chapter": 4,
       "grade": 12,
@@ -95,6 +95,11 @@
       "perfectionRate": 0,
       "privilegeTier": 0,
       "canFlyCreative": false,
+      "touchControlsActive": true,
+      "autoJump": true,
+      "graphicsPreset": "medium",
+      "renderDistanceChunks": 4,
+      "cloudSyncStatus": "synced",
       "player": {
         "position": {
           "x": 32.5,
@@ -104,7 +109,7 @@
         "sneaking": false,
         "flying": false,
         "sprinting": false,
-        "ground": true,
+        "ground": false,
         "firstPerson": false,
         "pitch": 0.22,
         "yaw": 0,
@@ -113,17 +118,19 @@
       "renderer": {
         "calls": 37,
         "triangles": 14150,
-        "geometries": 36,
-        "textures": 5,
+        "geometries": 30,
+        "textures": 3,
+        "dpr": 1.25,
+        "shadowsEnabled": false,
         "loadedResourcePackPngs": 124,
         "expectedResourcePackPngs": 124
       },
       "canvas": {
         "clientWidth": 390,
         "clientHeight": 664,
-        "width": 585,
-        "height": 996,
-        "dpr": 1.5
+        "width": 487,
+        "height": 830,
+        "dpr": 1.25
       }
     }
   },

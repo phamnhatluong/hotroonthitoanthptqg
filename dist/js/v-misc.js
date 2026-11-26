@@ -152,10 +152,22 @@
     var card = authForm(title, fields, label, submit, links, sub); box.appendChild(card);
     if (tos) { var form = card.querySelector('form'), anchor = form && form.querySelector('.alert'); if (form) form.insertBefore(tos.row, anchor || null); }
     var g = withGoogle ? googleBtn(q, tos) : null;
-    if (g) {
+    var guestBtn = (withGoogle && window.MTAuth && MTAuth.guest) ? h('button', {
+      class: 'btn block',
+      type: 'button',
+      style: { marginTop: '8px' },
+      onclick: function () {
+        if (tos && !tos.input.checked) { tos.show(true); return; }
+        App.btnBusy(guestBtn, function () { return MTAuth.guest(); })
+          .then(function () { tosAccepted(); afterLogin(q); })
+          .catch(function (er) { App.toast(er.message, 'err'); });
+      }
+    }, App.icon('play'), 'Chơi ngay (Tài khoản Khách — Tự lưu Firebase)') : null;
+    if (g || guestBtn) {
       var cardInner = card.querySelector('.card');
-      if (cardInner) cardInner.appendChild(h('div', { class: 'auth-sep' }, h('div', { class: 'or small muted' }, 'hoặc'), g));
-      else box.appendChild(h('div', { class: 'auth', style: { marginTop: '-8px' } }, h('div', { class: 'or small muted' }, 'hoặc'), g));
+      var sepWrap = h('div', { class: 'auth-sep' }, h('div', { class: 'or small muted' }, 'hoặc'), g, guestBtn);
+      if (cardInner) cardInner.appendChild(sepWrap);
+      else box.appendChild(h('div', { class: 'auth', style: { marginTop: '-8px' } }, sepWrap));
     }
     return box;
   }
@@ -171,6 +183,35 @@
     var hist = h('input', { type: 'checkbox', checked: u.saveAiHistory || null });
     var save = h('button', { class: 'btn pri', onclick: function () { var body = { name: name.value, grade: grade.value ? Number(grade.value) : null, saveAiHistory: hist.checked }; if (calc.value) body.calculatorModel = calc.value; App.btnBusy(save, function () { return App.api('PATCH', '/api/me', body); }).then(function (r) { App.state.user = r.user; if (window.MTCloud && MTCloud.setDisplayName) MTCloud.setDisplayName(body.name).catch(function () {}); App.renderHeader(); App.toast('Đã lưu', 'ok'); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Lưu');
     root.appendChild(h('div', { class: 'card', style: { maxWidth: '520px' } }, h('p', { class: 'muted' }, u.email, ' ', u.role === 'admin' ? h('span', { class: 'tag ok' }, 'Quản trị viên') : null), App.field('Tên hiển thị', name), App.field('Lớp', grade), App.field('Máy Casio', calc), h('label', null, hist, ' Lưu lịch sử trò chuyện với gia sư AI (đồng ý lưu)'), h('div', { style: { marginTop: '12px' } }, save)));
+    if (u.isAnonymous && window.MTAuth && MTAuth.linkEmail) {
+      var lnName = h('input', { type: 'text', placeholder: 'Họ và tên', value: u.name || '' });
+      var lnEmail = h('input', { type: 'email', placeholder: 'email@vidu.com' });
+      var lnPw = h('input', { type: 'password', placeholder: 'Mật khẩu mới (≥ 6 ký tự)' });
+      var lnBtn = h('button', {
+        class: 'btn pri',
+        type: 'button',
+        onclick: function () {
+          App.btnBusy(lnBtn, function () { return MTAuth.linkEmail(lnName.value.trim(), lnEmail.value.trim(), lnPw.value); })
+            .then(function () { App.toast('Đã liên kết tài khoản thành công — giữ nguyên 100% tiến trình!', 'ok'); App.render(); })
+            .catch(function (er) { App.toast(er.message, 'err'); });
+        }
+      }, 'Liên kết Email');
+      var lnGoogle = h('button', {
+        class: 'btn',
+        type: 'button',
+        onclick: function () {
+          App.btnBusy(lnGoogle, function () { return MTAuth.linkGoogle(); })
+            .then(function () { App.toast('Đã liên kết Google — giữ nguyên 100% tiến trình!', 'ok'); App.render(); })
+            .catch(function (er) { App.toast(er.message, 'err'); });
+        }
+      }, 'Liên kết Google');
+      root.appendChild(h('div', { class: 'card col', style: { maxWidth: '520px', marginBottom: '14px', gap: '8px' } },
+        h('h3', { style: { margin: 0 } }, 'Liên kết tài khoản chính thức (Giữ nguyên tiến trình)'),
+        h('p', { class: 'small muted', style: { margin: 0 } }, 'Bạn đang dùng Tài khoản Khách (UID: ' + u.uid.slice(0, 10) + '…). Liên kết ngay để đăng nhập trên nhiều thiết bị mà không mất dữ liệu!'),
+        lnName, lnEmail, lnPw,
+        h('div', { class: 'row', style: { gap: '8px' } }, lnBtn, lnGoogle)
+      ));
+    }
     var pb = h('button', { class: 'btn', onclick: function () { App.btnBusy(pb, function () { return MTAuth.reset(u.email); }).then(function () { App.toast('Đã gửi email đổi mật khẩu tới ' + u.email, 'ok'); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Gửi email đổi mật khẩu');
     if (window.MTProfile) root.insertBefore(h('div', { style: { maxWidth: '520px', marginBottom: '14px' } }, MTProfile.card()), root.children[1] || null);
     if (window.MTAuth) root.insertBefore(h('div', { style: { maxWidth: '520px', marginBottom: '14px' } }, MTAuth.avatarCard()), root.children[1] || null);

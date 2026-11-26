@@ -26,20 +26,20 @@
       "height": 720
     },
     "alphaPixels": 4096,
-    "variance": 227,
-    "colorBuckets": 156,
+    "variance": 229,
+    "colorBuckets": 160,
     "metrics": {
-      "colorBuckets": 201,
-      "colorEntropyBits": 5.19,
-      "edgeDensity": 0.234,
+      "colorBuckets": 215,
+      "colorEntropyBits": 5.36,
+      "edgeDensity": 0.248,
       "luminance": {
-        "mean": 79.3,
-        "p5": 17.3,
-        "p95": 163.3,
-        "contrast": 146
+        "mean": 80.4,
+        "p5": 17.4,
+        "p95": 163.9,
+        "contrast": 146.5
       },
-      "dominantColorShare": 0.15,
-      "nonBackgroundShare": 0.85
+      "dominantColorShare": 0.104,
+      "nonBackgroundShare": 0.896
     },
     "renderBudget": {
       "tier": "desktop",
@@ -47,13 +47,13 @@
       "rows": [
         {
           "metric": "calls",
-          "actual": 45,
+          "actual": 37,
           "limit": 300,
           "ok": true
         },
         {
           "metric": "triangles",
-          "actual": 11104,
+          "actual": 10566,
           "limit": 750000,
           "ok": true
         },
@@ -73,9 +73,9 @@
       "withinBudget": true
     },
     "diagnostics": {
-      "frame": 8,
-      "elapsed": 0.22,
-      "fps": 30,
+      "frame": 11,
+      "elapsed": 0.27,
+      "fps": 60,
       "dimension": "end",
       "chapter": 3,
       "grade": 11,
@@ -93,6 +93,11 @@
       "perfectionRate": 0,
       "privilegeTier": 0,
       "canFlyCreative": false,
+      "touchControlsActive": false,
+      "autoJump": false,
+      "graphicsPreset": "high",
+      "renderDistanceChunks": 6,
+      "cloudSyncStatus": "synced",
       "player": {
         "position": {
           "x": 32.5,
@@ -102,17 +107,19 @@
         "sneaking": false,
         "flying": false,
         "sprinting": false,
-        "ground": true,
+        "ground": false,
         "firstPerson": false,
         "pitch": -0.1,
         "yaw": 0.22,
         "heldBlock": "grass_block"
       },
       "renderer": {
-        "calls": 45,
-        "triangles": 11104,
+        "calls": 37,
+        "triangles": 10566,
         "geometries": 66,
         "textures": 5,
+        "dpr": 1,
+        "shadowsEnabled": true,
         "loadedResourcePackPngs": 124,
         "expectedResourcePackPngs": 124
       },

@@ -1,0 +1,453 @@
+/*
+ * mobile.css — Minecraft Bedrock PE Mobile Touch Controls, Safe-Area Viewport (`100dvh` + `env(safe-area-inset-*)`),
+ * Contextual Action Button, Cloud Sync Pill, and Mobile Math Exam / KaTeX Optimization.
+ */
+
+/* 1. Strict Touch & Context-Menu Guards on 3D Stage & Controls */
+.mc-stage,
+.mc-canvas,
+.pe-controls-layer,
+.pe-controls-layer *,
+.mc-hotbar,
+.mc-slot,
+.mc-prompt-btn {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Safe-Area Aware Viewport Sizing (`100dvh`) */
+.mc-stage.is-touch-pe {
+  height: calc(100dvh - 118px);
+  min-height: 420px;
+}
+
+body.wd-solo .mc-stage {
+  height: 100dvh;
+  min-height: 100dvh;
+}
+
+/* 2. Bedrock PE Multi-Touch Layer */
+.pe-controls-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+}
+
+/* Right-Half Free Swipe Camera Look Zone */
+.pe-look-zone {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 54%;
+  pointer-events: auto;
+  z-index: 1;
+}
+
+/* Left-Half Semi-Transparent Virtual Joystick (45% idle opacity + Sprint Lock) */
+.pe-joy-zone {
+  position: absolute;
+  left: calc(16px + env(safe-area-inset-left, 0px));
+  bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+  width: 124px;
+  height: 124px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  z-index: 3;
+  opacity: 0.46;
+  transition: opacity 0.14s ease;
+}
+
+.pe-joy-zone.is-active {
+  opacity: 0.88;
+}
+
+.pe-joy-base {
+  position: relative;
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.56);
+  border: 2px solid rgba(248, 250, 252, 0.36);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pe-joy-zone.is-sprint-locked .pe-joy-base {
+  border-color: #34d399;
+}
+
+.pe-joy-knob {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(248, 250, 252, 0.90);
+  border: 1px solid rgba(15, 23, 42, 0.35);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.36);
+  pointer-events: none;
+}
+
+.pe-sprint-badge {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(6, 78, 59, 0.92);
+  border: 1px solid rgba(52, 211, 153, 0.6);
+  color: #a7f3d0;
+  font-size: 0.62rem;
+  font-weight: 800;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pe-joy-zone.is-sprint-locked .pe-sprint-badge {
+  opacity: 1;
+}
+
+/* 3. Right Thumb-Arc Action Cluster (Bedrock PE Ergonomic Arc) */
+.pe-arc-cluster {
+  position: absolute;
+  right: calc(14px + env(safe-area-inset-right, 0px));
+  bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+  width: 196px;
+  height: 178px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.pe-btn {
+  pointer-events: auto;
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.68);
+  border: 2px solid rgba(248, 250, 252, 0.34);
+  color: #f8fafc;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38);
+}
+
+.pe-btn.is-pressed {
+  background: rgba(37, 99, 235, 0.86);
+  border-color: #bfdbfe;
+  transform: scale(0.94);
+}
+
+.pe-btn.is-toggled {
+  background: rgba(16, 185, 129, 0.84);
+  border-color: #a7f3d0;
+}
+
+.pe-ic svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.pe-btn-lbl {
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Primary Largest Button: JUMP (`66x66px` at bottom-right thumb home) */
+.pe-btn-jump {
+  right: 4px;
+  bottom: 4px;
+  width: 68px;
+  height: 68px;
+  background: rgba(30, 58, 138, 0.78);
+  border-color: rgba(147, 197, 253, 0.55);
+}
+
+.pe-btn-jump .pe-ic svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Arc Left of Jump: PLACE / USE (`54x54px`) */
+.pe-btn-place {
+  right: 84px;
+  bottom: 8px;
+  width: 54px;
+  height: 54px;
+}
+
+/* Arc Diagonal Above Jump: BREAK / ATTACK (`58x58px` holdable) */
+.pe-btn-break {
+  right: 68px;
+  bottom: 74px;
+  width: 58px;
+  height: 58px;
+  background: rgba(127, 29, 29, 0.74);
+  border-color: rgba(252, 165, 165, 0.48);
+}
+
+/* Arc Outer Left: CROUCH / SNEAK (`48x48px`) */
+.pe-btn-crouch {
+  right: 144px;
+  bottom: 46px;
+  width: 48px;
+  height: 48px;
+}
+
+/* Conditional Flight Stack (`Bay lên` / `Hạ xuống` — only visible when flight unlocked!) */
+.pe-flight-stack {
+  position: absolute;
+  right: 4px;
+  bottom: 84px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.pe-btn-fly-up,
+.pe-btn-fly-down {
+  position: static;
+  width: 46px;
+  height: 46px;
+}
+
+/* 4. Large Contextual Action Button — Clear Above Thumb-Arc & Joystick on Touch */
+.mc-stage .mc-prompt-btn {
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  min-height: 46px;
+  padding: 10px 20px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.95);
+  border: 2px solid rgba(219, 234, 254, 0.80);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  max-width: min(88vw, 440px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 18;
+}
+
+.mc-stage.is-touch-pe .mc-prompt-btn {
+  bottom: calc(228px + env(safe-area-inset-bottom, 0px));
+  max-width: min(90vw, 368px);
+}
+
+.mc-stage.is-touch-pe .mc-toast {
+  top: calc(122px + env(safe-area-inset-top, 0px));
+  bottom: auto;
+}
+
+/* Safe-Area Insets on Top HUD & Bottom Centered Hotbar */
+.mc-hud-top {
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: calc(10px + env(safe-area-inset-left, 0px));
+  right: calc(10px + env(safe-area-inset-right, 0px));
+}
+
+.mc-bottom-bar {
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Hide legacy basic touch controls when Bedrock PE controller is active, or when Exam overlay is open */
+.mc-touch-joy,
+.mc-touch-cluster {
+  display: none !important;
+}
+
+.mc-stage.is-exam-open .pe-controls-layer,
+.mc-stage.is-exam-open .mc-prompt-btn,
+.mc-stage.is-exam-open .mc-bottom-bar,
+.mc-stage.is-exam-open .mc-crosshair {
+  display: none !important;
+}
+
+/* Compact Top Icon Strip in Touch Mode */
+.mc-stage.is-touch-pe .mc-tool-strip {
+  max-width: 126px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+@media (max-width: 639px) {
+  .mc-stage.is-touch-pe .mc-tool-strip .mc-hbtn .mc-btn-text {
+    display: none;
+  }
+  .mc-stage.is-touch-pe .mc-tool-strip .mc-hbtn {
+    min-width: 38px;
+    min-height: 38px;
+    padding: 6px;
+  }
+}
+
+@media (min-width: 640px) {
+  .mc-stage.is-touch-pe .mc-tool-strip {
+    max-width: none;
+    flex-wrap: nowrap;
+  }
+  .mc-stage.is-touch-pe .mc-hbtn.is-secondary .mc-btn-text {
+    display: none;
+  }
+}
+
+.mc-stage.is-touch-pe .mc-hbtn {
+  min-width: 40px;
+  min-height: 40px;
+  justify-content: center;
+}
+
+/* 5. Subtle Cloud Sync Status Pill */
+.mc-cloud-pill {
+  position: absolute;
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  z-index: 14;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(11, 15, 26, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #cbd5e1;
+  font-size: 0.68rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.mc-cloud-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+}
+
+.mc-cloud-pill[data-status="syncing"] .mc-cloud-dot {
+  background: #60a5fa;
+}
+
+.mc-cloud-pill[data-status="offline"] .mc-cloud-dot {
+  background: #fbbf24;
+}
+
+.mc-cloud-pill[data-status="error"] .mc-cloud-dot {
+  background: #fb7185;
+}
+
+@media (max-width: 860px), (pointer: coarse) {
+  .mc-cloud-pill {
+    top: auto;
+    bottom: calc(198px + env(safe-area-inset-bottom, 0px));
+    left: calc(14px + env(safe-area-inset-left, 0px));
+    right: auto;
+  }
+}
+
+/* 6. Portrait-to-Landscape Gentle Dismissible Hint */
+.pe-portrait-hint {
+  position: absolute;
+  top: auto;
+  bottom: calc(280px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  width: min(92vw, 420px);
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.90);
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  color: #f1f5f9;
+  font-size: 0.75rem;
+  font-weight: 600;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+}
+
+.pe-portrait-close {
+  margin-left: auto;
+  padding: 4px 10px;
+  min-height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(51, 65, 85, 0.9);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* 7. Mobile-Optimized Math Exam, 10x Remedial & In-World Quiz Layer */
+.mc-modal-backdrop {
+  touch-action: pan-y;
+  user-select: text;
+  -webkit-user-select: text;
+  padding: calc(12px + env(safe-area-inset-top, 0px))
+           calc(12px + env(safe-area-inset-right, 0px))
+           calc(12px + env(safe-area-inset-bottom, 0px))
+           calc(12px + env(safe-area-inset-left, 0px));
+}
+
+.mc-modal-card {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.mc-quiz-opt,
+.opt {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  touch-action: manipulation;
+}
+
+.mc-modal-card .katex-display,
+.qbody .katex-display,
+.rm-stage .katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mc-modal-card .katex,
+.qbody .katex,
+.rm-stage .katex {
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .mc-quiz-opts {
+    grid-template-columns: 1fr;
+  }
+  .qbody .katex {
+    font-size: 1.0em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pe-joy-zone,
+  .pe-btn {
+    transition: none !important;
+    transform: none !important;
+  }
+}

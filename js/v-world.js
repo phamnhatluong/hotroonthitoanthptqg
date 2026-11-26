@@ -1,11 +1,7 @@
 /*
  * v-world.js — Unified 4-Chapter Minecraft Math-Curriculum Adventure, Unrestricted Creative Sandbox,
- * Inter-Dimensional Portals, Ender Dragon + End Crystal Boss Fight, Dragon Egg Reality <-> Minecraft Travel,
- * & Live Firebase Perfection Rate ("Điểm Hoàn Hảo") Additive Privileges Controller.
- *
- * Works seamlessly in BOTH:
- * 1. Main MathTutor SPA (`index.html#/world`, `#/world/:uid`, `#/worlds`) synced live with Firebase Firestore (`mathtutor-bb425`).
- * 2. Standalone full-viewport game (`world.html` or `#/world?local=1`).
+ * Minecraft Bedrock PE Multi-Touch Mobile Experience (`MTMobileControls`), Quick Graphics Presets,
+ * & Unified Firebase Single-Source-of-Truth Persistence (`MTFirebaseProgress`: `users/{uid}/progress/main`).
  */
 (function () {
   'use strict';
@@ -24,18 +20,24 @@
   }
 
   function ensureWorldScripts() {
-    return loadScriptOnce('vendor/three/three.bundle.js?v=stu2', function () { return !!window.THREE; })
+    return loadScriptOnce('vendor/three/three.bundle.js?v=stu3', function () { return !!window.THREE; })
       .then(function () {
-        return loadScriptOnce('js/v-block-models.js?v=stu2', function () { return !!window.MTBlockModels; });
+        return loadScriptOnce('js/firebaseProgressService.js?v=stu3', function () { return !!window.MTFirebaseProgress; });
       })
       .then(function () {
-        return loadScriptOnce('js/mt-world-data.js?v=stu2', function () { return !!window.MTWorldData; });
+        return loadScriptOnce('js/v-block-models.js?v=stu3', function () { return !!window.MTBlockModels; });
       })
       .then(function () {
-        return loadScriptOnce('js/mt-world-audio.js?v=stu2', function () { return !!window.MTWorldAudio; });
+        return loadScriptOnce('js/mt-world-data.js?v=stu3', function () { return !!window.MTWorldData; });
       })
       .then(function () {
-        return loadScriptOnce('js/mt-voxel.js?v=stu2', function () { return !!window.MTVoxel; });
+        return loadScriptOnce('js/mt-world-audio.js?v=stu3', function () { return !!window.MTWorldAudio; });
+      })
+      .then(function () {
+        return loadScriptOnce('js/mt-voxel.js?v=stu3', function () { return !!window.MTVoxel; });
+      })
+      .then(function () {
+        return loadScriptOnce('js/mobileControls.js?v=stu3', function () { return !!window.MTMobileControls; });
       });
   }
 
@@ -59,8 +61,7 @@
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
     home:     '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
     egg:      '<path d="M12 22c4.97 0 8-3.58 8-8.5C20 7.5 15.5 2 12 2S4 7.5 4 13.5C4 18.42 7.03 22 12 22z"/>',
-    sword:    '<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/>',
-    feather:  '<path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/>'
+    sword:    '<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/>'
   };
 
   function webglSupported() {
@@ -94,7 +95,10 @@
     var visitingMap = opts.visitingMap || null;
 
     root.innerHTML = '';
-    if (window.App && App.loading) root.appendChild(App.loading(2));
+    root.appendChild(h('div', { class: 'card row', style: { gap: '10px', alignItems: 'center', margin: '12px' } },
+      window.App && App.loading ? App.loading(1) : null,
+      h('span', { class: 'small muted' }, 'Đang tải tiến trình người chơi từ đám mây Firebase…')
+    ));
 
     ensureWorldScripts().then(function () {
       if (!alive) return;
@@ -108,6 +112,8 @@
       var BM = window.MTBlockModels;
       var D = window.MTWorldData;
       var P = window.MTPlatform;
+      var FBProg = window.MTFirebaseProgress;
+      var progService = (P && P.progressService) || (FBProg && FBProg.service);
 
       if (!webglSupported()) {
         root.innerHTML = '';
@@ -115,34 +121,36 @@
         return;
       }
 
-      // 1. Load Dynamic Curriculum (Grade 9, 10, 11, 12), Firebase Perfection Snapshot, & 4-Chapter Campaign State
+      // 1. Load Unified Progress Document (`users/{uid}/progress/main`), Dynamic Curriculum, & Perfection Grant
       var curClient = P ? P.getCurriculum() : (window.MTCurriculum ? window.MTCurriculum.createBrowserClient(window.App) : null);
       var topicsByGrade = curClient
         ? await curClient.loadLiveCurriculumByGrade()
         : (window.MTCurriculum ? window.MTCurriculum.getCurriculumByGrade() : { 9: [], 10: [], 11: [], 12: [] });
 
+      var unifiedDoc = progService ? await progService.ensureLoaded().catch(function () { return null; }) : null;
       var masterySnap = P ? await P.getMySnapshot().catch(function () { return null; }) : null;
       var grant = (masterySnap && masterySnap.grant) || (window.MTStudyCore
-        ? window.MTStudyCore.createPrivilegeGate().resolveGrant(0)
+        ? window.MTStudyCore.createPrivilegeGate().resolveGrant(unifiedDoc ? unifiedDoc.mathProgress.perfectionRate : 0)
         : {
             tier: 0,
-            tierName: 'Khởi Nguyên Sáng Tạo',
+            tierName: 'Người Khởi Hành',
             ratePct: 0,
             sandboxUnlocked: true,
             unlockedBlockTiers: ['core'],
             miningSpeedMultiplier: 1.0,
             canVisitMaps: false,
             canFlyCreative: false,
-            canPublishMaps: false,
-            hasHallOfFameMonument: false
+            canPublishMap: false,
+            canUsePortalsAndSignposts: false,
+            canPlaceHallOfFameMonument: false
           });
 
-      var rawCamp = P ? await P.loadCampaignProgress().catch(function () { return null; }) : null;
+      var rawCamp = unifiedDoc ? FBProg.progressToCampaignState(unifiedDoc) : (P ? await P.loadCampaignProgress().catch(function () { return null; }) : null);
       var campaignState = D.cloneState(rawCamp || D.createInitialCampaignState());
 
-      // Parse per-dimension block deltas `{ overworld: { "x,y,z": "oak_planks" }, __signposts: { "x,y,z": { text, tx, ty, tz } }, ... }`
       var dimDeltasObj = {};
       try { dimDeltasObj = JSON.parse(campaignState.dimensionDeltasJson || '{}') || {}; } catch (_) { dimDeltasObj = {}; }
+
       var hofMonuments = [];
       if (P && P.realmRepo && P.realmRepo.listHallOfFameMonuments) {
         try { hofMonuments = await P.realmRepo.listHallOfFameMonuments(); } catch (_) { hofMonuments = []; }
@@ -151,7 +159,10 @@
       function getDeltaMapForDim(dim) {
         var m = new Map();
         var sub = dimDeltasObj[dim] || {};
-        Object.keys(sub).forEach(function (k) { m.set(k, sub[k]); });
+        Object.keys(sub).forEach(function (k) {
+          var v = sub[k];
+          m.set(k, (v === 0 || v === null || v === '') ? null : v);
+        });
         return m;
       }
 
@@ -161,23 +172,30 @@
         var normNew = blockNameOrNull || null;
         var normBase = baseName || null;
         if (normNew === normBase) delete dimDeltasObj[dim][k];
-        else dimDeltasObj[dim][k] = normNew;
+        else dimDeltasObj[dim][k] = normNew ? normNew : 0;
         campaignState.dimensionDeltasJson = JSON.stringify(dimDeltasObj);
+        if (progService && !visitingMap) {
+          progService.setBlockDeltaInMemory(dim, x, y, z, normNew, normBase);
+        }
       }
 
-      var saveDebounce = 0;
-      function scheduleCampaignSave() {
-        clearTimeout(saveDebounce);
-        saveDebounce = setTimeout(function () {
-          if (P && !visitingMap) P.saveCampaignProgress(campaignState).catch(function () {});
-        }, 550);
+      function syncStoryImmediateToFirebase() {
+        if (visitingMap) return Promise.resolve();
+        if (P) return P.saveCampaignProgress(campaignState, { immediate: true }).catch(function () {});
+        return Promise.resolve();
       }
 
-      // 2. Build DOM Stage & Canvas
+      // 2. Build DOM Stage & Canvas (keep visibility hidden until `eng.ready` & `__THREE_GAME_TEST_HOOKS__` are mounted!)
       root.innerHTML = '';
       var wrap = h('div', { class: 'mc-world-wrap' });
       var stage = h('div', { class: 'mc-stage' });
-      var canvas = h('canvas', { class: 'mc-canvas', id: 'game-canvas', tabindex: '0', 'aria-label': 'Thế giới Voxel Minecraft 3D' });
+      var canvas = h('canvas', {
+        class: 'mc-canvas',
+        id: 'game-canvas',
+        tabindex: '0',
+        style: { visibility: 'hidden' },
+        'aria-label': 'Thế giới Voxel Minecraft 3D'
+      });
       stage.appendChild(canvas);
       wrap.appendChild(stage);
       root.appendChild(wrap);
@@ -186,26 +204,35 @@
       await eng.ready;
       var audio = window.MTWorldAudio ? window.MTWorldAudio.create(function () { return eng.rng(); }) : null;
 
-      var prefs = P ? P.getInputPreferences() : { invertY: false, sensitivity: 1.0, firstPerson: true, reducedMotion: false, muted: false };
+      var prefs = P ? P.getInputPreferences() : (unifiedDoc && unifiedDoc.playerState.settings) || {};
       eng.invertY = !!prefs.invertY;
-      eng.sensitivity = prefs.sensitivity || 1.0;
+      eng.sensitivity = Number(prefs.sensitivity) || 1.0;
+      eng.autoJump = prefs.autoJump !== undefined ? !!prefs.autoJump : window.MTMobileControls.detectTouchHardware(window);
       eng.cam.firstPerson = prefs.firstPerson !== false;
       eng.setReducedMotion(!!prefs.reducedMotion);
       eng.canFlyCreative = !!grant.canFlyCreative;
+      eng.setGraphicsOptions({
+        preset: prefs.graphicsPreset || (window.MTMobileControls.detectTouchHardware(window) ? 'medium' : 'high'),
+        renderDistanceChunks: prefs.renderDistanceChunks || (window.MTMobileControls.detectTouchHardware(window) ? 4 : 6)
+      });
       if (audio) audio.setMuted(!!prefs.muted);
 
-      // Hotbar initialization (9 slots using Resource-Pack isometric icons!)
-      var hotbar = D.DEFAULT_HOTBAR.slice(0, 9);
+      // Restore Hotbar, Selected Slot & Saved Position/Rotation from Firebase!
+      var savedPs = (unifiedDoc && unifiedDoc.playerState) || {};
+      var hotbar = (Array.isArray(savedPs.hotbar) && savedPs.hotbar.length === 9)
+        ? savedPs.hotbar.slice()
+        : D.DEFAULT_HOTBAR.slice(0, 9);
       if (campaignState.hasDragonEgg && hotbar.indexOf('dragon_egg') < 0) {
         hotbar[8] = 'dragon_egg';
       }
-      var selSlot = 0;
+      var selSlot = Math.max(0, Math.min(8, Number(savedPs.selectedHotbarSlot) || 0));
       var activeModalEl = null;
-      var miningState = null; // { x, y, z, name, elapsed, need, tickAcc }
+      var miningState = null;
       var mouseButtons = { left: false, right: false };
       var stepSoundAcc = 0;
+      var lastPoseSavedX = 0, lastPoseSavedY = 0, lastPoseSavedZ = 0, lastPoseSavedYaw = 0;
 
-      // 3. Construct Clean Vietnamese HUD
+      // 3. Construct Clean Adaptive Vietnamese HUD + Cloud Sync Pill
       var hud = {};
       hud.chTitle = h('h2', { class: 'mc-chapter-title' }, '');
       hud.chSub = h('div', { class: 'mc-chapter-sub' }, '');
@@ -248,6 +275,11 @@
       hud.hotbar = h('div', { class: 'mc-hotbar', role: 'toolbar', 'aria-label': 'Thanh khối nhanh Minecraft (1-9)' });
       var bottomBar = h('div', { class: 'mc-bottom-bar' }, hud.heldLabel, hud.hotbar);
       hud.statusLine = h('div', { class: 'mc-status-line' }, '');
+      hud.cloudTxt = h('span', null, 'Đã lưu đám mây');
+      hud.cloudPill = h('div', { class: 'mc-cloud-pill', 'data-status': 'synced', role: 'status' },
+        h('span', { class: 'mc-cloud-dot', 'aria-hidden': 'true' }),
+        hud.cloudTxt
+      );
       hud.warpFlash = h('div', { class: 'mc-warp-flash', 'aria-hidden': 'true' });
 
       stage.appendChild(topHud);
@@ -257,75 +289,19 @@
       stage.appendChild(hud.toast);
       stage.appendChild(bottomBar);
       stage.appendChild(hud.statusLine);
+      stage.appendChild(hud.cloudPill);
       stage.appendChild(hud.warpFlash);
 
-      // Mobile Virtual Joystick & Touch Buttons
-      var touchJoy = h('div', { class: 'mc-touch-joy', id: 'touch-stick' }, h('div', { class: 'mc-touch-knob', id: 'touch-knob' }));
-      var joyKnob = touchJoy.firstChild;
-      var joyPtrId = null;
-      function updateJoy(e) {
-        var r = touchJoy.getBoundingClientRect();
-        var dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
-        var dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-        var len = Math.hypot(dx, dy);
-        if (len > 1) { dx /= len; dy /= len; }
-        eng.joy.x = dx;
-        eng.joy.y = dy;
-        joyKnob.style.transform = 'translate(' + (dx * 24) + 'px,' + (dy * 24) + 'px)';
-      }
-      touchJoy.addEventListener('pointerdown', function (e) {
-        e.stopPropagation();
-        if (audio) audio.unlock();
-        joyPtrId = e.pointerId;
-        if (touchJoy.setPointerCapture) touchJoy.setPointerCapture(e.pointerId);
-        updateJoy(e);
-      });
-      touchJoy.addEventListener('pointermove', function (e) { if (e.pointerId === joyPtrId) updateJoy(e); });
-      function endJoy(e) {
-        if (joyPtrId !== null && (!e || e.pointerId === joyPtrId)) {
-          joyPtrId = null;
-          eng.joy.x = 0;
-          eng.joy.y = 0;
-          joyKnob.style.transform = '';
-        }
-      }
-      touchJoy.addEventListener('pointerup', endJoy);
-      touchJoy.addEventListener('pointercancel', endJoy);
-
-      var btnSneakTouch = h('button', {
-        class: 'mc-tbtn',
-        type: 'button',
-        onclick: function () {
-          eng.keys.__touchSneak = !eng.keys.__touchSneak;
-          btnSneakTouch.classList.toggle('on', !!eng.keys.__touchSneak);
-          showToast(eng.keys.__touchSneak ? 'Đã bật Ngồi lén (Giữ mép khối an toàn)' : 'Đã tắt Ngồi lén');
-        }
-      }, 'Lén');
-
-      var btnFlyTouch = h('button', {
-        class: 'mc-tbtn',
-        type: 'button',
-        onclick: function () {
-          if (!eng.canFlyCreative) {
-            showToast('Đạt 60% Điểm Hoàn Hảo để mở khóa Bay Sáng Tạo!');
-            return;
-          }
-          eng.player.flying = !eng.player.flying;
-          btnFlyTouch.classList.toggle('on', !!eng.player.flying);
-          showToast(eng.player.flying ? 'Đang Bay Sáng Tạo!' : 'Đã hạ cánh');
-        }
-      }, 'Bay');
-
-      var touchCluster = h('div', { class: 'mc-touch-cluster' },
-        h('button', { class: 'mc-tbtn', type: 'button', onclick: function () { if (audio) audio.unlock(); eng.handleSpaceTap(); } }, 'Nhảy'),
-        btnSneakTouch,
-        h('button', { class: 'mc-tbtn', type: 'button', onclick: function () { instantMineOrAttack(); } }, 'Đào'),
-        h('button', { class: 'mc-tbtn', type: 'button', onclick: function () { performRightClickAction(); } }, 'Đặt'),
-        h('button', { class: 'mc-tbtn', type: 'button', onclick: function () { openPaletteInventoryModal(); } }, 'Kho'),
-        btnFlyTouch
-      );
-      stage.appendChild(touchCluster);
-      stage.appendChild(touchJoy);
+      var unsubCloudStatus = progService ? progService.onSyncStatus(function (st) {
+        hud.cloudPill.setAttribute('data-status', st);
+        hud.cloudTxt.textContent = st === 'syncing'
+          ? 'Đang đồng bộ…'
+          : st === 'offline'
+            ? 'Ngoại tuyến'
+            : st === 'error'
+              ? 'Chờ đồng bộ'
+              : 'Đã lưu đám mây';
+      }) : null;
 
       var toastTimer = 0;
       function showToast(msg) {
@@ -335,7 +311,33 @@
         toastTimer = setTimeout(function () { hud.toast.classList.remove('on'); }, 2800);
       }
 
-      // 4. Dimension & Entity Builder
+      // 4. Mount Minecraft Bedrock PE Multi-Touch Controller (`MTMobileControls`)
+      var mobileControls = window.MTMobileControls.create({
+        stage: stage,
+        eng: eng,
+        touchMode: prefs.touchMode || 'auto',
+        touchSensitivity: prefs.touchSensitivity || 1.0,
+        canFly: !!grant.canFlyCreative,
+        onAudioUnlock: function () { if (audio) audio.unlock(); },
+        onHoldBreakChange: function (holding) {
+          mouseButtons.left = !!holding;
+          if (!holding) {
+            miningState = null;
+            eng.crackProgress = 0;
+          }
+        },
+        onTapBreak: function () {
+          instantMineOrAttack();
+        },
+        onPlaceOrUse: function () {
+          performRightClickAction();
+        },
+        onCrouchChange: function (crouching) {
+          showToast(crouching ? 'Đang Ngồi lén (Giữ mép khối an toàn)' : 'Đã đứng dậy');
+        }
+      });
+
+      // 5. Dimension & Entity Builder
       function currentChapterNum() {
         return D.DIMENSION_TO_CHAPTER[campaignState.currentDimension] || 1;
       }
@@ -351,15 +353,11 @@
             var unlocked = sp.requiresDragonDefeated
               ? (campaignState.dragonDefeated || campaignState.hasDragonEgg)
               : campaignState.unlockedChapters.indexOf(sp.requiredChapter) >= 0;
-            var reqText = sp.requiresDragonDefeated
-              ? 'Đánh bại Rồng Ender (Chương 4)'
-              : 'Vượt Đề tổng hợp Lớp ' + (sp.requiredChapter + 7);
             return Object.assign({}, sp, {
               y: sp.requiresDragonDefeated ? 9.6 : 10.5,
               width: sp.requiresDragonDefeated ? 1.5 : 2.0,
               height: sp.requiresDragonDefeated ? 2.0 : 3.0,
-              unlocked: unlocked,
-              reqTextVi: reqText
+              unlocked: unlocked
             });
           });
         }
@@ -391,7 +389,6 @@
             unlocked: true
           }];
         }
-        // `dragon_arena`
         var list = [{
           id: 'return_overworld_dragon',
           targetDimension: 'overworld',
@@ -449,7 +446,7 @@
         renderHotbarHud();
       }
 
-      function loadDimensionWorld(targetDim, customSpawn) {
+      function loadDimensionWorld(targetDim, customSpawn, syncImmediateFlag) {
         if (targetDim === 'reality') {
           travelToRealityViaDragonEgg();
           return;
@@ -463,8 +460,8 @@
         }
 
         hud.warpFlash.classList.add('on');
-        setTimeout(function () { hud.warpFlash.classList.remove('on'); }, 360);
-        if (audio) audio.play('portal_warp');
+        setTimeout(function () { hud.warpFlash.classList.remove('on'); }, 320);
+        if (audio && syncImmediateFlag !== false) audio.play('portal_warp');
 
         campaignState.currentDimension = targetDim;
         var chNum = D.DIMENSION_TO_CHAPTER[targetDim] || 1;
@@ -493,15 +490,18 @@
 
         var sx = customSpawn ? customSpawn[0] : 32.5;
         var sz = customSpawn ? customSpawn[1] : (targetDim === 'dragon_arena' ? 42.5 : targetDim === 'end' ? 32.5 : 34.5);
-        eng.spawn(sx, sz);
-        eng.cam.yaw = 0;
-        eng.cam.pitch = targetDim === 'dragon_arena' ? 0.12 : -0.06;
+        var sy = (customSpawn && customSpawn[2] !== undefined) ? customSpawn[2] : undefined;
+        eng.spawn(sx, sz, sy);
+        if (!customSpawn) {
+          eng.cam.yaw = 0;
+          eng.cam.pitch = targetDim === 'dragon_arena' ? 0.12 : -0.06;
+        }
 
         refreshEntitiesAndHud();
-        scheduleCampaignSave();
+        if (syncImmediateFlag !== false) syncStoryImmediateToFirebase();
       }
 
-      // 5. Render Vietnamese HUD Sections
+      // 6. Render Adaptive Vietnamese HUD Sections
       function renderChapterHud() {
         if (visitingMap) {
           hud.chTitle.textContent = 'Tham Quan: ' + visitingMap.title;
@@ -551,23 +551,21 @@
 
           hud.chActions.innerHTML = '';
           var nextUnlocked = campaignState.unlockedChapters.indexOf(chNum + 1) >= 0;
-          var examBtn = h('button', {
+          hud.chActions.appendChild(h('button', {
             class: 'mc-hbtn ' + (nextUnlocked ? '' : 'pri'),
             type: 'button',
             onclick: function () { openChapterExamModal(grade); }
-          }, svgIcon(ICONS.book), nextUnlocked ? ('Đã vượt ' + ch.unlockExamLabel) : ('Làm ' + ch.unlockExamLabel));
-          hud.chActions.appendChild(examBtn);
+          }, svgIcon(ICONS.book), h('span', null, nextUnlocked ? ('Đã vượt ' + ch.unlockExamLabel) : ('Làm ' + ch.unlockExamLabel))));
 
           if (chNum > 1) {
             hud.chActions.appendChild(h('button', {
               class: 'mc-hbtn',
               type: 'button',
               onclick: function () { loadDimensionWorld('overworld'); }
-            }, svgIcon(ICONS.portal), 'Về Cổng Overworld'));
+            }, svgIcon(ICONS.portal), h('span', null, 'Về Cổng Overworld')));
           }
           hud.bossBox.classList.remove('on');
         } else {
-          // Chapter 4: Ender Dragon + Dynamic Grade 12 End Crystals!
           var totalCrys = list.length;
           var shatCnt = list.filter(function (t) { return campaignState.shatteredCrystals.indexOf(t.id) >= 0; }).length;
           var remCnt = Math.max(0, totalCrys - shatCnt);
@@ -582,7 +580,7 @@
               class: 'mc-hbtn egg',
               type: 'button',
               onclick: function () { openDragonEggEpilogueModal(); }
-            }, svgIcon(ICONS.egg), 'Xem Bài Thơ Khởi Nguyên & Trứng Rồng'));
+            }, svgIcon(ICONS.egg), h('span', null, 'Bài Thơ Khởi Nguyên & Trứng Rồng')));
           } else {
             hud.bossBox.classList.add('on');
             if (remCnt > 0) {
@@ -595,60 +593,63 @@
                 class: 'mc-hbtn pri',
                 type: 'button',
                 onclick: function () { openChapterExamModal(12); }
-              }, svgIcon(ICONS.sword), 'Quyết chiến Rồng Ender (Đề THPTQG)'));
+              }, svgIcon(ICONS.sword), h('span', null, 'Quyết chiến Rồng Ender (Đề THPTQG)')));
             }
           }
           hud.chActions.appendChild(h('button', {
             class: 'mc-hbtn',
             type: 'button',
             onclick: function () { loadDimensionWorld('overworld'); }
-          }, svgIcon(ICONS.portal), 'Về Cổng Overworld'));
+          }, svgIcon(ICONS.portal), h('span', null, 'Về Cổng Overworld')));
         }
       }
 
       function renderPrivilegeAndToolsHud() {
         eng.canFlyCreative = !!grant.canFlyCreative;
+        mobileControls.setCanFly(!!grant.canFlyCreative);
         hud.privRate.textContent = grant.ratePct.toFixed(0) + '%';
         hud.privText.textContent = 'Bậc ' + grant.tier + ' · ' + grant.tierName + (grant.canFlyCreative ? ' · Bay 2×Space' : '');
 
         hud.toolStrip.innerHTML = '';
 
-        function addToolBtn(label, iconSvg, cls, onClick, title) {
+        function addToolBtn(label, iconSvg, cls, onClick, title, secondaryOnMobile) {
           var b = h('button', {
-            class: 'mc-hbtn ' + (cls || ''),
+            class: 'mc-hbtn ' + (cls || '') + (secondaryOnMobile ? ' is-secondary' : ''),
             type: 'button',
             title: title || label,
+            'aria-label': title || label,
             onclick: function () {
               if (audio) audio.play('ui_click');
               onClick();
             }
-          }, svgIcon(iconSvg), h('span', null, label));
+          }, svgIcon(iconSvg), h('span', { class: 'mc-btn-text' }, label));
           hud.toolStrip.appendChild(b);
         }
 
-        addToolBtn('Kho Khối (E)', ICONS.cube, 'pri', openPaletteInventoryModal, 'Mở Kho Khối & Chế Tạo (E)');
-        addToolBtn('Cổng Thế Giới', ICONS.portal, '', openPortalDirectoryModal, 'Danh sách 4 Chương & Cổng Liên Kết');
+        addToolBtn('Kho Khối (E)', ICONS.cube, 'pri', openPaletteInventoryModal, 'Mở Kho Khối (E)', false);
+        addToolBtn('Cổng Thế Giới', ICONS.portal, '', openPortalDirectoryModal, '4 Chương & Cổng Liên Kết', true);
+        addToolBtn('Xếp Hạng', ICONS.trophy, '', openInWorldLeaderboardModal, 'Bảng Xếp Hạng Độ Hoàn Hảo Firebase', true);
         addToolBtn('Góc Nhìn (F5)', ICONS.eye, '', function () {
           var fp = eng.toggleView();
           if (P) P.saveInputPreferences({ firstPerson: fp });
           showToast(fp ? 'Đã chuyển sang Góc nhìn thứ nhất' : 'Đã chuyển sang Góc nhìn thứ ba');
-        }, 'Đổi góc nhìn thứ nhất / thứ ba (F5)');
+        }, 'Đổi góc nhìn thứ nhất / thứ ba (F5)', true);
 
         if (grant.canVisitMaps) {
-          addToolBtn('Tham Quan', ICONS.globe, '', openVisitWorldsModal, 'Tham quan thế giới người chơi khác (40%+)');
+          addToolBtn('Tham Quan', ICONS.globe, '', openVisitWorldsModal, 'Tham quan thế giới người chơi khác (40%+)', true);
         }
         if (grant.canPublishMap || grant.canPublishMaps) {
-          addToolBtn('Xuất Bản', ICONS.upload, '', openPublishWorldModal, 'Xuất bản thế giới lên Firebase (60%+)');
+          addToolBtn('Xuất Bản', ICONS.upload, '', openPublishWorldModal, 'Xuất bản thế giới lên Firebase (60%+)', true);
         }
         if (grant.canPlaceHallOfFameMonument || grant.hasHallOfFameMonument) {
-          addToolBtn('Đài Danh Vọng', ICONS.trophy, 'gold', openHallOfFameModal, 'Khắc tên Đài Danh Vọng 100%');
+          addToolBtn('Đài Danh Vọng', ICONS.trophy, 'gold', openHallOfFameModal, 'Khắc tên Đài Danh Vọng 100%', true);
         }
         if (campaignState.hasDragonEgg) {
-          addToolBtn('Trứng Rồng: Về Thực Tại', ICONS.egg, 'egg', travelToRealityViaDragonEgg, 'Dùng Trứng Rồng dịch chuyển về Web Học Tập');
+          addToolBtn('Trứng Rồng: Về Thực Tại', ICONS.egg, 'egg', travelToRealityViaDragonEgg, 'Dùng Trứng Rồng dịch chuyển về Web Học Tập', true);
         } else if (isSolo) {
-          addToolBtn('Về Web Học Toán', ICONS.home, '', function () { window.location.href = 'index.html#/'; }, 'Trở về trang học tập chính');
+          addToolBtn('Về Web Học Toán', ICONS.home, '', function () { window.location.href = 'index.html#/'; }, 'Trở về trang học tập chính', true);
         }
-        addToolBtn('Cài Đặt', ICONS.settings, '', openSettingsModal, 'Cài đặt chuột, âm thanh & hướng dẫn điều khiển');
+        addToolBtn('Cài Đặt', ICONS.settings, '', openSettingsModal, 'Cài đặt đồ họa, cảm ứng Bedrock PE & điều khiển', false);
       }
 
       function renderHotbarHud() {
@@ -664,6 +665,9 @@
               selSlot = idx;
               eng.player.heldBlock = hotbar[selSlot];
               renderHotbarHud();
+              if (progService && !visitingMap) {
+                progService.updatePlayerPoseDebounced({ selectedHotbarSlot: selSlot, hotbar: hotbar });
+              }
             }
           },
             h('span', { class: 'mc-slot-key' }, String(idx + 1)),
@@ -676,7 +680,7 @@
         eng.player.heldBlock = hotbar[selSlot];
       }
 
-      // 6. Modals: Inventory (`E`), NPC/Crystal Math Mastery, Chapter Gate Exam, Portal Hub, Dragon Egg Epilogue
+      // 7. Modals & Strict Separation Between 3D Layer and Math Exam / Leaderboard Layer
       function releasePointerLock() {
         if (document.pointerLockElement) {
           try { document.exitPointerLock(); } catch (_) {}
@@ -689,6 +693,7 @@
           activeModalEl = null;
         }
         eng.frozen = false;
+        mobileControls.setExamOverlayActive(false);
       }
 
       function openWorldModal(buildContentFn) {
@@ -698,6 +703,7 @@
         eng.keys = {};
         mouseButtons.left = false;
         mouseButtons.right = false;
+        mobileControls.setExamOverlayActive(true);
         if (audio) audio.play('ui_open');
 
         var backdrop = h('div', {
@@ -711,28 +717,26 @@
         activeModalEl = backdrop;
       }
 
-      // --- 6A. Minecraft Resource-Pack Block Palette & Inventory Modal (`E`) ---
+      // --- 7A. Block Palette Inventory (`E`) ---
       function openPaletteInventoryModal() {
         openWorldModal(function (card, close) {
           var icons = (eng.atlas && eng.atlas.iconUrls) || {};
-          var head = h('div', { class: 'row sp', style: { marginBottom: '8px' } },
+          card.appendChild(h('div', { class: 'row sp', style: { marginBottom: '8px' } },
             h('h3', { style: { margin: 0 } }, 'Kho Khối Tài Nguyên Minecraft (Tự Do Sáng Tạo)'),
             h('button', { class: 'btn sm', type: 'button', onclick: close }, 'Đóng (Esc)')
-          );
-          var sub = h('p', { class: 'small muted', style: { margin: '0 0 10px' } },
-            'Chọn bất kỳ khối nào đã mở khóa để đưa vào ô đang chọn (Ô #' + (selSlot + 1) + ') trên thanh công cụ nhanh. Xây dựng không bao giờ bị khóa ở mọi chương! Tăng Điểm Hoàn Hảo (20%/40%/60%/80%/100%) để mở thêm khối quý hiếm.'
-          );
-          card.appendChild(head);
-          card.appendChild(sub);
+          ));
+          card.appendChild(h('p', { class: 'small muted', style: { margin: '0 0 10px' } },
+            'Chạm vào khối đã mở khóa để đưa vào Ô #' + (selSlot + 1) + ' trên thanh Hotbar. Tăng Điểm Hoàn Hảo (20%/40%/60%/80%/100%) để mở khóa thêm khối hiếm!'
+          ));
 
           var gridEl = h('div', { class: 'mc-palette-grid' });
           BM.BLOCK_ORDER.slice(1).forEach(function (bid) {
             var b = BM.BLOCKS[bid];
             if (!b || b.id === 'water') return;
             var unlocked = BM.isBlockUnlockedForGrant(b.id, grant) || (b.id === 'dragon_egg' && campaignState.hasDragonEgg);
-
             var reqPct = b.tierGroup === 'variants' ? 20 : b.tierGroup === 'decorative' ? 40 : b.tierGroup === 'emissive_arch' ? 60 : b.tierGroup === 'rare_crystal' ? 80 : b.tierGroup === 'legend' ? 100 : 0;
-            var itemBtn = h('button', {
+
+            gridEl.appendChild(h('button', {
               class: 'mc-pal-item',
               type: 'button',
               disabled: !unlocked,
@@ -740,6 +744,9 @@
               onclick: function () {
                 hotbar[selSlot] = b.id;
                 renderHotbarHud();
+                if (progService && !visitingMap) {
+                  progService.updatePlayerPoseDebounced({ selectedHotbarSlot: selSlot, hotbar: hotbar });
+                }
                 showToast('Đã trang bị ' + b.name + ' vào Ô #' + (selSlot + 1));
                 close();
               }
@@ -747,21 +754,20 @@
               icons[b.id] ? h('img', { src: icons[b.id], alt: b.name }) : null,
               h('span', null, b.name),
               !unlocked ? h('span', { class: 'small muted' }, 'Mở ở ' + reqPct + '%') : null
-            );
-            gridEl.appendChild(itemBtn);
+            ));
           });
           card.appendChild(gridEl);
         });
       }
 
-      // --- 6B. Interactive Question Renderer (Works in both SPA `App.questionBlock` & standalone `world.html`) ---
+      // --- 7B. Mobile-Friendly Interactive Question Renderer (>= 48px touch targets & scrollable KaTeX) ---
       function mountInteractiveQuestion(container, q, onCheckAnswer) {
         if (window.App && App.questionBlock && !q.standalone) {
           var blk = App.questionBlock({ question: q, saved: null }, { hints: false });
           var btn = h('button', {
-            class: 'btn pri block',
+            class: 'btn pri lg block',
             type: 'button',
-            style: { marginTop: '10px' },
+            style: { marginTop: '12px', minHeight: '48px' },
             onclick: function () {
               var ans = blk.getAnswer();
               if (!ans) { showToast('Hãy chọn hoặc nhập đáp án trước khi nộp!'); return; }
@@ -773,8 +779,7 @@
           return;
         }
 
-        // Standalone MCQ / Short renderer (used in `world.html` or fallback questions)
-        var stemBox = h('div', { style: { margin: '10px 0', lineHeight: '1.55', fontWeight: '500' } });
+        var stemBox = h('div', { class: 'qbody', style: { margin: '10px 0', lineHeight: '1.6', fontWeight: '500' } });
         renderMathText(stemBox, q.stem);
         container.appendChild(stemBox);
 
@@ -794,49 +799,47 @@
         });
         container.appendChild(optsWrap);
 
-        var submitBtn = h('button', {
-          class: 'btn pri block',
+        container.appendChild(h('button', {
+          class: 'btn pri lg block',
           type: 'button',
+          style: { minHeight: '48px' },
           onclick: function () {
             if (selectedChoice === null) { showToast('Hãy chọn 1 phương án A, B, C hoặc D!'); return; }
             onCheckAnswer({ choice: selectedChoice });
           }
-        }, 'Kiểm tra đáp án');
-        container.appendChild(submitBtn);
+        }, 'Kiểm tra đáp án'));
       }
 
-      // --- 6C. Curriculum NPC (Grades 9, 10, 11) & End Crystal (Grade 12) Mastery Modal ---
+      // --- 7C. Curriculum NPC (Grades 9–11) & End Crystal (Grade 12) Mastery Modal ---
       function openTopicMasteryModal(target, isCrystal) {
         var topicId = target.topicId;
         var topicTitle = target.topicTitle;
         var grade = target.grade || currentGradeNum();
-        var needCorrect = 2; // Crisp 2-question in-world mastery check (full 10x remedial remains at #/remedial)
+        var needCorrect = 2;
         var solved = 0;
         var seenFp = [];
 
         openWorldModal(function (card, close) {
           function renderStep() {
             card.innerHTML = '';
-            var header = h('div', { class: 'row sp', style: { marginBottom: '8px' } },
+            card.appendChild(h('div', { class: 'row sp', style: { marginBottom: '8px' } },
               h('div', null,
                 h('h3', { style: { margin: 0 } }, isCrystal ? ('Phá Hủy ' + target.name) : target.name),
                 h('div', { class: 'small muted' },
                   isCrystal
-                    ? 'Giải đúng ' + needCorrect + ' câu Toán Lớp 12 của chủ đề này để phá vỡ Tinh Thể End đang hồi máu cho Rồng Ender!'
-                    : 'Hoàn thành ' + needCorrect + ' câu thực hành chuẩn xác để làm chủ chủ đề Toán Lớp ' + grade + ' này.'
+                    ? 'Giải đúng ' + needCorrect + ' câu Toán Lớp 12 để phá vỡ Tinh Thể End đang hồi máu cho Rồng Ender!'
+                    : 'Hoàn thành ' + needCorrect + ' câu thực hành chuẩn xác để làm chủ chủ đề Toán Lớp ' + grade + '.'
                 )
               ),
               h('button', { class: 'btn sm', type: 'button', onclick: close }, 'Đóng')
-            );
-            card.appendChild(header);
+            ));
 
-            var prog = h('div', { class: 'row sp', style: { margin: '8px 0 12px', padding: '8px 12px', borderRadius: '10px', background: 'rgba(37,99,235,0.10)', border: '1px solid rgba(37,99,235,0.28)' } },
-              h('span', { style: { fontWeight: 600 } }, 'Tiến độ thử thách: ' + solved + '/' + needCorrect + ' câu đúng'),
-              !isSolo ? h('a', { class: 'btn sm', href: '#/lesson/' + encodeURIComponent(topicId), onclick: close }, 'Xem lý thuyết bài học') : null
-            );
-            card.appendChild(prog);
+            card.appendChild(h('div', { class: 'mc-inset-box row sp', style: { margin: '8px 0 12px' } },
+              h('span', { style: { fontWeight: 600 } }, 'Tiến độ: ' + solved + '/' + needCorrect + ' câu đúng'),
+              !isSolo ? h('a', { class: 'btn sm', href: '#/lesson/' + encodeURIComponent(topicId), onclick: close }, 'Xem lý thuyết') : null
+            ));
 
-            var qHost = h('div', null, 'Đang tải câu hỏi Toán Lớp ' + grade + '...');
+            var qHost = h('div', null, 'Đang tải câu hỏi Toán Lớp ' + grade + '…');
             card.appendChild(qHost);
 
             curClient.nextRemedialQuestion(topicId, seenFp, solved).then(function (q) {
@@ -855,13 +858,13 @@
                     qHost.appendChild(h('div', { class: 'mc-inset-box', style: { borderColor: 'rgba(16,185,129,0.5)', marginBottom: '10px' } },
                       h('b', { style: { color: '#10b981' } }, 'Chính xác! Tiếp tục câu quyết định (' + solved + '/' + needCorrect + ').')
                     ));
-                    qHost.appendChild(h('button', { class: 'btn pri block', type: 'button', onclick: renderStep }, 'Sang câu tiếp theo'));
+                    qHost.appendChild(h('button', { class: 'btn pri lg block', type: 'button', style: { minHeight: '48px' }, onclick: renderStep }, 'Sang câu tiếp theo'));
                   } else {
                     var revealTxt = (res.reveal && res.reveal.finalMd) ? (' Đáp án đúng: ' + res.reveal.finalMd) : '';
                     var fb = h('div', { class: 'mc-inset-box', style: { borderColor: 'rgba(239,68,68,0.45)', marginBottom: '10px' } });
-                    renderMathText(fb, '**Chưa chính xác.** Hãy bình tĩnh thử một câu tương tự nhé!' + revealTxt);
+                    renderMathText(fb, '**Chưa chính xác.** Hãy thử một câu tương tự nhé!' + revealTxt);
                     qHost.appendChild(fb);
-                    qHost.appendChild(h('button', { class: 'btn pri block', type: 'button', onclick: renderStep }, 'Thử câu khác cùng dạng'));
+                    qHost.appendChild(h('button', { class: 'btn pri lg block', type: 'button', style: { minHeight: '48px' }, onclick: renderStep }, 'Thử câu khác cùng dạng'));
                   }
                 });
               });
@@ -878,7 +881,8 @@
               eng.addTrauma(0.55);
               eng.burstHit(target.x, target.y, target.z, [244, 114, 182], 36);
               refreshEntitiesAndHud();
-              scheduleCampaignSave();
+              // Immediate Firebase Sync on Crystal Shatter!
+              syncStoryImmediateToFirebase();
               var g12 = topicsByGrade[12] || [];
               if (D.isDragonVulnerable(campaignState, g12)) {
                 showToast('TOÀN BỘ TINH THỂ END ĐÃ VỠ! Khiên Rồng Ender sụp đổ — hãy chạm Rồng để thi THPTQG!');
@@ -890,7 +894,7 @@
               if (audio) audio.play('npc_mastered');
               eng.burstHit(target.x, target.y + 1.2, target.z, [52, 211, 153], 24);
               refreshEntitiesAndHud();
-              scheduleCampaignSave();
+              syncStoryImmediateToFirebase();
               showToast('Đã làm chủ: ' + topicTitle + '!');
             }
           }
@@ -899,12 +903,12 @@
         });
       }
 
-      // --- 6D. Chapter Gate Comprehensive Exam (`Đề tổng hợp Lớp 9 / 10 / 11` & `Đề thi thử THPTQG` Boss Battle) ---
+      // --- 7D. Chapter Gate Exam (`Đề tổng hợp Lớp 9 / 10 / 11` & `Đề thi thử THPTQG` Boss Battle) ---
       function openChapterExamModal(gradeNum) {
         var g = Number(gradeNum) || 9;
         var isFinalBoss = g === 12;
         if (isFinalBoss && !D.isDragonVulnerable(campaignState, topicsByGrade[12] || [])) {
-          showToast('Rồng Ender vẫn được Tinh Thể End Lớp 12 hồi máu! Hãy phá hủy hết Tinh Thể End trên đỉnh trụ Hắc Diện Thạch trước!');
+          showToast('Rồng Ender vẫn được Tinh Thể End Lớp 12 hồi máu! Hãy phá hủy hết Tinh Thể End trước!');
           return;
         }
 
@@ -926,15 +930,16 @@
             ));
             card.appendChild(h('p', { class: 'small muted' },
               isFinalBoss
-                ? 'Khiên Tinh Thể đã tan vỡ! Đạt tối thiểu 60% điểm Đề thi thử THPTQG để đánh bại Rồng Ender, mở Bài Thơ Khởi Nguyên và nhận Trứng Rồng Dịch Chuyển Thực Tại!'
-                : 'Hoàn thành bài kiểm tra tổng hợp các chuyên đề Lớp ' + g + ' (đạt >= 50%) để mở khóa Chương ' + (g - 7) + ' và kích hoạt Cổng Liên Kết Thế Giới mới tại Overworld!'
+                ? 'Khiên Tinh Thể đã tan vỡ! Đạt tối thiểu 60% điểm Đề thi thử THPTQG để đánh bại Rồng Ender và nhận Trứng Rồng!'
+                : 'Hoàn thành bài kiểm tra tổng hợp Lớp ' + g + ' (đạt >= 50%) để mở khóa Chương ' + (g - 7) + ' và kích hoạt Cổng Liên Kết Thế Giới mới!'
             ));
 
             var btnRow = h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', marginTop: '14px' } },
-              h('button', { class: 'btn pri', type: 'button', onclick: runNextQuestion }, 'Làm đề ngay trong Thế giới 3D (' + totalQ + ' câu đại diện)'),
+              h('button', { class: 'btn pri lg', type: 'button', style: { minHeight: '48px' }, onclick: runNextQuestion }, 'Làm đề ngay (' + totalQ + ' câu đại diện)'),
               (!isSolo && window.App && App.post) ? h('button', {
-                class: 'btn',
+                class: 'btn lg',
                 type: 'button',
+                style: { minHeight: '48px' },
                 onclick: function () {
                   curClient.startChapterGateExam(isFinalBoss ? 'thptqg' : g).then(function (created) {
                     close();
@@ -958,7 +963,7 @@
               h('b', null, examTitle + ' · Câu ' + (qIdx + 1) + '/' + totalQ),
               h('span', { class: 'small muted' }, topic.title)
             ));
-            var host = h('div', null, 'Đang tải câu hỏi...');
+            var host = h('div', null, 'Đang tải câu hỏi…');
             card.appendChild(host);
 
             curClient.nextRemedialQuestion(topic.id, seenFp, qIdx).then(function (q) {
@@ -991,7 +996,7 @@
             var score10 = Math.round((correctCnt / totalQ) * 100) / 10;
             var passed = isFinalBoss ? (score10 >= 6.0) : (score10 >= 5.0);
 
-            // Record into live Perfection Rate & Firebase Leaderboards!
+            // Immediate Firebase Sync of Exam Attempt + 10x Retry Queues + Leaderboards!
             if (P && P.engine) {
               try {
                 await P.engine.recordExamAttempt(P.currentLearner(), {
@@ -1014,10 +1019,11 @@
             if (!passed) {
               card.innerHTML = '';
               card.appendChild(h('h3', { style: { marginTop: 0 } }, 'Kết quả: ' + score10.toFixed(1).replace('.', ',') + '/10 điểm (' + correctCnt + '/' + totalQ + ' câu đúng)'));
-              card.appendChild(h('p', null, 'Bạn cần đạt tối thiểu ' + (isFinalBoss ? '6,0' : '5,0') + '/10 để vượt qua thử thách này. Các dạng câu sai đã được ghi nhận vào Phòng Luyện 10x để bạn củng cố kiến thức!'));
-              card.appendChild(h('div', { class: 'row', style: { gap: '8px' } },
-                h('button', { class: 'btn pri', type: 'button', onclick: function () { qIdx = 0; correctCnt = 0; gradedItems = []; runNextQuestion(); } }, 'Thi lại ngay'),
-                h('button', { class: 'btn', type: 'button', onclick: close }, 'Quay lại Thế giới 3D')
+              card.appendChild(h('p', null, 'Bạn cần đạt tối thiểu ' + (isFinalBoss ? '6,0' : '5,0') + '/10. Các dạng câu sai đã được lưu vào hàng đợi Luyện 10x trên Firebase!'));
+              card.appendChild(h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
+                h('button', { class: 'btn pri lg', type: 'button', onclick: function () { qIdx = 0; correctCnt = 0; gradedItems = []; runNextQuestion(); } }, 'Thi lại ngay'),
+                !isSolo ? h('a', { class: 'btn lg', href: '#/remedial', onclick: close }, 'Mở Phòng Luyện 10x') : null,
+                h('button', { class: 'btn lg', type: 'button', onclick: close }, 'Quay lại Thế giới 3D')
               ));
               renderPrivilegeAndToolsHud();
               return;
@@ -1031,9 +1037,9 @@
               if (audio) audio.play('chapter_unlock');
               eng.addTrauma(0.35);
               refreshEntitiesAndHud();
-              scheduleCampaignSave();
+              syncStoryImmediateToFirebase();
               var unlockedCh = g - 7;
-              showToast('XUẤT SẮC (' + score10.toFixed(1).replace('.', ',') + '/10)! Đã mở khóa ' + D.CHAPTERS[unlockedCh].title + ' & kích hoạt Cổng Liên Kết tại Overworld!');
+              showToast('XUẤT SẮC (' + score10.toFixed(1).replace('.', ',') + '/10)! Đã mở khóa ' + D.CHAPTERS[unlockedCh].title + ' & kích hoạt Cổng Liên Kết!');
             }
           }
 
@@ -1048,17 +1054,16 @@
         eng.addTrauma(0.75);
         eng.burstHit(32.5, 13.5, 30.5, [216, 180, 254], 55);
         eng.burstHit(32.5, 12.0, 32.5, [251, 191, 36], 35);
-        // Place the collectible 3D Dragon Egg right atop the End Fountain!
         eng.setBlock(32, 11, 32, 'dragon_egg');
         eng.flush();
         refreshEntitiesAndHud();
-        scheduleCampaignSave();
+        syncStoryImmediateToFirebase();
         openDragonEggEpilogueModal();
       }
 
       function openDragonEggEpilogueModal() {
         campaignState.epilogueSeen = true;
-        scheduleCampaignSave();
+        syncStoryImmediateToFirebase();
         if (audio) audio.play('dragon_egg');
 
         openWorldModal(function (card, close) {
@@ -1075,21 +1080,19 @@
           },
             h('b', null, 'Phần thưởng Huyền Thoại: Trứng Rồng (Ô #9 trên Hotbar & Bệ Vàng Overworld)'),
             h('p', { class: 'small muted', style: { margin: '4px 0 0' } },
-              'Bạn có thể đặt Trứng Rồng ở bất kỳ đâu trong thế giới và nhấp Chuột phải vào Trứng Rồng (hoặc bấm nút "Trứng Rồng: Về Thực Tại" trên góc phải) để du hành hai chiều giữa Thế giới Minecraft và Web Học Tập Thực Tại bất cứ lúc nào!'
+              'Chạm hoặc nhấp Chuột phải vào Trứng Rồng để du hành hai chiều giữa Thế giới Minecraft và Web Học Tập Thực Tại bất cứ lúc nào!'
             )
           ));
           card.appendChild(h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
-            h('button', { class: 'btn pri', type: 'button', onclick: travelToRealityViaDragonEgg }, 'Chạm Trứng Rồng: Trở Về Thực Tại (Web Học Tập)'),
-            h('button', { class: 'btn', type: 'button', onclick: close }, 'Tiếp tục sáng tạo trong Minecraft')
+            h('button', { class: 'btn pri lg', type: 'button', onclick: travelToRealityViaDragonEgg }, 'Chạm Trứng Rồng: Trở Về Thực Tại'),
+            h('button', { class: 'btn lg', type: 'button', onclick: close }, 'Tiếp tục sáng tạo trong Minecraft')
           ));
         });
       }
 
       function travelToRealityViaDragonEgg() {
         if (audio) audio.play('dragon_egg');
-        if (P && !visitingMap) {
-          P.saveCampaignProgress(campaignState).catch(function () {});
-        }
+        if (progService && !visitingMap) progService.flushNow(false);
         closeActiveModal();
         if (isSolo) {
           window.location.href = 'index.html#/';
@@ -1098,7 +1101,39 @@
         }
       }
 
-      // --- 6E. Portal Sanctuary Directory, Visit Worlds, Publish World, Hall of Fame & Settings ---
+      // --- 7E. In-World Live Firebase Leaderboard Preview Modal ---
+      function openInWorldLeaderboardModal() {
+        openWorldModal(function (card, close) {
+          card.appendChild(h('div', { class: 'row sp', style: { marginBottom: '10px' } },
+            h('h3', { style: { margin: 0 } }, 'Bảng Xếp Hạng Độ Hoàn Hảo (Trực Tiếp Firebase)'),
+            h('div', { class: 'row', style: { gap: '6px' } },
+              !isSolo ? h('a', { class: 'btn sm pri', href: '#/leaderboards', onclick: close }, 'Mở đầy đủ') : null,
+              h('button', { class: 'btn sm', type: 'button', onclick: close }, 'Đóng')
+            )
+          ));
+          var host = h('div', null, 'Đang tải dữ liệu xếp hạng từ Firebase…');
+          card.appendChild(host);
+          if (!P) { host.textContent = 'Chưa sẵn sàng.'; return; }
+          P.leaderboards.queryBoard({ tab: 'perfection', viewerId: P.currentLearner().uid }).then(function (board) {
+            host.innerHTML = '';
+            if (!board.rows.length) {
+              host.appendChild(h('p', { class: 'small muted' }, 'Chưa có học sinh nào ghi điểm trên bảng xếp hạng. Hãy hoàn thành đề thi thử đầu tiên!'));
+              return;
+            }
+            board.rows.slice(0, 10).forEach(function (r) {
+              host.appendChild(h('div', { class: 'mc-inset-box row sp', style: { marginBottom: '6px' } },
+                h('div', null,
+                  h('b', null, '#' + r.rank + ' · ' + r.name),
+                  h('div', { class: 'small muted' }, 'Bậc ' + r.tier + ' (' + r.tierName + ')')
+                ),
+                h('b', null, r.accountPerfectionRate.toFixed(1) + '%')
+              ));
+            });
+          }).catch(function (e) { host.textContent = e.message; });
+        });
+      }
+
+      // --- 7F. Portal Directory, Visit, Publish, Hall of Fame & Quick Graphics/Touch Settings ---
       function openPortalDirectoryModal() {
         openWorldModal(function (card, close) {
           card.appendChild(h('div', { class: 'row sp', style: { marginBottom: '10px' } },
@@ -1139,7 +1174,7 @@
             h('h3', { style: { margin: 0 } }, 'Tham Quan Thế Giới Cộng Đồng (Đặc Quyền 40%+)'),
             h('button', { class: 'btn sm', type: 'button', onclick: close }, 'Đóng')
           ));
-          var listBox = h('div', null, 'Đang tải danh sách thế giới trực tiếp từ Firebase...');
+          var listBox = h('div', null, 'Đang tải danh sách thế giới trực tiếp từ Firebase…');
           card.appendChild(listBox);
 
           var viewerUid = P ? P.currentLearner().uid : 'guest_local';
@@ -1174,7 +1209,7 @@
         openWorldModal(function (card, close) {
           var learner = P.currentLearner();
           var titleInp = h('input', { class: 'inp', value: 'Vương Quốc Khối Vuông của ' + learner.name, maxlength: 60 });
-          var descInp = h('input', { class: 'inp', placeholder: 'Mô tả công trình sáng tạo của bạn...', maxlength: 140 });
+          var descInp = h('input', { class: 'inp', placeholder: 'Mô tả công trình sáng tạo của bạn…', maxlength: 140 });
           card.appendChild(h('div', { class: 'row sp', style: { marginBottom: '10px' } },
             h('h3', { style: { margin: 0 } }, 'Xuất Bản & Chia Sẻ Thế Giới (Đặc Quyền 60%+)'),
             h('button', { class: 'btn sm', type: 'button', onclick: close }, 'Đóng')
@@ -1183,7 +1218,7 @@
             h('label', null, 'Tên thế giới', titleInp),
             h('label', null, 'Mô tả ngắn', descInp),
             h('button', {
-              class: 'btn pri',
+              class: 'btn pri lg',
               type: 'button',
               onclick: function () {
                 var curDelta = dimDeltasObj[campaignState.currentDimension] || {};
@@ -1216,7 +1251,7 @@
       function openHallOfFameModal() {
         openWorldModal(function (card, close) {
           var learner = P.currentLearner();
-          var inp = h('input', { class: 'inp', placeholder: 'Khắc châm ngôn học tập 100% Hoàn Hảo của bạn...', maxlength: 120 });
+          var inp = h('input', { class: 'inp', placeholder: 'Khắc châm ngôn học tập 100% Hoàn Hảo của bạn…', maxlength: 120 });
           card.appendChild(h('div', { class: 'row sp', style: { marginBottom: '10px' } },
             h('h3', { style: { margin: 0 } }, 'Đài Danh Vọng Huyền Thoại 100%'),
             h('button', { class: 'btn sm', type: 'button', onclick: close }, 'Đóng')
@@ -1224,7 +1259,7 @@
           card.appendChild(h('p', { class: 'small muted' }, 'Tượng đài vĩnh cửu vinh danh học sinh đạt 100% Điểm Hoàn Hảo trên Firebase.'));
           card.appendChild(inp);
           card.appendChild(h('button', {
-            class: 'btn pri',
+            class: 'btn pri lg',
             type: 'button',
             style: { marginTop: '10px' },
             onclick: function () {
@@ -1251,11 +1286,58 @@
 
       function openSettingsModal() {
         openWorldModal(function (card, close) {
+          var curPrefs = P ? P.getInputPreferences() : {};
+          var gfxSel = h('select', null,
+            h('option', { value: 'low', selected: eng.graphicsPreset === 'low' || null }, 'Thấp (Tiết kiệm pin · DPR 1.0 · Không bóng)'),
+            h('option', { value: 'medium', selected: eng.graphicsPreset === 'medium' || null }, 'Trung bình (Khuyên dùng Mobile · 60 FPS)'),
+            h('option', { value: 'high', selected: eng.graphicsPreset === 'high' || null }, 'Cao (Sắc nét tối đa)')
+          );
+          var distRange = h('input', { type: 'range', min: '2', max: '8', step: '1', value: String(eng.renderDistanceChunks || 4) });
+          var distVal = h('b', null, String(eng.renderDistanceChunks || 4) + ' chunk');
+
+          var touchSel = h('select', null,
+            h('option', { value: 'auto', selected: mobileControls.getTouchMode() === 'auto' || null }, 'Tự động nhận diện thiết bị'),
+            h('option', { value: 'on', selected: mobileControls.getTouchMode() === 'on' || null }, 'Luôn bật Bedrock PE (Kiểm thử trên PC)'),
+            h('option', { value: 'off', selected: mobileControls.getTouchMode() === 'off' || null }, 'Tắt nút cảm ứng ảo')
+          );
+          var autoJumpChk = h('input', { type: 'checkbox', checked: !!eng.autoJump });
+          var touchSensRange = h('input', { type: 'range', min: '0.4', max: '2.2', step: '0.1', value: String(curPrefs.touchSensitivity || 1.0) });
+          var sensRange = h('input', { type: 'range', min: '0.4', max: '2.2', step: '0.1', value: String(eng.sensitivity || 1.0) });
           var invChk = h('input', { type: 'checkbox', checked: eng.invertY });
           var rmChk = h('input', { type: 'checkbox', checked: eng.reducedMotion });
           var muteChk = h('input', { type: 'checkbox', checked: audio ? audio.isMuted() : false });
-          var sensRange = h('input', { type: 'range', min: '0.4', max: '2.2', step: '0.1', value: String(eng.sensitivity || 1.0) });
 
+          gfxSel.onchange = function () {
+            var preset = gfxSel.value;
+            var recChunks = preset === 'low' ? 3 : preset === 'medium' ? 4 : 6;
+            distRange.value = String(recChunks);
+            distVal.textContent = recChunks + ' chunk';
+            eng.setGraphicsOptions({ preset: preset, renderDistanceChunks: recChunks });
+            if (P) P.saveInputPreferences({ graphicsPreset: preset, renderDistanceChunks: recChunks });
+          };
+          distRange.oninput = function () {
+            var chs = Number(distRange.value) || 4;
+            distVal.textContent = chs + ' chunk';
+            eng.setGraphicsOptions({ preset: eng.graphicsPreset, renderDistanceChunks: chs });
+            if (P) P.saveInputPreferences({ renderDistanceChunks: chs });
+          };
+          touchSel.onchange = function () {
+            mobileControls.setTouchMode(touchSel.value);
+            if (P) P.saveInputPreferences({ touchMode: touchSel.value });
+          };
+          autoJumpChk.onchange = function () {
+            eng.autoJump = autoJumpChk.checked;
+            if (P) P.saveInputPreferences({ autoJump: eng.autoJump });
+          };
+          touchSensRange.oninput = function () {
+            var ts = Number(touchSensRange.value) || 1.0;
+            mobileControls.setTouchSensitivity(ts);
+            if (P) P.saveInputPreferences({ touchSensitivity: ts });
+          };
+          sensRange.oninput = function () {
+            eng.sensitivity = Number(sensRange.value) || 1.0;
+            if (P) P.saveInputPreferences({ sensitivity: eng.sensitivity });
+          };
           invChk.onchange = function () {
             eng.invertY = invChk.checked;
             if (P) P.saveInputPreferences({ invertY: eng.invertY });
@@ -1268,33 +1350,31 @@
             if (audio) audio.setMuted(muteChk.checked);
             if (P) P.saveInputPreferences({ muted: muteChk.checked });
           };
-          sensRange.oninput = function () {
-            eng.sensitivity = Number(sensRange.value) || 1.0;
-            if (P) P.saveInputPreferences({ sensitivity: eng.sensitivity });
-          };
 
           card.appendChild(h('div', { class: 'row sp', style: { marginBottom: '10px' } },
-            h('h3', { style: { margin: 0 } }, 'Cài Đặt Điều Khiển & Hướng Dẫn Minecraft'),
+            h('h3', { style: { margin: 0 } }, 'Cài Đặt Đồ Họa, Cảm Ứng Bedrock PE & Điều Khiển'),
             h('button', { class: 'btn sm', type: 'button', onclick: close }, 'Đóng')
           ));
+
+          var learner = P ? P.currentLearner() : {};
           card.appendChild(h('div', { class: 'col', style: { gap: '10px' } },
-            h('label', { class: 'row', style: { gap: '8px' } }, invChk, 'Đảo chiều dọc chuột (Mặc định TẮT: đẩy chuột lên nhìn lên)'),
+            h('label', { class: 'col', style: { gap: '4px' } }, h('b', null, 'Cấu hình Đồ họa nhanh'), gfxSel),
+            h('label', { class: 'col', style: { gap: '4px' } }, h('span', null, 'Tầm nhìn (Render Distance): ', distVal), distRange),
+            h('label', { class: 'col', style: { gap: '4px' } }, h('b', null, 'Chế độ Cảm ứng Minecraft Bedrock PE'), touchSel),
+            h('label', { class: 'row', style: { gap: '8px' } }, autoJumpChk, 'Tự động nhảy bậc 1 khối (Auto-Jump — Khuyên dùng trên điện thoại)'),
+            h('label', { class: 'col', style: { gap: '4px' } }, 'Độ nhạy vuốt Camera cảm ứng', touchSensRange),
+            h('label', { class: 'col', style: { gap: '4px' } }, 'Độ nhạy chuột máy tính', sensRange),
+            h('label', { class: 'row', style: { gap: '8px' } }, invChk, 'Đảo chiều dọc chuột / camera'),
             h('label', { class: 'row', style: { gap: '8px' } }, rmChk, 'Giảm hiệu ứng chuyển động & rung màn hình'),
             h('label', { class: 'row', style: { gap: '8px' } }, muteChk, 'Tắt âm thanh thế giới'),
-            h('label', { class: 'col', style: { gap: '4px' } }, 'Độ nhạy chuột', sensRange),
-            h('div', { class: 'mc-inset-box small', style: { lineHeight: '1.6' } },
-              h('b', null, 'Phím điều khiển chuẩn Minecraft:'),
-              h('div', null, '• WASD: Di chuyển · Left Ctrl: Chạy nhanh · Space: Nhảy (Nhấn đúp Space để Bay Sáng Tạo từ 60%+)'),
-              h('div', null, '• Left Shift: Ngồi lén giữ mép khối (không bao giờ rơi khỏi mép khối khi bắc cầu!)'),
-              h('div', null, '• Chuột trái: Đào khối / Đánh Tinh Thể End & Rồng Ender'),
-              h('div', null, '• Chuột phải: Đặt khối / Trò chuyện NPC / Kích hoạt Trứng Rồng · Chuột giữa: Sao chép khối'),
-              h('div', null, '• Phím 1–9 / Con lăn chuột: Đổi ô Hotbar · E: Mở Kho Khối · F5: Đổi góc nhìn thứ 1 / thứ 3')
-            )
+            (learner.isAnonymous && !isSolo)
+              ? h('a', { class: 'btn pri', href: '#/account', onclick: close }, 'Liên kết Google / Email (Giữ nguyên tiến trình Khách)')
+              : null
           ));
         });
       }
 
-      // 7. Authentic Minecraft Input Handling (Desktop Pointer Lock + Keyboard + Mobile Touch)
+      // 8. Desktop Mouse + Keyboard Controls (Preserved 100%; Zero Conflict with Multi-Touch Pointer IDs!)
       function instantMineOrAttack(screenX, screenY) {
         if (visitingMap) {
           showToast('Đang ở chế độ Tham Quan — hãy về Thế giới của bạn để đào/đặt khối!');
@@ -1303,18 +1383,9 @@
         eng.swingHand();
         var entHit = eng.raycastEntity(screenX, screenY, 6.5);
         if (entHit) {
-          if (entHit.kind === 'end_crystal') {
-            openTopicMasteryModal(entHit.entity, true);
-            return;
-          }
-          if (entHit.kind === 'ender_dragon') {
-            openChapterExamModal(12);
-            return;
-          }
-          if (entHit.kind === 'npc') {
-            openTopicMasteryModal(entHit.entity, false);
-            return;
-          }
+          if (entHit.kind === 'end_crystal') { openTopicMasteryModal(entHit.entity, true); return; }
+          if (entHit.kind === 'ender_dragon') { openChapterExamModal(12); return; }
+          if (entHit.kind === 'npc') { openTopicMasteryModal(entHit.entity, false); return; }
         }
         var hit = eng.pick(screenX, screenY, 6.2);
         if (!hit) return;
@@ -1327,11 +1398,9 @@
         setDeltaCell(campaignState.currentDimension, hit.x, hit.y, hit.z, null, prevBase);
         eng.burstBlockParticles(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5, hit.name, 14);
         if (audio) audio.play('block_break', { blockId: hit.name });
-        scheduleCampaignSave();
       }
 
       function performRightClickAction(screenX, screenY) {
-        // 1. Entity interaction first (NPC, End Crystal, Ender Dragon)
         var entHit = eng.raycastEntity(screenX, screenY, 6.5);
         if (entHit) {
           if (entHit.kind === 'npc') { openTopicMasteryModal(entHit.entity, false); return; }
@@ -1342,24 +1411,19 @@
         var hit = eng.pick(screenX, screenY, 6.2);
         if (!hit) return;
 
-        // 2. Right-clicking a placed Dragon Egg warps seamlessly between Minecraft & Reality!
         if (hit.name === 'dragon_egg') {
           openDragonEggEpilogueModal();
           return;
         }
-
-        // 2B. Right-clicking a Signpost (`80%+` custom inscription & warp beacon!)
         if (hit.name === 'signpost') {
           openSignpostModal(hit.x, hit.y, hit.z);
           return;
         }
-
         if (visitingMap) {
           showToast('Đang ở chế độ Tham Quan — hãy về Thế giới của bạn để xây dựng!');
           return;
         }
 
-        // 3. Place currently selected Hotbar block on adjacent voxel cell!
         var tx = hit.adj[0], ty = hit.adj[1], tz = hit.adj[2];
         if (tx < 0 || ty < 1 || tz < 0 || tx >= D.W || ty >= D.H || tz >= D.W) return;
         var chosenId = BM.resolveBlockId(hotbar[selSlot]) || 'grass_block';
@@ -1378,7 +1442,6 @@
         eng.setBlock(tx, ty, tz, chosenId);
         setDeltaCell(campaignState.currentDimension, tx, ty, tz, chosenId, baseAtTarget);
         if (audio) audio.play('block_place', { blockId: chosenId });
-        scheduleCampaignSave();
       }
 
       function openSignpostModal(sx, sy, sz) {
@@ -1427,7 +1490,7 @@
                     tz: tzInp.value.trim()
                   };
                   campaignState.dimensionDeltasJson = JSON.stringify(dimDeltasObj);
-                  scheduleCampaignSave();
+                  syncStoryImmediateToFirebase();
                   close();
                   showToast('Đã lưu Biển Chỉ Dẫn & Điểm Dịch Chuyển!');
                 }
@@ -1447,30 +1510,19 @@
           return;
         }
         var existing = hotbar.indexOf(hit.name);
-        if (existing >= 0) {
-          selSlot = existing;
-        } else {
-          hotbar[selSlot] = hit.name;
-        }
+        if (existing >= 0) selSlot = existing;
+        else hotbar[selSlot] = hit.name;
         renderHotbarHud();
         if (b) showToast('Đã chọn khối: ' + b.name);
       }
 
-      // Wire Pointer Lock, Mouse & Touch Drag Camera
+      // Desktop Mouse Listeners (Strictly filter `e.pointerType === 'mouse'` so Touch uses `MTMobileControls` cleanly!)
       canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
-      var touchLookId = null, lastTouchX = 0, lastTouchY = 0;
       canvas.addEventListener('pointerdown', function (e) {
-        if (activeModalEl) return;
+        if (activeModalEl || e.pointerType === 'touch') return;
         if (audio) audio.unlock();
         canvas.focus();
-
-        if (e.pointerType === 'touch') {
-          touchLookId = e.pointerId;
-          lastTouchX = e.clientX;
-          lastTouchY = e.clientY;
-          return;
-        }
 
         if (!document.pointerLockElement && canvas.requestPointerLock) {
           try { canvas.requestPointerLock(); } catch (_) {}
@@ -1493,10 +1545,7 @@
       });
 
       function onPointerUp(e) {
-        if (e.pointerType === 'touch' && e.pointerId === touchLookId) {
-          touchLookId = null;
-          return;
-        }
+        if (e.pointerType === 'touch') return;
         if (e.button === 0) {
           mouseButtons.left = false;
           miningState = null;
@@ -1506,15 +1555,7 @@
       }
 
       function onPointerMove(e) {
-        if (activeModalEl) return;
-        if (e.pointerType === 'touch' && e.pointerId === touchLookId) {
-          var dx = e.clientX - lastTouchX;
-          var dy = e.clientY - lastTouchY;
-          lastTouchX = e.clientX;
-          lastTouchY = e.clientY;
-          eng.applyLookDelta(dx * 1.4, dy * 1.4);
-          return;
-        }
+        if (activeModalEl || e.pointerType === 'touch') return;
         if (document.pointerLockElement === canvas) {
           eng.applyLookDelta(e.movementX || 0, e.movementY || 0);
         }
@@ -1584,13 +1625,14 @@
       window.addEventListener('keydown', onKeyDown);
       window.addEventListener('keyup', onKeyUp);
 
-      // 8. Engine Events & Per-Frame HUD / Mining / Proximity Updates
+      // 9. Engine Events, Contextual Action Button & Debounced Pose Sync
       eng.on('portal_enter', function (prt) {
         loadDimensionWorld(prt.targetDimension);
       });
       eng.on('fly_toggle', function (st) {
         if (audio) audio.play('fly_toggle');
-        showToast(st.flying ? 'Đã bật Bay Sáng Tạo (Space: Lên · Left Shift: Xuống)' : 'Đã tắt Bay Sáng Tạo');
+        if (progService && !visitingMap) progService.updatePlayerPoseDebounced({ flyMode: st.flying });
+        showToast(st.flying ? 'Đã bật Bay Sáng Tạo (Space / Nút Lên-Xuống)' : 'Đã tắt Bay Sáng Tạo');
       });
       eng.on('jump', function () { if (audio) audio.play('jump'); });
       eng.on('land', function (d) { if (audio) audio.play('land', d); });
@@ -1598,35 +1640,56 @@
         showToast('Cánh hư không đã đưa bạn trở lại mặt đảo an toàn!');
       });
 
-      function updateProjectedTagsAndPrompt() {
+      function updateContextualPromptAndTags() {
         hud.tags.innerHTML = '';
         var p = eng.player;
-        var bestDist = 4.2;
         var nearAction = null;
+        var bestDist = 4.6;
 
-        // NPC tags & proximity
+        // 1. Check Crosshair Raycast first (Bedrock PE Contextual Action Button!)
+        var rayHit = eng.raycastEntity(undefined, undefined, 6.8);
+        if (rayHit) {
+          if (rayHit.kind === 'npc') {
+            var rn = rayHit.entity;
+            nearAction = {
+              label: 'Nói chuyện NPC Lớp ' + rn.grade + ': ' + rn.topicTitle,
+              run: function () { openTopicMasteryModal(rn, false); }
+            };
+          } else if (rayHit.kind === 'end_crystal') {
+            var rc = rayHit.entity;
+            nearAction = {
+              label: 'Phá tinh thể Lớp 12: ' + rc.topicTitle,
+              run: function () { openTopicMasteryModal(rc, true); }
+            };
+          } else if (rayHit.kind === 'ender_dragon') {
+            nearAction = {
+              label: 'Quyết chiến Rồng Ender (Đề thi thử THPTQG)',
+              run: function () { openChapterExamModal(12); }
+            };
+          }
+        }
+
+        // 2. Render 3D Projected Nameplates & Proximity Contextual Fallbacks
         eng.npcs.forEach(function (n) {
           var d = Math.hypot(n.x - p.x, n.z - p.z);
           if (d < 24) {
             var proj = eng.project(n.x, n.y + 2.15, n.z);
             if (proj) {
-              var el = h('div', {
+              hud.tags.appendChild(h('div', {
                 class: 'mc-world-tag' + (n.mastered ? ' mastered' : ''),
                 style: { left: proj.x + 'px', top: proj.y + 'px' }
-              }, (n.mastered ? '[Đã làm chủ] ' : '') + n.roleLabel + ': ' + n.topicTitle);
-              hud.tags.appendChild(el);
+              }, (n.mastered ? '[Đã làm chủ] ' : '') + n.roleLabel + ': ' + n.topicTitle));
             }
           }
-          if (d < bestDist) {
+          if (!nearAction && d < bestDist) {
             bestDist = d;
             nearAction = {
-              label: 'Trò chuyện & Giải Toán với ' + n.roleLabel + ' — ' + n.topicTitle + ' (Chuột phải / F)',
+              label: 'Nói chuyện NPC Lớp ' + n.grade + ': ' + n.topicTitle,
               run: function () { openTopicMasteryModal(n, false); }
             };
           }
         });
 
-        // Intact End Crystal tags & proximity
         eng.crystals.forEach(function (c) {
           if (c.shattered) return;
           var d = Math.hypot(c.x - p.x, c.z - p.z);
@@ -1639,15 +1702,14 @@
               }, c.name));
             }
           }
-          if (d < 6.2 && d < bestDist + 2.2) {
+          if (!nearAction && d < 6.4) {
             nearAction = {
-              label: 'Phá hủy ' + c.name + ' (Chuột trái / Chuột phải)',
+              label: 'Phá tinh thể Lớp 12: ' + c.topicTitle,
               run: function () { openTopicMasteryModal(c, true); }
             };
           }
         });
 
-        // 100% Legend Aura & 3D Hall of Fame Monument nameplate in Overworld!
         if (!visitingMap && campaignState.currentDimension === 'overworld' && (hofMonuments.length > 0 || grant.canPlaceHallOfFameMonument)) {
           var mDoc = hofMonuments[0];
           var dHof = Math.hypot(27.5 - p.x, 26.5 - p.z);
@@ -1661,6 +1723,7 @@
             }
           }
         }
+
         eng.portals.forEach(function (prt) {
           var d = Math.hypot((prt.x + 0.5) - p.x, (prt.z + 0.5) - p.z);
           if (d < 22) {
@@ -1672,16 +1735,32 @@
               }, (prt.unlocked ? '' : 'Chưa kích hoạt: ') + prt.labelVi));
             }
           }
-          if (!prt.unlocked && !prt.requiresDragonDefeated && d < 3.6 && !nearAction) {
-            var gNeed = prt.requiredChapter + 7;
-            nearAction = {
-              label: 'Làm Đề tổng hợp Lớp ' + gNeed + ' để kích hoạt ' + prt.labelVi + ' (F)',
-              run: function () { openChapterExamModal(gNeed); }
-            };
+          if (!nearAction && d < 4.2) {
+            if (prt.unlocked) {
+              var shortPortalLabel = prt.targetDimension === 'nether'
+                ? 'Vào Cổng Địa Ngục (Lớp 10)'
+                : prt.targetDimension === 'end'
+                  ? 'Vào Cổng Vùng Tận Cùng (Lớp 11)'
+                  : prt.targetDimension === 'dragon_arena'
+                    ? 'Vào Cổng Rồng Ender (Lớp 12)'
+                    : prt.targetDimension === 'reality'
+                      ? 'Vào Cổng Thực Tại (Trứng Rồng)'
+                      : 'Vào Cổng Về Overworld';
+              nearAction = {
+                label: shortPortalLabel,
+                run: function () { loadDimensionWorld(prt.targetDimension); }
+              };
+            } else if (!prt.requiresDragonDefeated) {
+              var gNeed = prt.requiredChapter + 7;
+              nearAction = {
+                label: 'Thi mở khóa ' + prt.labelVi + ' (Đề Lớp ' + gNeed + ')',
+                run: function () { openChapterExamModal(gNeed); }
+              };
+            }
           }
         });
 
-        if (nearAction) {
+        if (nearAction && !activeModalEl) {
           hud.prompt.style.display = '';
           hud.prompt.textContent = nearAction.label;
           hud.prompt.__action = nearAction;
@@ -1692,45 +1771,51 @@
         }
       }
 
-      function tickMiningAndCompass(dt) {
+      function tickMiningCompassAndPoseSync(dt) {
         var hit = eng.pick(undefined, undefined, 6.2);
         eng.cursor = hit;
 
-        // Progressive Left-Click Hold Block Mining (scaled by Perfection Rate `miningSpeedMultiplier`!)
-        if (mouseButtons.left && !activeModalEl && !visitingMap && hit && hit.y > 0) {
-          var speedMul = Math.max(1.0, Number(grant.miningSpeedMultiplier) || 1.0) * (eng.player.flying ? 2.5 : 1.0);
-          var hardness = (hit.def && hit.def.hardness) || 1.0;
-          var needSec = Math.max(0.14, Math.min(0.65, (hardness * 0.24) / speedMul));
-
-          if (!miningState || miningState.x !== hit.x || miningState.y !== hit.y || miningState.z !== hit.z) {
-            miningState = { x: hit.x, y: hit.y, z: hit.z, name: hit.name, elapsed: 0, need: needSec, tickAcc: 0 };
+        // Continuous Hold-to-Mine / Break End Crystal (Works identically for Mouse Left-Hold & Bedrock PE Break-Hold!)
+        if (mouseButtons.left && !activeModalEl && !visitingMap) {
+          var entHit = eng.raycastEntity(undefined, undefined, 6.5);
+          if (entHit && (entHit.kind === 'end_crystal' || entHit.kind === 'ender_dragon')) {
+            mouseButtons.left = false;
+            instantMineOrAttack();
+            return;
           }
-          miningState.elapsed += dt;
-          miningState.tickAcc += dt;
-          eng.crackProgress = Math.min(1, miningState.elapsed / miningState.need);
-          eng.swingHand();
+          if (hit && hit.y > 0) {
+            var speedMul = Math.max(1.0, Number(grant.miningSpeedMultiplier) || 1.0) * (eng.player.flying ? 2.5 : 1.0);
+            var hardness = (hit.def && hit.def.hardness) || 1.0;
+            var needSec = Math.max(0.14, Math.min(0.65, (hardness * 0.24) / speedMul));
 
-          if (miningState.tickAcc >= 0.14) {
-            miningState.tickAcc = 0;
-            if (audio) audio.play('mine_tick', { blockId: hit.name });
-          }
-          if (miningState.elapsed >= miningState.need) {
-            var bx = hit.x, by = hit.y, bz = hit.z, bName = hit.name;
-            miningState = null;
-            eng.crackProgress = 0;
-            var baseB = eng.baseName(bx, by, bz);
-            eng.setBlock(bx, by, bz, null);
-            setDeltaCell(campaignState.currentDimension, bx, by, bz, null, baseB);
-            eng.burstBlockParticles(bx + 0.5, by + 0.5, bz + 0.5, bName, 14);
-            if (audio) audio.play('block_break', { blockId: bName });
-            scheduleCampaignSave();
+            if (!miningState || miningState.x !== hit.x || miningState.y !== hit.y || miningState.z !== hit.z) {
+              miningState = { x: hit.x, y: hit.y, z: hit.z, name: hit.name, elapsed: 0, need: needSec, tickAcc: 0 };
+            }
+            miningState.elapsed += dt;
+            miningState.tickAcc += dt;
+            eng.crackProgress = Math.min(1, miningState.elapsed / miningState.need);
+            eng.swingHand();
+
+            if (miningState.tickAcc >= 0.14) {
+              miningState.tickAcc = 0;
+              if (audio) audio.play('mine_tick', { blockId: hit.name });
+            }
+            if (miningState.elapsed >= miningState.need) {
+              var bx = hit.x, by = hit.y, bz = hit.z, bName = hit.name;
+              miningState = null;
+              eng.crackProgress = 0;
+              var baseB = eng.baseName(bx, by, bz);
+              eng.setBlock(bx, by, bz, null);
+              setDeltaCell(campaignState.currentDimension, bx, by, bz, null, baseB);
+              eng.burstBlockParticles(bx + 0.5, by + 0.5, bz + 0.5, bName, 14);
+              if (audio) audio.play('block_break', { blockId: bName });
+            }
           }
         } else {
           miningState = null;
           eng.crackProgress = 0;
         }
 
-        // Footstep SFX
         var p = eng.player;
         var hSpd = Math.hypot(p.vx, p.vz);
         if (p.ground && hSpd > 0.6 && !p.sneaking) {
@@ -1746,23 +1831,41 @@
           eng.burstHit(p.x, p.y + 1.0, p.z, [251, 191, 36], 1);
         }
 
-        // Compass & Coordinates
+        // Debounced Player Position & Rotation Sync to Firebase (only triggers when moved > 0.2m or turned > 0.08 rad)
+        if (progService && !visitingMap) {
+          var movedDist = Math.hypot(p.x - lastPoseSavedX, p.y - lastPoseSavedY, p.z - lastPoseSavedZ);
+          var turnedYaw = Math.abs(eng.cam.yaw - lastPoseSavedYaw);
+          if (movedDist > 0.22 || turnedYaw > 0.08) {
+            lastPoseSavedX = p.x;
+            lastPoseSavedY = p.y;
+            lastPoseSavedZ = p.z;
+            lastPoseSavedYaw = eng.cam.yaw;
+            progService.updatePlayerPoseDebounced({
+              position: { x: p.x, y: p.y, z: p.z },
+              rotation: { yaw: eng.cam.yaw, pitch: eng.cam.pitch },
+              selectedHotbarSlot: selSlot,
+              hotbar: hotbar,
+              flyMode: !!p.flying
+            });
+          }
+        }
+
         var deg = (((-eng.cam.yaw * 180 / Math.PI) % 360) + 360) % 360;
         var dirVi = deg < 45 || deg >= 315 ? 'Bắc (-Z)' : deg < 135 ? 'Đông (+X)' : deg < 225 ? 'Nam (+Z)' : 'Tây (-X)';
-        var modeTag = p.flying ? ' · Đang Bay' : p.sneaking ? ' · Ngồi Lén (Giữ Mép Khối)' : p.sprinting ? ' · Chạy Nhanh' : '';
+        var modeTag = p.flying ? ' · Đang Bay' : p.sneaking ? ' · Ngồi Lén' : p.sprinting ? ' · Chạy Nhanh' : '';
         hud.compassTxt.textContent = dirVi + ' · Tọa độ (' + Math.floor(p.x) + ', ' + Math.floor(p.y) + ', ' + Math.floor(p.z) + ')' + modeTag;
 
         var st = eng.stats();
-        hud.statusLine.textContent = st.fps + ' FPS · ' + st.calls + ' lệnh vẽ · ' + st.loadedTextures + '/' + st.totalTextures + ' ảnh khối tài nguyên · Tự do xây dựng';
+        hud.statusLine.textContent = st.fps + ' FPS · ' + st.calls + ' lệnh vẽ · ' + eng.renderDistanceChunks + ' chunk · ' + st.loadedTextures + '/' + st.totalTextures + ' ảnh khối tài nguyên';
       }
 
       eng.on('tick', function (dt) {
-        tickMiningAndCompass(dt);
-        updateProjectedTagsAndPrompt();
+        tickMiningCompassAndPoseSync(dt);
+        updateContextualPromptAndTags();
         publishDiagnostics();
       });
 
-      // 9. QA Diagnostics & Automated Playtest / Inspector Hooks
+      // 10. QA Diagnostics & Automated Playtest / Inspector Hooks
       function publishDiagnostics() {
         var st = eng.stats();
         var p = eng.player;
@@ -1787,6 +1890,11 @@
           perfectionRate: grant.ratePct,
           privilegeTier: grant.tier,
           canFlyCreative: !!eng.canFlyCreative,
+          touchControlsActive: mobileControls.isActive(),
+          autoJump: !!eng.autoJump,
+          graphicsPreset: eng.graphicsPreset,
+          renderDistanceChunks: eng.renderDistanceChunks,
+          cloudSyncStatus: progService ? progService.getSyncStatus() : 'local',
           player: {
             position: { x: Number(p.x.toFixed(3)), y: Number(p.y.toFixed(3)), z: Number(p.z.toFixed(3)) },
             sneaking: !!p.sneaking,
@@ -1803,6 +1911,8 @@
             triangles: st.triangles,
             geometries: st.geometries,
             textures: st.textures,
+            dpr: st.dpr,
+            shadowsEnabled: eng.renderer.shadowMap.enabled,
             loadedResourcePackPngs: st.loadedTextures,
             expectedResourcePackPngs: st.totalTextures
           },
@@ -1819,7 +1929,7 @@
       window.__THREE_GAME_TEST_HOOKS__ = {
         seed: function (val) {
           eng.setSeed(val);
-          loadDimensionWorld(campaignState.currentDimension);
+          loadDimensionWorld(campaignState.currentDimension, undefined, false);
           eng.renderOnce();
           publishDiagnostics();
         },
@@ -1827,33 +1937,33 @@
           closeActiveModal();
           visitingMap = null;
           if (stateName === 'overworld-play' || stateName === 'active-play') {
-            loadDimensionWorld('overworld', [32.5, 34.5]);
+            loadDimensionWorld('overworld', [32.5, 34.5], false);
             eng.cam.firstPerson = true;
             eng.cam.yaw = 0.05;
             eng.cam.pitch = -0.05;
           } else if (stateName === 'portal-hub') {
             campaignState.unlockedChapters = [1, 2, 3, 4];
             campaignState.hasDragonEgg = true;
-            loadDimensionWorld('overworld', [32.5, 31.5]);
+            loadDimensionWorld('overworld', [32.5, 31.5], false);
             eng.cam.firstPerson = false;
             eng.cam.yaw = 0;
             eng.cam.pitch = -0.08;
           } else if (stateName === 'nether-play') {
             if (campaignState.unlockedChapters.indexOf(2) < 0) campaignState.unlockedChapters.push(2);
-            loadDimensionWorld('nether', [32.5, 34.5]);
+            loadDimensionWorld('nether', [32.5, 34.5], false);
             eng.cam.firstPerson = true;
             eng.cam.yaw = 0.12;
             eng.cam.pitch = -0.04;
           } else if (stateName === 'end-play') {
             if (campaignState.unlockedChapters.indexOf(3) < 0) campaignState.unlockedChapters.push(3);
-            loadDimensionWorld('end', [32.5, 35.5]);
+            loadDimensionWorld('end', [32.5, 35.5], false);
             eng.cam.firstPerson = false;
             eng.cam.yaw = 0.22;
             eng.cam.pitch = -0.10;
           } else if (stateName === 'dragon-boss' || stateName === 'boss-encounter') {
             campaignState.unlockedChapters = [1, 2, 3, 4];
             campaignState.dragonDefeated = false;
-            loadDimensionWorld('dragon_arena', [32.5, 44.5]);
+            loadDimensionWorld('dragon_arena', [32.5, 44.5], false);
             eng.cam.firstPerson = false;
             eng.cam.yaw = 0;
             eng.cam.pitch = 0.22;
@@ -1864,13 +1974,13 @@
             });
             campaignState = D.recordDragonDefeated(campaignState);
             if (hotbar.indexOf('dragon_egg') < 0) hotbar[8] = 'dragon_egg';
-            loadDimensionWorld('dragon_arena', [32.5, 36.5]);
+            loadDimensionWorld('dragon_arena', [32.5, 36.5], false);
             openDragonEggEpilogueModal();
           } else {
             throw new Error('Unknown test state: ' + stateName);
           }
           eng.renderOnce();
-          updateProjectedTagsAndPrompt();
+          updateContextualPromptAndTags();
           publishDiagnostics();
           return { state: stateName };
         },
@@ -1887,6 +1997,11 @@
           publishDiagnostics();
           return grant;
         },
+        setTouchMode: function (mode) {
+          mobileControls.setTouchMode(mode);
+          publishDiagnostics();
+          return mobileControls.isActive();
+        },
         warpToDimension: function (dim) {
           var ch = D.DIMENSION_TO_CHAPTER[dim] || 1;
           if (campaignState.unlockedChapters.indexOf(ch) < 0) campaignState.unlockedChapters.push(ch);
@@ -1898,21 +2013,21 @@
         masterNpcTopic: function (topicId) {
           campaignState = D.recordTopicMastered(campaignState, topicId);
           refreshEntitiesAndHud();
-          scheduleCampaignSave();
+          syncStoryImmediateToFirebase();
           publishDiagnostics();
           return campaignState;
         },
         completeChapterExam: function (gradeNum) {
           campaignState = D.recordChapterExamCleared(campaignState, gradeNum);
           refreshEntitiesAndHud();
-          scheduleCampaignSave();
+          syncStoryImmediateToFirebase();
           publishDiagnostics();
           return campaignState;
         },
         shatterCrystal: function (topicId) {
           campaignState = D.recordCrystalShattered(campaignState, topicId);
           refreshEntitiesAndHud();
-          scheduleCampaignSave();
+          syncStoryImmediateToFirebase();
           publishDiagnostics();
           return campaignState;
         },
@@ -1921,7 +2036,7 @@
             campaignState = D.recordCrystalShattered(campaignState, t.id);
           });
           refreshEntitiesAndHud();
-          scheduleCampaignSave();
+          syncStoryImmediateToFirebase();
           publishDiagnostics();
           return campaignState;
         },
@@ -1938,13 +2053,12 @@
           return true;
         },
         testSneakLedgePhysics: function () {
-          // Deterministic verification helper: place isolated 1x1 block at (20, 25, 20), put player on it holding ShiftLeft + KeyW, step 60 frames!
           eng.setBlock(20, 25, 20, 'stone');
           eng.setBlock(20, 25, 19, null);
           eng.setBlock(20, 24, 19, null);
           eng.flush();
           eng.spawn(20.5, 20.5, 26);
-          eng.cam.yaw = 0; // Facing -Z towards empty air at z=19!
+          eng.cam.yaw = 0;
           eng.player.ground = true;
           eng.keys.ShiftLeft = true;
           eng.keys.KeyW = true;
@@ -1959,6 +2073,32 @@
             stayedOnBlock: eng.player.y >= 25.9 && eng.player.z >= 19.7
           };
         },
+        testAutoJumpPhysics: function () {
+          // Build a flat runway at y=25 (`z=17..22`) with a 1-block raised terrace at y=26 (`z=17..20`)!
+          for (var z = 17; z <= 22; z++) {
+            eng.setBlock(20, 25, z, 'stone');
+            eng.setBlock(20, 26, z, z <= 20 ? 'stone' : null);
+            eng.setBlock(20, 27, z, null);
+            eng.setBlock(20, 28, z, null);
+            eng.setBlock(20, 29, z, null);
+          }
+          eng.flush();
+          var prevAuto = eng.autoJump;
+          eng.autoJump = true;
+          eng.spawn(20.5, 21.8, 26);
+          eng.cam.yaw = 0; // Walking -Z straight into the 1-block step at z=20!
+          eng.player.ground = true;
+          eng.keys.KeyW = true;
+          for (var k = 0; k < 55; k++) eng.stepPhysics(1 / 60);
+          eng.keys.KeyW = false;
+          eng.autoJump = prevAuto;
+          publishDiagnostics();
+          return {
+            y: eng.player.y,
+            z: eng.player.z,
+            climbedStep: eng.player.y >= 26.9 && eng.player.z <= 20.6
+          };
+        },
         placeBlockAt: function (x, y, z, blockId) {
           var resolved = BM.resolveBlockId(blockId);
           var baseB = eng.baseName(x, y, z);
@@ -1968,6 +2108,9 @@
           eng.renderOnce();
           publishDiagnostics();
           return eng.getName(x, y, z);
+        },
+        flushFirebaseNow: function () {
+          return progService ? progService.flushNow(true) : Promise.resolve(null);
         },
         setPausedForScreenshot: function (paused) {
           eng.setPausedForScreenshot(paused);
@@ -1983,22 +2126,39 @@
         }
       };
 
-      // 10. Boot Active Dimension & Start 60 FPS Render Loop!
-      loadDimensionWorld(campaignState.currentDimension || 'overworld');
+      // 11. Boot Active Dimension, Restore Player Pose from Firebase & Start 60 FPS Loop!
+      var restoredSpawn = (savedPs.position && !visitingMap && Number.isFinite(Number(savedPs.position.x)))
+        ? [Number(savedPs.position.x), Number(savedPs.position.z), Number(savedPs.position.y) - 0.02]
+        : undefined;
+      loadDimensionWorld(campaignState.currentDimension || 'overworld', restoredSpawn, false);
+      if (savedPs.rotation && !visitingMap) {
+        eng.cam.yaw = Number(savedPs.rotation.yaw) || 0;
+        eng.cam.pitch = Number(savedPs.rotation.pitch) || -0.06;
+      }
+      if (savedPs.flyMode && grant.canFlyCreative && !visitingMap) {
+        eng.player.flying = true;
+      }
+      lastPoseSavedX = eng.player.x;
+      lastPoseSavedY = eng.player.y;
+      lastPoseSavedZ = eng.player.z;
+      lastPoseSavedYaw = eng.cam.yaw;
+
       eng.renderOnce();
-      updateProjectedTagsAndPrompt();
+      updateContextualPromptAndTags();
       publishDiagnostics();
+      canvas.style.visibility = 'visible';
       eng.start();
 
       function cleanup() {
         alive = false;
-        clearTimeout(saveDebounce);
         clearTimeout(toastTimer);
+        if (unsubCloudStatus) unsubCloudStatus();
         window.removeEventListener('keydown', onKeyDown);
         window.removeEventListener('keyup', onKeyUp);
         window.removeEventListener('pointerup', onPointerUp);
         window.removeEventListener('pointermove', onPointerMove);
-        if (P && !visitingMap) P.saveCampaignProgress(campaignState).catch(function () {});
+        if (progService && !visitingMap) progService.flushNow(false);
+        if (mobileControls) mobileControls.destroy();
         if (audio) audio.dispose();
         if (eng) eng.destroy();
         window.__THREE_GAME_DIAGNOSTICS__ = undefined;
@@ -2007,7 +2167,7 @@
       }
 
       if (window.App && App.onLeave) App.onLeave(cleanup);
-      window.__mtWorld = { eng: eng, cleanup: cleanup };
+      window.__mtWorld = { eng: eng, mobileControls: mobileControls, cleanup: cleanup };
     }
   }
 

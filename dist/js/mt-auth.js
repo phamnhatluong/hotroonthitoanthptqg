@@ -83,19 +83,34 @@
   // ---------------- Trạng thái đăng nhập ----------------
   var firstResolve = null, waiters = [];
   function apply(fu) {
-    if (!fu) { window.MT_CUR = null; App.state.user = null; return Promise.resolve(); }
-    var role = roleFor(fu), name = fu.displayName || (fu.email || '').split('@')[0];
-    window.MT_CUR = { uid: fu.uid, email: fu.email, name: name, role: role, emailVerified: !!fu.emailVerified };
+    if (!fu) {
+      window.MT_CUR = null;
+      App.state.user = null;
+      if (window.MTFirebaseProgress && MTFirebaseProgress.service) MTFirebaseProgress.service.resetSession();
+      return Promise.resolve();
+    }
+    var role = roleFor(fu), name = fu.displayName || (fu.isAnonymous ? 'Khách Khám Phá' : (fu.email || '').split('@')[0]);
+    window.MT_CUR = { uid: fu.uid, email: fu.email || ('guest_' + fu.uid.slice(0, 6) + '@anon.local'), name: name, role: role, emailVerified: !!fu.emailVerified, isAnonymous: !!fu.isAnonymous };
     return App.get('/api/me').then(function (r) {
-      // Tên hiển thị (displayName của Firebase) được ưu tiên khi bản ghi cục bộ còn tên mặc định (phần trước @ hoặc "Bạn")
       var dn = fu.displayName && fu.displayName.trim();
       if (dn && r.user && r.user.name !== dn && (r.user.name === (fu.email || '').split('@')[0] || r.user.name === 'Bạn')) return App.api('PATCH', '/api/me', { name: dn }).then(function (x) { return { user: x.user }; }).catch(function () { return r; });
       return r;
     }).then(function (r) {
-      var u = Object.assign({}, r.user || {}, { uid: fu.uid, email: fu.email, emailVerified: !!fu.emailVerified, role: role, name: (r.user && r.user.name) || name });
+      var u = Object.assign({}, r.user || {}, { uid: fu.uid, email: fu.email || '', isAnonymous: !!fu.isAnonymous, emailVerified: !!fu.emailVerified, role: role, name: (r.user && r.user.name && !fu.isAnonymous) ? r.user.name : name });
       App.state.user = u;
-      if (!A.getAvatar(fu.uid) && window.MTCloud && MTCloud.firebaseReady()) MTCloud.loadAvatar().then(function (d) { if (d) { putLocal(fu.uid, { t: 'img', d: d }); if (App.renderHeader) App.renderHeader(); } }).catch(function () {});
-    }).then(function () { return window.MTProfile ? MTProfile.load(App.state.user) : null; }).catch(function (e) { A.error = e.message; });
+      if (!fu.isAnonymous && !A.getAvatar(fu.uid) && window.MTCloud && MTCloud.firebaseReady()) MTCloud.loadAvatar().then(function (d) { if (d) { putLocal(fu.uid, { t: 'img', d: d }); if (App.renderHeader) App.renderHeader(); } }).catch(function () {});
+    }).then(function () {
+      if (fu.isAnonymous) {
+        App.state.user.profile = App.state.user.profile || { className: '', school: '' };
+        App.state.user.profileOk = true;
+        return null;
+      }
+      return window.MTProfile ? MTProfile.load(App.state.user) : null;
+    }).then(function () {
+      if (window.MTFirebaseProgress && MTFirebaseProgress.service) {
+        return MTFirebaseProgress.service.ensureLoaded(fu.uid, App.state.user && App.state.user.name).catch(function () {});
+      }
+    }).catch(function (e) { A.error = e.message; });
   }
   A.start = function () {
     if (A.started) return A.promise; A.started = true;
@@ -118,6 +133,9 @@
   A.signIn = function (email, pw) { var w = afterAuth(); return MTCloud.signIn(email, pw).then(function () { return w; }); };
   A.signUp = function (name, email, pw) { var w = afterAuth(); return MTCloud.signUp(email, pw, name).then(function () { MTCloud.sendVerification().catch(function () {}); return w; }); };
   A.google = function () { var w = afterAuth(); return MTCloud.signInGoogle().then(function () { return w; }); };
+  A.guest = function () { var w = afterAuth(); return MTCloud.signInAnonymous().then(function () { return w; }); };
+  A.linkEmail = function (name, email, pw) { return MTCloud.linkWithEmail(email, pw, name).then(function () { return apply(MTCloud.state.user); }); };
+  A.linkGoogle = function () { return MTCloud.linkWithGoogle().then(function () { return apply(MTCloud.state.user); }); };
   A.reset = function (email) { return MTCloud.resetPassword(email); };
   A.signOut = function () { return MTCloud.signOut().then(function () { window.MT_CUR = null; App.state.user = null; if (App.renderHeader) App.renderHeader(); App.go('#/login'); }); };
 

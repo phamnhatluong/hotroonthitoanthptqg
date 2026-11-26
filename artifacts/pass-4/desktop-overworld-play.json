@@ -26,20 +26,20 @@
       "height": 720
     },
     "alphaPixels": 4096,
-    "variance": 231,
-    "colorBuckets": 287,
+    "variance": 244,
+    "colorBuckets": 277,
     "metrics": {
-      "colorBuckets": 380,
-      "colorEntropyBits": 6.19,
-      "edgeDensity": 0.467,
+      "colorBuckets": 382,
+      "colorEntropyBits": 6.24,
+      "edgeDensity": 0.484,
       "luminance": {
-        "mean": 105.9,
-        "p5": 27.3,
-        "p95": 187.4,
-        "contrast": 160.1
+        "mean": 117.4,
+        "p5": 24.6,
+        "p95": 195.9,
+        "contrast": 171.3
       },
-      "dominantColorShare": 0.102,
-      "nonBackgroundShare": 0.898
+      "dominantColorShare": 0.109,
+      "nonBackgroundShare": 0.891
     },
     "renderBudget": {
       "tier": "desktop",
@@ -73,9 +73,9 @@
       "withinBudget": true
     },
     "diagnostics": {
-      "frame": 3,
-      "elapsed": 0.07,
-      "fps": 60,
+      "frame": 2,
+      "elapsed": 0.05,
+      "fps": 20,
       "dimension": "overworld",
       "chapter": 1,
       "grade": 9,
@@ -92,6 +92,11 @@
       "perfectionRate": 0,
       "privilegeTier": 0,
       "canFlyCreative": false,
+      "touchControlsActive": false,
+      "autoJump": false,
+      "graphicsPreset": "high",
+      "renderDistanceChunks": 6,
+      "cloudSyncStatus": "synced",
       "player": {
         "position": {
           "x": 32.5,
@@ -101,7 +106,7 @@
         "sneaking": false,
         "flying": false,
         "sprinting": false,
-        "ground": true,
+        "ground": false,
         "firstPerson": true,
         "pitch": -0.05,
         "yaw": 0.05,
@@ -112,6 +117,8 @@
         "triangles": 26010,
         "geometries": 68,
         "textures": 5,
+        "dpr": 1,
+        "shadowsEnabled": true,
         "loadedResourcePackPngs": 124,
         "expectedResourcePackPngs": 124
       },

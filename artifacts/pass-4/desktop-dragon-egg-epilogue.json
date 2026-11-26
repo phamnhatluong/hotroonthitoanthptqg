@@ -26,20 +26,20 @@
       "height": 720
     },
     "alphaPixels": 4096,
-    "variance": 250,
-    "colorBuckets": 138,
+    "variance": 248,
+    "colorBuckets": 132,
     "metrics": {
-      "colorBuckets": 212,
-      "colorEntropyBits": 3.31,
-      "edgeDensity": 0.172,
+      "colorBuckets": 207,
+      "colorEntropyBits": 3.21,
+      "edgeDensity": 0.159,
       "luminance": {
-        "mean": 36.8,
-        "p5": 10.2,
-        "p95": 152.4,
-        "contrast": 142.2
+        "mean": 39.2,
+        "p5": 12.3,
+        "p95": 128.9,
+        "contrast": 116.6
       },
-      "dominantColorShare": 0.336,
-      "nonBackgroundShare": 0.664
+      "dominantColorShare": 0.372,
+      "nonBackgroundShare": 0.628
     },
     "renderBudget": {
       "tier": "desktop",
@@ -73,9 +73,9 @@
       "withinBudget": true
     },
     "diagnostics": {
-      "frame": 10,
-      "elapsed": 0.3,
-      "fps": 30,
+      "frame": 4,
+      "elapsed": 0.12,
+      "fps": 60,
       "dimension": "dragon_arena",
       "chapter": 4,
       "grade": 12,
@@ -95,6 +95,11 @@
       "perfectionRate": 0,
       "privilegeTier": 0,
       "canFlyCreative": false,
+      "touchControlsActive": false,
+      "autoJump": false,
+      "graphicsPreset": "high",
+      "renderDistanceChunks": 6,
+      "cloudSyncStatus": "syncing",
       "player": {
         "position": {
           "x": 32.5,
@@ -104,9 +109,9 @@
         "sneaking": false,
         "flying": false,
         "sprinting": false,
-        "ground": true,
+        "ground": false,
         "firstPerson": true,
-        "pitch": 0.12,
+        "pitch": -0.06,
         "yaw": 0,
         "heldBlock": "grass_block"
       },
@@ -115,6 +120,8 @@
         "triangles": 12008,
         "geometries": 22,
         "textures": 5,
+        "dpr": 1,
+        "shadowsEnabled": true,
         "loadedResourcePackPngs": 124,
         "expectedResourcePackPngs": 124
       },

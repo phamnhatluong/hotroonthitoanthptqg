@@ -7,7 +7,7 @@
     "tpPitchUp": 0.288,
     "nonInvertedOk": true
   },
-  "distanceMoved": 3.02,
+  "distanceMoved": 3.65,
   "unlockedPaletteAt0Pct": 16,
   "f5CameraToggledTo3rdPerson": true,
   "sneakLedgeResult": {
@@ -15,6 +15,11 @@
     "y": 26.0001,
     "z": 19.71377293554557,
     "stayedOnBlock": true
+  },
+  "autoJumpResult": {
+    "y": 27.0001,
+    "z": 18.702164991587402,
+    "climbedStep": true
   },
   "multiChapterAudit": {
     "overworld": {
@@ -94,9 +99,39 @@
   "doubleSpaceCreativeFlightWorked": true,
   "socialPrivilegeModalsVerified": true,
   "dragonDefeatedAndEpilogueVi": true,
-  "mobileTouchMovedZ": 2.28,
+  "mobilePerfAudit": {
+    "touchControlsActive": true,
+    "autoJump": true,
+    "shadowsEnabled": false,
+    "dpr": 1.25,
+    "renderDistanceChunks": 4,
+    "touchAction": "none",
+    "portraitHintVisible": true
+  },
+  "mobileSprintLockWorked": true,
+  "mobileTouchMovedZ": 3.4,
+  "mobileRightSwipeRotatedYaw": true,
+  "mobileCrouched": true,
+  "controlsHiddenInModal": true,
   "liveFirebaseLeaderboardVerified": true,
   "spaFirebasePerfectionSynced": true,
+  "firebaseDocCheck": {
+    "exists": true,
+    "schemaVersion": 1,
+    "unlockedChapters": [
+      1,
+      2
+    ],
+    "savedDiamondBlock": "diamond_block",
+    "perfectionRate": 0
+  },
+  "restoredFromFirebase": {
+    "restoredBlock": "diamond_block",
+    "unlockedChapters": [
+      1,
+      2
+    ]
+  },
   "dragonEggRealityToHomeWorked": true,
   "consoleErrors": [],
   "pageErrors": [],

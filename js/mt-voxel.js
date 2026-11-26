@@ -41,8 +41,12 @@
     BM = window.MTBlockModels;
     D = window.MTWorldData;
 
-    var isMobile = (window.innerWidth || 1280) < 760 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-    var maxDpr = isMobile ? 1.5 : 2;
+    var isMobile = (window.innerWidth || 1280) < 860 ||
+      (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+      ((window.navigator && Number(window.navigator.maxTouchPoints)) > 0);
+    var maxDpr = isMobile ? 1.25 : 2.0;
+    var renderDistChunks = isMobile ? 4 : 6;
+    var activeMaxLights = isMobile ? 4 : 8;
 
     var renderer = new THREE.WebGLRenderer({
       canvas: canvas,
@@ -53,13 +57,14 @@
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.06;
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = !isMobile;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     var scene = new THREE.Scene();
     var fogColor = new THREE.Color(0xbbe0ff);
     scene.background = fogColor.clone();
-    scene.fog = new THREE.FogExp2(0xbbe0ff, 0.011);
+    var initMaxDist = renderDistChunks * CH;
+    scene.fog = new THREE.Fog(0xbbe0ff, initMaxDist * 0.46, initMaxDist * 1.04);
 
     if (THREE.RoomEnvironment) {
       var pmrem = new THREE.PMREMGenerator(renderer);
@@ -122,7 +127,7 @@
     scene.add(hemiLight);
 
     var sunLight = new THREE.DirectionalLight(0xfff5dc, 2.05);
-    sunLight.castShadow = true;
+    sunLight.castShadow = !isMobile;
     var shadowRes = isMobile ? 1024 : 2048;
     sunLight.shadow.mapSize.set(shadowRes, shadowRes);
     sunLight.shadow.camera.near = 1;
@@ -210,6 +215,9 @@
       daySpeed: 1 / 300,
       freezeDay: false,
       canFlyCreative: false,
+      autoJump: isMobile,
+      graphicsPreset: isMobile ? 'medium' : 'high',
+      renderDistanceChunks: renderDistChunks,
       invertY: false,
       sensitivity: 1.0,
       reducedMotion: false,
@@ -562,6 +570,8 @@
       }
 
       return {
+        cx: cx,
+        cz: cz,
         op: makeSubMesh(op, matOpaque, true),
         cut: makeSubMesh(cut, matCutout, true),
         tr: makeSubMesh(tr, matTranslucent, false),
@@ -604,6 +614,68 @@
     }
     E.flush = function () { flushDirty(1000); };
 
+    function syncFogDistances(dimension) {
+      var distMeters = Math.max(2, E.renderDistanceChunks || renderDistChunks) * CH;
+      var nearRatio = dimension === 'nether' ? 0.30 : 0.48;
+      var farRatio = dimension === 'nether' ? 0.88 : 1.06;
+      scene.fog.near = distMeters * nearRatio;
+      scene.fog.far = distMeters * farRatio;
+      camera.far = Math.max(96, distMeters * 1.75);
+      camera.updateProjectionMatrix();
+    }
+
+    function updateChunkDistanceCulling() {
+      var maxDist = Math.max(2, E.renderDistanceChunks || renderDistChunks) * CH + 11.5;
+      var maxDistSq = maxDist * maxDist;
+      var px = E.player.x, pz = E.player.z;
+      Object.keys(meshes).forEach(function (cid) {
+        var m = meshes[cid];
+        if (!m) return;
+        var dx = (m.cx * CH + CH * 0.5) - px;
+        var dz = (m.cz * CH + CH * 0.5) - pz;
+        var vis = (dx * dx + dz * dz) <= maxDistSq;
+        if (m.op) m.op.visible = vis;
+        if (m.cut) m.cut.visible = vis;
+        if (m.tr) m.tr.visible = vis;
+      });
+    }
+
+    E.setGraphicsOptions = function (gOpts) {
+      gOpts = gOpts || {};
+      var preset = ['low', 'medium', 'high'].indexOf(gOpts.preset) >= 0 ? gOpts.preset : (E.graphicsPreset || 'medium');
+      E.graphicsPreset = preset;
+      if (gOpts.renderDistanceChunks !== undefined) {
+        E.renderDistanceChunks = Math.max(2, Math.min(8, Math.round(Number(gOpts.renderDistanceChunks) || 4)));
+      }
+      renderDistChunks = E.renderDistanceChunks;
+
+      if (preset === 'low') {
+        maxDpr = 1.0;
+        activeMaxLights = 2;
+        renderer.shadowMap.enabled = false;
+        sunLight.castShadow = false;
+      } else if (preset === 'medium') {
+        maxDpr = isMobile ? 1.25 : 1.5;
+        activeMaxLights = isMobile ? 4 : 6;
+        renderer.shadowMap.enabled = !isMobile;
+        sunLight.castShadow = !isMobile;
+      } else {
+        // 'high' — still strictly cap mobile DPR at 1.5 and disable heavy dynamic shadow maps on mobile GPUs!
+        maxDpr = isMobile ? 1.5 : 2.0;
+        activeMaxLights = isMobile ? 5 : 8;
+        renderer.shadowMap.enabled = !isMobile;
+        sunLight.castShadow = !isMobile;
+      }
+      renderer.shadowMap.needsUpdate = true;
+      syncFogDistances(E.dimension);
+      updateChunkDistanceCulling();
+      // Force pixel-ratio refresh
+      var w = Math.max(1, canvas.clientWidth || window.innerWidth || 1280);
+      var h = Math.max(1, canvas.clientHeight || window.innerHeight || 720);
+      renderer.setPixelRatio(Math.min(maxDpr, window.devicePixelRatio || 1));
+      renderer.setSize(w, h, false);
+    };
+
     // ------------------------------------------------------------------ Dimension Loading & Unrestricted Block Edits
     function applyDimensionAtmosphere(dimension) {
       var chNum = D.DIMENSION_TO_CHAPTER[dimension] || 1;
@@ -612,7 +684,7 @@
       skyUniforms.uHorizon.value.setHex(ch.skyHorizon);
       scene.background.setHex(ch.fogColor);
       scene.fog.color.setHex(ch.fogColor);
-      scene.fog.density = dimension === 'nether' ? 0.020 : dimension === 'overworld' ? 0.010 : 0.012;
+      syncFogDistances(dimension);
 
       if (dimension === 'overworld') {
         skyUniforms.uStarMix.value = 0.0;
@@ -1321,7 +1393,7 @@
 
       // Vertical velocity
       if (p.flying) {
-        var flyUp = (k.Space || k.__touchFlyUp ? 1 : 0) - (k.ShiftLeft || k.ShiftRight || k.__touchSneak ? 1 : 0);
+        var flyUp = (k.Space || k.__touchFlyUp ? 1 : 0) - (k.ShiftLeft || k.ShiftRight || k.__touchSneak || k.__touchFlyDown ? 1 : 0);
         p.vy += (flyUp * 7.6 - p.vy) * Math.min(1, 14 * dt);
       } else if (onLadder) {
         if (k.Space || fwdInput > 0.2) p.vy = 3.9;
@@ -1335,10 +1407,11 @@
         p.vy = Math.max(-34, p.vy - 25.0 * dt);
       }
 
-      // --- Horizontal Move with Authentic Minecraft `Left Shift` Ledge-Lock! ---
+      // --- Horizontal Move with Authentic `Left Shift` Ledge-Lock & Bedrock PE 1-Block Auto-Jump! ---
       var dx = p.vx * dt;
       var dz = p.vz * dt;
       var supportedBefore = p.ground && hasGroundSupport(p.x, p.y, p.z);
+      var blockedStepUp = false;
 
       if (dx !== 0) {
         if (p.sneaking && supportedBefore && !hasGroundSupport(p.x + dx, p.y, p.z)) {
@@ -1347,6 +1420,11 @@
         } else if (!collidesSolid(p.x + dx, p.y, p.z)) {
           p.x += dx;
         } else {
+          if (E.autoJump && p.ground && !p.sneaking && !p.flying && len > 0.2 &&
+              !collidesSolid(p.x, p.y + 1.06, p.z) &&
+              !collidesSolid(p.x + Math.sign(dx) * 0.24, p.y + 1.06, p.z)) {
+            blockedStepUp = true;
+          }
           p.vx = 0;
         }
       }
@@ -1358,8 +1436,18 @@
         } else if (!collidesSolid(p.x, p.y, p.z + dz)) {
           p.z += dz;
         } else {
+          if (E.autoJump && p.ground && !p.sneaking && !p.flying && len > 0.2 &&
+              !collidesSolid(p.x, p.y + 1.06, p.z) &&
+              !collidesSolid(p.x, p.y + 1.06, p.z + Math.sign(dz) * 0.24)) {
+            blockedStepUp = true;
+          }
           p.vz = 0;
         }
+      }
+
+      if (blockedStepUp && p.ground) {
+        p.vy = 7.65;
+        p.ground = false;
       }
 
       // Clamp to island world bounds [0.6 .. W - 0.6]
@@ -1603,7 +1691,7 @@
       });
       for (var li = 0; li < pointPool.length; li++) {
         var plObj = pointPool[li];
-        if (li < lightSources.length) {
+        if (li < Math.min(activeMaxLights, lightSources.length)) {
           var src = lightSources[li];
           plObj.visible = true;
           plObj.position.set(src.x, src.y, src.z);
@@ -1614,6 +1702,7 @@
           plObj.visible = false;
         }
       }
+      updateChunkDistanceCulling();
     }
 
     // Project 3D world position to 2D screen coordinates for crisp Vietnamese HUD nameplates
