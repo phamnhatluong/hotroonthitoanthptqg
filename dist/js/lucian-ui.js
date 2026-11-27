@@ -1049,8 +1049,8 @@
 
     root.innerHTML =
       '<div class="u454-c">' +
-        '<i class="u454-tr" style="--u454-h:' + trackH + 'px" aria-hidden="true"><i></i></i>' +
         '<ol class="u454-l" aria-label="Tiến trình AI tạo đề">' +
+          '<i class="u454-tr" aria-hidden="true"><i></i></i>' +
           stepLabels.map(function (lbl) {
             return '<li class="u454-s" data-s="wait">' +
               '<span class="u454-ic" aria-hidden="true">' +

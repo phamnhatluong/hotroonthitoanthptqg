@@ -575,6 +575,10 @@
           if (typeof s.truth !== 'boolean') errors.push(prefix + 'Mệnh đề ' + 'abcd'[si] + ') thiếu nhãn Đúng/Sai');
           var sc = checkLatexBalance((s && s.text) || '');
           if (!sc.ok) errors.push(prefix + 'Mệnh đề ' + 'abcd'[si] + ') lỗi KaTeX: ' + sc.error);
+          if (s && s.explain) {
+            var ec = checkLatexBalance(s.explain);
+            if (!ec.ok) errors.push(prefix + 'Giải thích mệnh đề ' + 'abcd'[si] + ') lỗi KaTeX: ' + ec.error);
+          }
         });
       }
     } else if (q.type === 'short') {
@@ -588,6 +592,16 @@
           errors.push(prefix + 'Đáp số trả lời ngắn phải là số hoặc phân số tối giản (nhận được: "' + ans + '")');
         }
       }
+    }
+
+    if (Array.isArray(q.solution)) {
+      q.solution.forEach(function (stepObj, sIdx) {
+        var mdTxt = typeof stepObj === 'string' ? stepObj : (stepObj && stepObj.md) || '';
+        if (mdTxt) {
+          var solChk = checkLatexBalance(mdTxt);
+          if (!solChk.ok) errors.push(prefix + 'Lời giải bước ' + (sIdx + 1) + ' lỗi KaTeX: ' + solChk.error);
+        }
+      });
     }
 
     // Optional numerical check validation via MathExpr when AI supplies `checks`
@@ -727,8 +741,16 @@
       if (cols && cols.length >= 3 && !/chuyên đề|nội dung|nhận biết/i.test(cols[0])) {
         var topic = cols[0];
         var fmtCol = cols[1].toLowerCase();
-        var fmt = /đúng|sai|tf|ii\b/.test(fmtCol) ? 'tf' : /ngắn|short|iii\b/.test(fmtCol) ? 'short' : /tn|mcq|lựa chọn|i\b/.test(fmtCol) ? 'mcq' : currentFormat;
-        var numStart = /mcq|tf|short|đúng|ngắn|lựa chọn|tn/i.test(fmtCol) ? 2 : 1;
+        var fmt = /đúng|sai|tf|\biii\b/.test(fmtCol)
+          ? (/\biii\b/.test(fmtCol) ? 'short' : 'tf')
+          : /ngắn|short/.test(fmtCol)
+            ? 'short'
+            : /\bii\b/.test(fmtCol)
+              ? 'tf'
+              : /tn|mcq|lựa chọn|\bi\b/.test(fmtCol)
+                ? 'mcq'
+                : currentFormat;
+        var numStart = /phần|\bi{1,3}\b|mcq|tf|short|đúng|sai|ngắn|lựa chọn|tn/i.test(fmtCol) ? 2 : 1;
         var n1 = Number(cols[numStart]) || 0;
         var n2 = Number(cols[numStart + 1]) || 0;
         var n3 = Number(cols[numStart + 2]) || 0;
@@ -1027,7 +1049,7 @@
       var aiResp = await aiCaller({
         system: built.system,
         messages: messages,
-        maxTokens: 4000
+        maxTokens: 8192
       });
       usedModel = (aiResp && aiResp.model) || usedModel || 'gemini';
       var rawText = (aiResp && aiResp.text) || '';
@@ -1166,12 +1188,14 @@
    */
   function packForFirestore(docObj, maxBytes) {
     var limitBytes = Math.max(32000, Number(maxBytes) || 700000);
+    var MAX_INLINE_ITEMS = 400;
+    var MAX_CHUNK_ITEMS = 180; // Strictly <= 200 enforced in firestore.rules
     var copy = JSON.parse(JSON.stringify(docObj));
     var questions = Array.isArray(copy.questions) ? copy.questions : [];
     delete copy.questions;
 
     var inlineTest = JSON.stringify(Object.assign({}, copy, { questionsInline: questions, chunkCount: 0 }));
-    if (inlineTest.length <= limitBytes) {
+    if (questions.length <= MAX_INLINE_ITEMS && inlineTest.length <= limitBytes) {
       copy.questionsInline = questions;
       copy.chunkCount = 0;
       return { mainDoc: copy, chunks: [] };
@@ -1182,7 +1206,7 @@
     var currentSize = 64;
     questions.forEach(function (q) {
       var qJson = JSON.stringify(q);
-      if (currentItems.length > 0 && (currentSize + qJson.length + 2) > limitBytes - 4096) {
+      if (currentItems.length > 0 && (currentItems.length >= MAX_CHUNK_ITEMS || (currentSize + qJson.length + 2) > limitBytes - 4096)) {
         chunks.push({ idx: chunks.length, items: currentItems });
         currentItems = [];
         currentSize = 64;
@@ -1617,6 +1641,21 @@
         return baseRes;
       }
 
+      // Enrich `GET /api/attempts/:id/result` & `POST /api/attempts/:id/submit` with `cloudExamId` & `cloudSourceType`
+      var mResView = /^\/api\/attempts\/(\d+)\/(result|submit)$/.exec(u.pathname);
+      if (mResView && cu) {
+        var attRes = await origRequest(method, url, body);
+        if (attRes && attRes.status === 200 && attRes.json && attRes.json.exam && attRes.json.exam.id) {
+          var eCfgRow = db.get('SELECT config_json FROM generated_exams WHERE id=?', attRes.json.exam.id);
+          var eCfgObj = eCfgRow ? I.bank.P(eCfgRow.config_json) : null;
+          if (eCfgObj && eCfgObj.cloudExamId) {
+            attRes.json.exam.cloudExamId = eCfgObj.cloudExamId;
+            attRes.json.exam.cloudSourceType = eCfgObj.cloudSourceType || 'uploaded_exam';
+          }
+        }
+        return attRes;
+      }
+
       if (u.pathname.indexOf('/api/materials/') === 0) {
         if (!cu) return { status: 401, json: { error: 'Bạn cần đăng nhập.' } };
         try {
@@ -1648,7 +1687,7 @@
                 return I.ai.chat({
                   system: callOpts.system,
                   messages: callOpts.messages,
-                  maxTokens: callOpts.maxTokens || 3800,
+                  maxTokens: callOpts.maxTokens || 8192,
                   env: I.env
                 });
               }
@@ -1804,7 +1843,7 @@
     if (!file) return Promise.reject(new Error('Chưa chọn tệp.'));
     if (file.size > 15 * 1024 * 1024) return Promise.reject(new Error('Tệp vượt quá giới hạn 15 MB.'));
     var ext = (file.name.split('.').pop() || '').toLowerCase();
-    if (['txt', 'md', 'json', 'csv', 'tex'].indexOf(ext) >= 0) {
+    if (['txt', 'md', 'json', 'csv', 'tsv', 'tex'].indexOf(ext) >= 0) {
       return file.text().then(function (t) { return { text: t, filename: file.name, kind: 'text' }; });
     }
     if (ext === 'docx') {

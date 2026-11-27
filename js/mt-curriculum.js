@@ -121,7 +121,8 @@
       var lessonName = (row.lesson && row.lesson.name) || lessonCode;
       var pt = q.problemType || 'luyen-tap';
       var archetypeId = lessonCode + '/' + pt;
-      var archetypeTitle = titleByArch[archetypeId] || (lessonName + (pt && pt !== 'de-cuong' ? ' · ' + pt : ''));
+      var genericPt = pt === 'de-cuong' || pt === 'tu-luyen' || pt === 'luyen-tap';
+      var archetypeTitle = titleByArch[archetypeId] || (lessonName + (pt && !genericPt ? ' · ' + pt : ''));
       var answered = row.answer !== null && row.answer !== undefined;
       var pts = Number(row.points) || 1;
       var sc = row.score === null || row.score === undefined ? 0 : Number(row.score);
@@ -361,7 +362,8 @@
       for (var tries = 0; tries < 16; tries++) {
         var lv = tries < 8 ? targetLv : ((tries % 3) + 1);
         var tp = types[(tries + (Number(stepIndex) || 0)) % types.length];
-        var ptParam = (parsed.problemType && parsed.problemType !== 'de-cuong' && tries < 10)
+        var isGenericPt = !parsed.problemType || parsed.problemType === 'de-cuong' || parsed.problemType === 'tu-luyen' || parsed.problemType === 'luyen-tap';
+        var ptParam = (!isGenericPt && tries < 10)
           ? '&problemType=' + encodeURIComponent(parsed.problemType)
           : '';
         try {

@@ -86,6 +86,22 @@ BẢNG ĐÁP ÁN PHẦN I:
 
   const validation = Materials.validateQuestionPool(parsed.questions);
   assert.equal(validation.ok, true, JSON.stringify(validation.errors));
+
+  // Verify `validateUserQuestion` also catches broken KaTeX inside `solution[].md`
+  const brokenSol = Materials.validateUserQuestion({
+    ...q1,
+    solution: [{ title: 'Giải', md: 'Ta có $\\frac{1}{2 x = 0$' }],
+  });
+  assert.equal(brokenSol.ok, false, 'Unbalanced KaTeX brace inside solution must fail validation');
+
+  // Verify `parseMatrixFromText` parses pipe/TSV attached matrix tables
+  const parsedMat = Materials.parseMatrixFromText(
+    'Thời gian: 60 phút\nỨng dụng đạo hàm | Phần I | 4 | 2 | 0 | 0 | 0.25\nKhảo sát hàm số | Phần II | 0 | 1 | 1 | 0 | 1.0\nTối ưu thực tế | Phần III | 0 | 0 | 1 | 1 | 0.5'
+  );
+  const parsedMatSum = Materials.computeMatrixSummary(parsedMat);
+  assert.equal(parsedMat.durationMin, 60);
+  assert.equal(parsedMatSum.totalQuestions, 10);
+  assert.equal(parsedMatSum.totalPoints, 4.5);
 }
 
 // ---------------------------------------------------------------------------
@@ -300,6 +316,19 @@ BẢNG ĐÁP ÁN PHẦN I:
   assert.equal(aiExam.maxScore, 10);
   assert.equal(aiExam.repairedAttempts, 1);
   assert.ok(stepLog.length >= 3);
+
+  // Verify bounded repair exhaustion throws clear Vietnamese error with `validationErrors`
+  await assert.rejects(
+    () =>
+      Materials.generateExamWithAI({
+        ownerId: 'uid_stu_1',
+        title: 'Đề lỗi',
+        matrix: smallMatrix,
+        maxRepairs: 1,
+        aiCaller: async () => ({ model: 'bad-ai', text: '{"questions":[{"type":"mcq","stem":"$x","options":["1"],"correct":0}]}' }),
+      }),
+    (err) => err.message.includes('AI chưa tạo được đề đạt chuẩn') && Array.isArray(err.validationErrors)
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -329,6 +358,12 @@ BẢNG ĐÁP ÁN PHẦN I:
   const unpacked = Materials.unpackFromFirestore(packed.mainDoc, packed.chunks);
   assert.equal(unpacked.questions.length, 180);
   assert.equal(unpacked.questions[179].id, 'big_q_179');
+
+  // Verify item-count caps (`>400` inline items split into chunks of `<= 180` even if byte size is tiny!)
+  const tiny450 = Array.from({ length: 450 }, (_, i) => ({ id: `t_${i}`, type: 'short', stem: '$x=1$', answer: '1' }));
+  const packedCountCap = Materials.packForFirestore({ id: 'out_450', questions: tiny450 }, 900000);
+  assert.equal(packedCountCap.mainDoc.questionsInline.length, 0, '>400 questions must never stay inline');
+  assert.ok(packedCountCap.chunks.every((c) => c.items.length <= 200), 'Every chunk must stay <= 200 items per firestore.rules');
 }
 
 // ---------------------------------------------------------------------------
@@ -576,6 +611,69 @@ BẢNG ĐÁP ÁN PHẦN I:
   assert.equal(recAtt2.attempt.score10, 0);
   const history = await repo.listAttemptsForExam('uid_nam', 'official_nguyendu_gk1_2026_2027');
   assert.equal(history.length, 2, 'Both initial attempt and retake must be persisted in exam_attempts');
+
+  // 6. Verify Custom Uploaded Exam `/api/attempts/:id/result` preserves `cloudExamId` & `cloudSourceType`
+  //    AND feeds `MTStudyCore` Perfection Rate + 10x Remedial Weakness loop!
+  const customSub = await backend.request('POST', `/api/attempts/${customAtt.json.attempt.id}/submit`, {});
+  assert.equal(customSub.status, 200);
+  const customResView = await backend.request('GET', `/api/attempts/${customAtt.json.attempt.id}/result`);
+  assert.equal(customResView.json.exam.cloudExamId, customExam.id, 'Result view must carry exact UserExam id');
+  assert.equal(customResView.json.exam.cloudSourceType, 'uploaded_exam');
+
+  const recCustomAtt = await repo.recordAttemptFromResult('uid_nam', 'Lê Hoàng Nam', customResView.json);
+  assert.equal(recCustomAtt.attempt.examId, customExam.id);
+  const customHistory = await repo.listAttemptsForExam('uid_nam', customExam.id);
+  assert.equal(customHistory.length, 1, 'Cloud exam_attempts lookup by UserExam.id must match');
+
+  // Verify Perfection Engine records wrong answers on `Đề thi giữa kì lớp 12 trường THPT Nguyễn Du năm học 2026-2027`
+  const Curriculum = require('../js/mt-curriculum.js');
+  const curMod = Curriculum.createFromStaticBackend(backend);
+  const memRecords = {};
+  const perfEngine = Core.createPerfectionEngine({
+    storage: {
+      async getLearnerRecord(uid) { return memRecords[uid] || { uid, exams: {}, weaknesses: {} }; },
+      async saveLearnerRecord(uid, rec) { memRecords[uid] = rec; return rec; },
+      async listAllLearnerRecords() { return Object.values(memRecords); },
+    },
+    gate: Core.createPrivilegeGate(),
+  });
+  // Answer 15/22 right on a fresh Nguyễn Du attempt so it qualifies (>= 50% answered) and generates 10x remedial tasks
+  const att3Start = await backend.request('POST', `/api/exams/${ndExam.id}/attempts`, { mode: 'practice', forceNew: true });
+  for (let i = 0; i < att3Start.json.items.length; i++) {
+    const it = att3Start.json.items[i];
+    const q = it.question;
+    const rev = backend.internals.bank.getReveal(backend.db, q.id);
+    const ans =
+      i < 15
+        ? q.type === 'mcq'
+          ? { choice: rev.correct }
+          : q.type === 'tf'
+            ? { values: rev.statements.map((s) => s.truth) }
+            : { text: String(rev.answerDisplay ?? rev.answer) }
+        : q.type === 'mcq'
+          ? { choice: (rev.correct + 1) % 4 }
+          : q.type === 'tf'
+            ? { values: rev.statements.map((s) => !s.truth) }
+            : { text: '999999' };
+    await backend.request('PUT', `/api/attempts/${att3Start.json.attempt.id}/answer`, { questionId: q.id, answer: ans, flagged: false });
+  }
+  const sub3 = await backend.request('POST', `/api/attempts/${att3Start.json.attempt.id}/submit`, {});
+  const res3 = (await backend.request('GET', `/api/attempts/${att3Start.json.attempt.id}/result`)).json;
+  const tr3 = await perfEngine.recordExamAttempt(
+    { uid: 'uid_nam', name: 'Lê Hoàng Nam' },
+    {
+      attemptId: String(res3.attempt.id),
+      examId: res3.exam.id,
+      examKey: 'exam_nguyendu_gk1',
+      examName: res3.exam.name,
+      score10: res3.attempt.score10,
+      durationSec: 1200,
+      isOfficialTemplate: true,
+      items: curMod.mapGradedRowsToArchetypeItems(res3.rows, null),
+    }
+  );
+  assert.equal(tr3.qualifying, true);
+  assert.ok(tr3.snapshot.pendingWeaknesses.length >= 1, 'Missed questions in Nguyễn Du exam must create 10x Remedial weaknesses');
 }
 
 console.log('ALL PASSED (Custom Materials Parser + Matrix Builder + AI Exam Repair + Firestore Chunking + THPT Nguyễn Du Standard Exam + Firestore Rules)');

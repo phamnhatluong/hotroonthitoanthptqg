@@ -956,8 +956,8 @@
       var activeTab = ['library', 'upload_outline', 'upload_exam'].indexOf(query.tab) >= 0 ? query.tab : 'library';
       var tabStage = h('div');
       var mainTabs = App.seg([
-        ['library', 'Kho đề của tôi (' + (exams.length + outlines.length) + ')'],
-        ['upload_outline', 'Tải Đề cương + Ma trận'],
+        ['library', 'Kho đề của tôi'],
+        ['upload_outline', 'Tải Đề cương'],
         ['upload_exam', 'Tải Đề thi']
       ], activeTab, function (nextTab) {
         activeTab = nextTab;
@@ -1321,74 +1321,72 @@
         );
         box.appendChild(step1Card);
 
-        // Bước 2 (Dành cho Flow A — Đề cương): Kèm ma trận HOẶC Tự cài ma trận
+        // Bước 2: Kèm ma trận HOẶC Tự cài ma trận (hỗ trợ cho cả Đề cương & Đề thi trước khi lưu)
         var matrixEditor = createMatrixEditorWidget(CM.createDefaultThpt2025Matrix());
-        if (isOutline) {
-          var matrixMode = 'custom';
-          var matrixPasteTa = h('textarea', {
-            rows: 4,
-            placeholder: 'Dán bảng ma trận theo dạng: Chuyên đề | Phần I/II/III | NB | TH | VD | VDC | Điểm/câu\nVí dụ:\nỨng dụng đạo hàm | Phần I | 4 | 2 | 0 | 0 | 0.25'
-          });
-          var matrixFileInp = h('input', { type: 'file', accept: '.txt,.md,.csv,.tsv,.json,.docx', style: { display: 'none' } });
-          matrixFileInp.addEventListener('change', function () {
-            var f = matrixFileInp.files && matrixFileInp.files[0];
-            if (!f) return;
-            CM.readUploadedFileInBrowser(f, App).then(function (ext) {
-              matrixPasteTa.value = ext.text;
-              var parsedMat = CM.parseMatrixFromText(ext.text);
-              matrixEditor.setMatrix(parsedMat);
-              App.toast('Đã đọc tệp ma trận đính kèm vào bảng cấu hình!', 'ok');
-            }).catch(function (e) { App.toast(e.message, 'err'); });
-            matrixFileInp.value = '';
-          });
+        var matrixMode = 'custom';
+        var matrixPasteTa = h('textarea', {
+          rows: 4,
+          placeholder: 'Dán bảng ma trận theo dạng: Chuyên đề | Phần I/II/III | NB | TH | VD | VDC | Điểm/câu\nVí dụ:\nỨng dụng đạo hàm | Phần I | 4 | 2 | 0 | 0 | 0.25'
+        });
+        var matrixFileInp = h('input', { type: 'file', accept: '.pdf,.docx,.txt,.md,.csv,.tsv,.json', style: { display: 'none' } });
+        matrixFileInp.addEventListener('change', function () {
+          var f = matrixFileInp.files && matrixFileInp.files[0];
+          if (!f) return;
+          CM.readUploadedFileInBrowser(f, App).then(function (ext) {
+            matrixPasteTa.value = ext.text;
+            var parsedMat = CM.parseMatrixFromText(ext.text);
+            matrixEditor.setMatrix(parsedMat);
+            App.toast('Đã đọc tệp ma trận đính kèm vào bảng cấu hình!', 'ok');
+          }).catch(function (e) { App.toast(e.message, 'err'); });
+          matrixFileInp.value = '';
+        });
 
-          var attachBox = h('div', { class: 'col', style: { gap: '10px' }, hidden: true },
-            h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
-              h('button', { type: 'button', class: 'btn sm', onclick: function () { matrixFileInp.click(); } }, App.icon('clip'), 'Chọn tệp ma trận (.docx/.csv/.txt/.json)'),
-              h('button', {
-                type: 'button',
-                class: 'btn sm',
-                onclick: function () {
-                  matrixPasteTa.value = SAMPLE_MATRIX_TABLE;
-                  matrixEditor.setMatrix(CM.parseMatrixFromText(SAMPLE_MATRIX_TABLE));
-                  App.toast('Đã nạp bảng ma trận mẫu vào trình chỉnh sửa!', 'ok');
-                }
-              }, 'Dán mẫu bảng ma trận'),
-              h('button', {
-                type: 'button',
-                class: 'btn sm pri',
-                onclick: function () {
-                  try {
-                    var pm = CM.parseMatrixFromText(matrixPasteTa.value);
-                    matrixEditor.setMatrix(pm);
-                    App.toast('Đã chuyển bảng ma trận thành các dòng cấu hình!', 'ok');
-                  } catch (e) { App.toast(e.message, 'err'); }
-                }
-              }, App.icon('check'), 'Phân tích ma trận vào bảng'),
-              matrixFileInp
-            ),
-            matrixPasteTa
-          );
+        var attachBox = h('div', { class: 'col', style: { gap: '10px' }, hidden: true },
+          h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
+            h('button', { type: 'button', class: 'btn sm', onclick: function () { matrixFileInp.click(); } }, App.icon('clip'), 'Chọn tệp ma trận (.pdf/.docx/.csv/.txt/.json)'),
+            h('button', {
+              type: 'button',
+              class: 'btn sm',
+              onclick: function () {
+                matrixPasteTa.value = SAMPLE_MATRIX_TABLE;
+                matrixEditor.setMatrix(CM.parseMatrixFromText(SAMPLE_MATRIX_TABLE));
+                App.toast('Đã nạp bảng ma trận mẫu vào trình chỉnh sửa!', 'ok');
+              }
+            }, 'Dán mẫu bảng ma trận'),
+            h('button', {
+              type: 'button',
+              class: 'btn sm pri',
+              onclick: function () {
+                try {
+                  var pm = CM.parseMatrixFromText(matrixPasteTa.value);
+                  matrixEditor.setMatrix(pm);
+                  App.toast('Đã chuyển bảng ma trận thành các dòng cấu hình!', 'ok');
+                } catch (e) { App.toast(e.message, 'err'); }
+              }
+            }, App.icon('check'), 'Phân tích ma trận vào bảng'),
+            matrixFileInp
+          ),
+          matrixPasteTa
+        );
 
-          var matModeSeg = App.seg([
-            ['custom', 'Tự cài ma trận trực quan'],
-            ['attached', 'Kèm ma trận (tải tệp / dán bảng)']
-          ], matrixMode, function (m) {
-            matrixMode = m;
-            attachBox.hidden = m !== 'attached';
-          }, 'Cách thiết lập ma trận');
+        var matModeSeg = App.seg([
+          ['custom', 'Tự cài ma trận trực quan'],
+          ['attached', 'Kèm ma trận (tải tệp / dán bảng)']
+        ], matrixMode, function (m) {
+          matrixMode = m;
+          attachBox.hidden = m !== 'attached';
+        }, 'Cách thiết lập ma trận');
 
-          box.appendChild(h('section', { class: 'card col', style: { gap: '12px' } },
-            h('div', { class: 'row sp', style: { flexWrap: 'wrap', gap: '8px' } },
-              h('h2', { style: { margin: 0 } }, 'Bước 2 · Thiết lập Ma trận đặc tả đề thi'),
-              matModeSeg
-            ),
-            attachBox,
-            matrixEditor.el
-          ));
-        }
+        box.appendChild(h('section', { class: 'card col', style: { gap: '12px' } },
+          h('div', { class: 'row sp', style: { flexWrap: 'wrap', gap: '8px' } },
+            h('h2', { style: { margin: 0 } }, 'Bước 2 · Thiết lập & Chỉnh trọng số Ma trận đặc tả'),
+            matModeSeg
+          ),
+          attachBox,
+          matrixEditor.el
+        ));
 
-        // Bước Xem trước KaTeX, chỉnh sửa & Lưu lên Firebase
+        // Bước 3: Xem trước KaTeX, chỉnh sửa & Lưu lên Firebase
         var reviewSection = h('section', { class: 'card col', style: { gap: '14px' }, hidden: true });
         var reviewWidget = null;
 
@@ -1400,26 +1398,24 @@
             });
             if (!titleInp.value.trim()) titleInp.value = parsed.title;
             if (!isOutline && parsed.durationMin) durInp.value = parsed.durationMin;
-            if (isOutline && parsed.questions.length) {
-              // Nếu người dùng chưa sửa ma trận thủ công thì gợi ý đồng bộ
+            if (!isOutline && parsed.matrix) {
+              matrixEditor.setMatrix(parsed.matrix);
             }
 
             App.clear(reviewSection);
             reviewSection.hidden = false;
             reviewSection.appendChild(h('div', { class: 'row sp', style: { flexWrap: 'wrap', gap: '8px' } },
-              h('h2', { style: { margin: 0 } }, (isOutline ? 'Bước 3' : 'Bước 2') + ' · Xem trước công thức KaTeX, Chỉnh sửa & Lưu Firebase'),
-              isOutline
-                ? h('button', {
-                    type: 'button',
-                    class: 'btn sm',
-                    onclick: function () {
-                      if (!reviewWidget) return;
-                      var derived = CM.deriveMatrixFromQuestions(reviewWidget.getQuestions(), titleInp.value.trim(), matrixEditor.getMatrix().durationMin);
-                      matrixEditor.setMatrix(derived);
-                      App.toast('Đã đồng bộ số câu trong Ma trận khớp với các câu vừa phân tích!', 'ok');
-                    }
-                  }, App.icon('refresh'), 'Đồng bộ Ma trận theo danh sách câu hỏi')
-                : null
+              h('h2', { style: { margin: 0 } }, 'Bước 3 · Xem trước công thức KaTeX, Chỉnh sửa & Lưu Firebase'),
+              h('button', {
+                type: 'button',
+                class: 'btn sm',
+                onclick: function () {
+                  if (!reviewWidget) return;
+                  var derived = CM.deriveMatrixFromQuestions(reviewWidget.getQuestions(), titleInp.value.trim(), matrixEditor.getMatrix().durationMin);
+                  matrixEditor.setMatrix(derived);
+                  App.toast('Đã đồng bộ số câu trong Ma trận khớp với các câu vừa phân tích!', 'ok');
+                }
+              }, App.icon('refresh'), 'Đồng bộ Ma trận theo danh sách câu hỏi')
             ));
 
             var saveBar = h('div', { class: 'row', style: { gap: '10px', flexWrap: 'wrap' } });
@@ -1483,15 +1479,16 @@
                 });
               });
             } else {
-              var durVal = Math.max(5, Math.min(240, Number(durInp.value) || 90));
-              var derivedMat = CM.deriveMatrixFromQuestions(qs, titleInp.value.trim(), durVal);
+              var chosenMat = matrixEditor.getMatrix();
+              var durVal = Math.max(5, Math.min(240, Number(durInp.value) || chosenMat.durationMin || 90));
+              chosenMat.durationMin = durVal;
               return repo.saveExam(learner.uid, {
                 ownerName: learner.name,
                 title: titleInp.value.trim() || 'Đề thi tải lên',
                 grade: Number(gradeSel.value) || 12,
                 durationMin: durVal,
                 sourceType: 'uploaded_exam',
-                matrixSnapshot: derivedMat,
+                matrixSnapshot: chosenMat,
                 visibility: visSel.value,
                 questions: qs
               }).then(function (savedEx) {

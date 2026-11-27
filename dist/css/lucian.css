@@ -478,7 +478,7 @@ body.focus .toasts.u435{bottom:calc(var(--sab,0px) + 84px)}
 .u454{position:relative;width:100%;max-width:100%;height:auto;display:block}
 .u454-c{position:relative;width:100%;padding:10px 0 0;border-radius:18px;background:var(--ux-surface);background:light-dark(var(--ux-surface),var(--ux-surface-2));box-shadow:0 0 0 1px var(--ux-line-2),0 14px 30px -18px var(--ux-shadow-strong)}
 .u454-l{position:relative;margin:0;padding:0 16px;list-style:none}
-.u454-tr{position:absolute;left:26px;top:29px;width:1.5px;height:var(--u454-h,114px);border-radius:2px;background:var(--ux-line-2);overflow:hidden}
+.u454-tr{position:absolute;left:26px;top:19px;bottom:19px;width:1.5px;height:auto;border-radius:2px;background:var(--ux-line-2);overflow:hidden}
 .u454-tr i{position:absolute;inset:0;background:var(--ux-mint);transform-origin:50% 0;transform:scaleY(var(--u454-p,0));transition:transform .5s cubic-bezier(.5,0,.2,1)}
 .u454-s{position:relative;display:flex;align-items:center;gap:12px;min-height:38px;padding:4px 0}
 .u454-ic{position:relative;flex:none;width:21px;height:21px;border-radius:50%;background:var(--ux-surface);background:light-dark(var(--ux-surface),var(--ux-surface-2))}
@@ -503,8 +503,7 @@ body.focus .toasts.u435{bottom:calc(var(--sab,0px) + 84px)}
 .u454-f{position:relative;display:flex;align-items:center;gap:10px;min-height:46px;margin-top:6px;padding:6px 12px 6px 16px;border-top:1px solid var(--ux-line)}
 .u454-fi{position:relative;flex:none;width:21px;height:21px}
 .u454-fi>*{position:absolute;inset:0;margin:auto;transition:opacity .25s var(--ux-ease),transform .45s cubic-bezier(.34,1.7,.5,1)}
-.u454-pu{width:8px;height:8px;border-radius:50%;background:var(--ux-accent);box-shadow:0 0 0 0 var(--ux-accent-soft);animation:u454-pulse 1.4s ease-out infinite}
-@keyframes u454-pulse{0%{box-shadow:0 0 0 0 var(--ux-accent-soft)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.u454-pu{width:8px;height:8px;border-radius:50%;background:var(--ux-accent);box-shadow:0 0 0 3px var(--ux-accent-soft)}
 .u454-ok{width:21px;height:21px;fill:none;stroke:var(--ux-mint);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.4) rotate(-30deg)}
 .u454.is-fail .u454-pu{background:var(--ux-danger);animation:none}
 .u454-fx{flex:1;min-width:0;display:grid;font-size:13px}

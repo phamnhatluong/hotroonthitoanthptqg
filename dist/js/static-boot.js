@@ -19,7 +19,7 @@
   var idbDel = function (k) { return idbOp('readwrite', function (s) { return s.delete(k); }); };
 
   // ---------- Cấu hình AI (localStorage) ----------
-  var ENV = { AI_PROVIDER: 'none', AI_RATE_PER_MINUTE: '20', AI_TIMEOUT_MS: '60000', AI_MAX_OUTPUT_TOKENS: '2000', AI_DAILY_LIMIT_PER_USER: '200', AI_DAILY_LIMIT_GLOBAL: '100000' };
+  var ENV = { AI_PROVIDER: 'none', AI_RATE_PER_MINUTE: '20', AI_TIMEOUT_MS: '60000', AI_MAX_OUTPUT_TOKENS: '8192', AI_DAILY_LIMIT_PER_USER: '200', AI_DAILY_LIMIT_GLOBAL: '100000' };
   try { localStorage.removeItem('mt_ai'); } catch (_) { /* xóa khóa cũ (nếu có) mà phiên bản trước từng lưu trong trình duyệt */ }
   var PROXY = null, NEEDS_CODE = false, CODE_OK = false, CODE_LABEL = '', PROBE = '';
   function proxyUrl() { return (window.MT_CONFIG && window.MT_CONFIG.aiProxyUrl) || new URL('ai', document.baseURI).href; }

@@ -407,12 +407,19 @@
         return cache[outlineId] || null;
       },
 
-      async listOutlines(uid) {
+      async listOutlines(uid, optsList) {
+        optsList = optsList || {};
         var merged = Object.assign({}, readCacheMap('mt_materials_outlines_v1', uid));
-        if (cloud && uid) {
+        if (cloud) {
           try {
-            var ownList = await cloud.queryCollection('user_outlines', 'ownerId', '==', uid, 60);
-            ownList.forEach(function (d) { if (d && d.id) merged[d.id] = d; });
+            if (uid) {
+              var ownList = await cloud.queryCollection('user_outlines', 'ownerId', '==', uid, 60);
+              ownList.forEach(function (d) { if (d && d.id) merged[d.id] = d; });
+            }
+            if (optsList.includePublic !== false) {
+              var pubList = await cloud.queryCollection('user_outlines', 'visibility', '==', 'public', 30);
+              pubList.forEach(function (d) { if (d && d.id) merged[d.id] = d; });
+            }
             writeCacheMap('mt_materials_outlines_v1', uid, merged);
           } catch (_) {}
         }
