@@ -565,6 +565,39 @@ BẢNG ĐÁP ÁN PHẦN I:
         if (!activeAuthUid || uid !== activeAuthUid) throw new Error('PERMISSION_DENIED: cannot read other user attempts');
         return Object.values(dbDocs.exam_attempts).filter((a) => a.uid === uid && (!examId || a.examId === examId));
       },
+      async readExamSolver(examId, solverUid) {
+        const exam = dbDocs.user_exams[examId];
+        if (!exam) return null;
+        const canRead =
+          exam.visibility === 'public' ||
+          exam.sourceType === 'official_school_exam' ||
+          (activeAuthUid && (solverUid === activeAuthUid || exam.ownerId === activeAuthUid));
+        if (!canRead) throw new Error('PERMISSION_DENIED: private solver entry');
+        return (dbDocs.exam_solvers && dbDocs.exam_solvers[`${examId}::${solverUid}`]) || null;
+      },
+      async writeExamSolver(examId, solverUid, payload) {
+        if (!activeAuthUid || solverUid !== activeAuthUid) throw new Error('PERMISSION_DENIED: solver uid mismatch');
+        const exam = dbDocs.user_exams[examId];
+        if (!exam) throw new Error('NOT_FOUND');
+        const canSolve = exam.visibility === 'public' || exam.sourceType === 'official_school_exam' || exam.ownerId === activeAuthUid;
+        if (!canSolve) throw new Error('PERMISSION_DENIED: cannot submit solver to private exam');
+        dbDocs.exam_solvers = dbDocs.exam_solvers || {};
+        dbDocs.exam_solvers[`${examId}::${solverUid}`] = JSON.parse(JSON.stringify(payload));
+        return true;
+      },
+      async listExamSolvers(examId) {
+        const exam = dbDocs.user_exams[examId];
+        if (!exam) return [];
+        const canRead =
+          exam.visibility === 'public' ||
+          exam.sourceType === 'official_school_exam' ||
+          (activeAuthUid && exam.ownerId === activeAuthUid);
+        if (!canRead) throw new Error('PERMISSION_DENIED: cannot list private exam solvers');
+        dbDocs.exam_solvers = dbDocs.exam_solvers || {};
+        return Object.entries(dbDocs.exam_solvers)
+          .filter(([k]) => k.startsWith(`${examId}::`))
+          .map(([, v]) => v);
+      },
     };
   }
 
@@ -674,6 +707,137 @@ BẢNG ĐÁP ÁN PHẦN I:
   );
   assert.equal(tr3.qualifying, true);
   assert.ok(tr3.snapshot.pendingWeaknesses.length >= 1, 'Missed questions in Nguyễn Du exam must create 10x Remedial weaknesses');
+
+  // 7. Public vs Private Sharing, Ownership Enforcement & Multi-User Collaborative Solver Leaderboard
+  const rulesSrc = fs.readFileSync(path.join(rootDir, 'firestore.rules'), 'utf8');
+  assert.ok(rulesSrc.includes('function validExamSolver('), 'firestore.rules must validate per-exam solver entries');
+  assert.ok(rulesSrc.includes('match /solvers/{solverUid}'), 'firestore.rules must define /user_exams/{examId}/solvers/{solverUid}');
+
+  activeAuthUid = 'uid_nam';
+  const sharedSave = await repo.saveExam('uid_nam', {
+    ownerName: 'Lê Hoàng Nam',
+    title: 'Đề ôn thi thử Đạo hàm — Cùng giải cuối tuần',
+    grade: 12,
+    durationMin: 45,
+    sourceType: 'uploaded_exam',
+    visibility: 'private',
+    questions: [
+      {
+        type: 'mcq',
+        level: 2,
+        lessonCode: 'g12-ung-dung-dao-ham',
+        topic: 'Cực trị hàm số',
+        stem: 'Hàm số $y = x^3 - 3x$ đạt cực đại tại:',
+        options: ['$x = -1$', '$x = 1$', '$x = 0$', '$x = 2$'],
+        correct: 0,
+        solution: [{ title: 'Giải', md: '$y\' = 3x^2 - 3 = 0 \\iff x = \\pm 1$; $x = -1$ là điểm cực đại.' }],
+      },
+    ],
+  });
+  const sharedId = sharedSave.exam.id;
+  assert.equal(sharedSave.exam.visibility, 'private');
+
+  // While private: another student (`uid_lan`) MUST NOT see it in public feed or read it by ID
+  activeAuthUid = 'uid_lan';
+  assert.equal(await repo.getExam('uid_lan', sharedId), null, 'Private exam must be hidden from other users');
+  const lanPubBefore = await repo.listExams('uid_lan', { scope: 'public', excludeOfficial: true });
+  assert.ok(!lanPubBefore.some((e) => e.id === sharedId), 'Private exam must not appear in community public feed');
+  await assert.rejects(
+    () => repo.setExamVisibility('uid_lan', sharedId, 'public'),
+    /Không tìm thấy|Chỉ người đăng tải/
+  );
+
+  // Owner (`uid_nam`) switches exam to `public` -> `uid_lan` and `uid_khoa` can immediately discover and solve it together!
+  activeAuthUid = 'uid_nam';
+  const toggledPub = await repo.setExamVisibility('uid_nam', sharedId, 'public');
+  assert.equal(toggledPub.exam.visibility, 'public');
+
+  activeAuthUid = 'uid_lan';
+  const lanPubAfter = await repo.listExams('uid_lan', { scope: 'public', excludeOfficial: true });
+  assert.ok(lanPubAfter.some((e) => e.id === sharedId && e.ownerName === 'Lê Hoàng Nam'), 'Public exam must appear in community feed with author name');
+  const lanLoaded = await repo.getExam('uid_lan', sharedId);
+  assert.equal(lanLoaded.title, 'Đề ôn thi thử Đạo hàm — Cùng giải cuối tuần');
+
+  // Three students solve the public exam together:
+  // - Nam: 8.5/10 in 300s
+  // - Lan: 10/10 in 240s, then retakes in 180s (bestDurationSec updates to 180s, attemptsCount = 2)
+  // - Khoa: 10/10 in 210s
+  activeAuthUid = 'uid_nam';
+  await repo.recordAttempt('uid_nam', {
+    userName: 'Lê Hoàng Nam',
+    examId: sharedId,
+    examTitle: lanLoaded.title,
+    score: 8.5,
+    maxScore: 10,
+    score10: 8.5,
+    correctCount: 17,
+    totalQuestions: 20,
+    durationSec: 300,
+    submittedAt: 1000,
+  });
+
+  activeAuthUid = 'uid_lan';
+  await repo.recordAttempt('uid_lan', {
+    userName: 'Nguyễn Ngọc Lan',
+    examId: sharedId,
+    examTitle: lanLoaded.title,
+    score: 10,
+    maxScore: 10,
+    score10: 10,
+    correctCount: 20,
+    totalQuestions: 20,
+    durationSec: 240,
+    submittedAt: 2000,
+  });
+  await repo.recordAttempt('uid_lan', {
+    userName: 'Nguyễn Ngọc Lan',
+    examId: sharedId,
+    examTitle: lanLoaded.title,
+    score: 10,
+    maxScore: 10,
+    score10: 10,
+    correctCount: 20,
+    totalQuestions: 20,
+    durationSec: 180,
+    submittedAt: 2500,
+  });
+
+  activeAuthUid = 'uid_khoa';
+  await repo.recordAttempt('uid_khoa', {
+    userName: 'Trần Minh Khoa',
+    examId: sharedId,
+    examTitle: lanLoaded.title,
+    score: 10,
+    maxScore: 10,
+    score10: 10,
+    correctCount: 20,
+    totalQuestions: 20,
+    durationSec: 210,
+    submittedAt: 3000,
+  });
+
+  const rankedSolvers = await repo.listExamSolvers('uid_lan', sharedId);
+  assert.equal(rankedSolvers.length, 3, 'All 3 collaborative solvers must appear on the shared exam leaderboard');
+  assert.equal(rankedSolvers[0].uid, 'uid_lan', 'Lan (10/10 in 180s) must rank #1');
+  assert.equal(rankedSolvers[0].rank, 1);
+  assert.equal(rankedSolvers[0].bestDurationSec, 180);
+  assert.equal(rankedSolvers[0].attemptsCount, 2);
+  assert.equal(rankedSolvers[1].uid, 'uid_khoa', 'Khoa (10/10 in 210s) must rank #2');
+  assert.equal(rankedSolvers[1].rank, 2);
+  assert.equal(rankedSolvers[2].uid, 'uid_nam', 'Nam (8.5/10) must rank #3');
+  assert.equal(rankedSolvers[2].rank, 3);
+
+  // Non-owner cannot delete Nam's public exam
+  await assert.rejects(() => repo.deleteExam('uid_khoa', sharedId), /Chỉ người đăng tải/);
+
+  // Owner switches exam back to `private` -> immediately disappears from other users' public list & solver view!
+  activeAuthUid = 'uid_nam';
+  await repo.setExamVisibility('uid_nam', sharedId, 'private');
+  activeAuthUid = 'uid_lan';
+  assert.equal(await repo.getExam('uid_lan', sharedId), null, 'Re-privatized exam must immediately become inaccessible to others');
+  const lanPubRepriv = await repo.listExams('uid_lan', { scope: 'public', excludeOfficial: true });
+  assert.ok(!lanPubRepriv.some((e) => e.id === sharedId), 'Re-privatized exam must be evicted from public cache & feed');
+  assert.deepEqual(await repo.listExamSolvers('uid_lan', sharedId), [], 'Private exam solvers must be hidden from non-owners');
 }
 
-console.log('ALL PASSED (Custom Materials Parser + Matrix Builder + AI Exam Repair + Firestore Chunking + THPT Nguyễn Du Standard Exam + Firestore Rules)');
+console.log('ALL PASSED (Custom Materials Parser + Matrix Builder + AI Exam Repair + Firestore Chunking + Public/Private Collaborative Solving + Firestore Rules)');

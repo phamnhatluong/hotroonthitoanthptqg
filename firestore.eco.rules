@@ -310,6 +310,19 @@
         && d.answersSummary is list && d.answersSummary.size() <= 100
         && d.wrongQuestionIds is list && d.wrongQuestionIds.size() <= 100;
     }
+    function validExamSolver(d, solverUid, examId) {
+      return d.keys().hasOnly(['uid', 'examId', 'userName', 'bestScore10', 'lastScore10', 'bestDurationSec', 'correctCount', 'totalQuestions', 'attemptsCount', 'updatedAt'])
+        && d.uid == solverUid
+        && d.examId == examId
+        && d.userName is string && d.userName.size() >= 1 && d.userName.size() <= 80
+        && d.bestScore10 is number && d.bestScore10 >= 0 && d.bestScore10 <= 10
+        && d.lastScore10 is number && d.lastScore10 >= 0 && d.lastScore10 <= 10
+        && d.bestDurationSec is int && d.bestDurationSec >= 1 && d.bestDurationSec <= 86400
+        && d.correctCount is int && d.correctCount >= 0 && d.correctCount <= 400
+        && d.totalQuestions is int && d.totalQuestions >= 1 && d.totalQuestions <= 400
+        && d.attemptsCount is int && d.attemptsCount >= 1 && d.attemptsCount <= 100000
+        && d.updatedAt is int;
+    }
     match /user_outlines/{outlineId} {
       allow read: if resource.data.visibility == 'public' || (signedIn() && (resource.data.ownerId == request.auth.uid || isAdmin()));
       allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid && validUserOutline(request.resource.data, outlineId);
@@ -339,6 +352,17 @@
           && ((request.resource.data.ownerId == request.auth.uid && (!exists(/databases/$(database)/documents/user_exams/$(examId)) || get(/databases/$(database)/documents/user_exams/$(examId)).data.ownerId == request.auth.uid))
             || isAdmin());
         allow delete: if signedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      }
+      match /solvers/{solverUid} {
+        allow read: if get(/databases/$(database)/documents/user_exams/$(examId)).data.visibility == 'public'
+          || get(/databases/$(database)/documents/user_exams/$(examId)).data.sourceType == 'official_school_exam'
+          || (signedIn() && (solverUid == request.auth.uid || get(/databases/$(database)/documents/user_exams/$(examId)).data.ownerId == request.auth.uid || isAdmin()));
+        allow create, update: if signedIn() && solverUid == request.auth.uid
+          && (get(/databases/$(database)/documents/user_exams/$(examId)).data.visibility == 'public'
+            || get(/databases/$(database)/documents/user_exams/$(examId)).data.sourceType == 'official_school_exam'
+            || get(/databases/$(database)/documents/user_exams/$(examId)).data.ownerId == request.auth.uid)
+          && validExamSolver(request.resource.data, solverUid, examId);
+        allow delete: if signedIn() && (solverUid == request.auth.uid || isAdmin());
       }
     }
     match /exam_attempts/{attemptId} {

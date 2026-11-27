@@ -189,7 +189,7 @@
           h('p', { class: 'small muted', style: { margin: 0 } }, 'Chọn điểm xuất phát phù hợp nhất với mục tiêu ôn tập hôm nay của bạn:'),
           h('div', { class: 'grid g3' },
             tile('book', 'Học từ con số 0 (v2)', 'Bài giảng giải thích từng ký hiệu và ví dụ kiểm chứng cho người mất gốc.', '#/learn'),
-            tile('file', 'Đề cương THPT Nguyễn Du', '210 câu đề cương nguyên bản hoặc đề sinh mới đúng ma trận giữa kì.', '#/exams/nguyen-du'),
+            tile('blueprint', 'Tải đề & Đề cương của tôi', 'Tự tải đề cương, bảng ma trận hoặc đề thi có sẵn và nhờ AI sinh đề mới.', '#/materials'),
             tile('target', 'Thi thử & Nâng Bậc 20%', 'Hoàn hảo đề đầu tiên qua Luyện 10x để nhận thêm đặc quyền sáng tạo trong Thế Giới Minecraft 3D.', '#/exams'))));
       } else {
         dashEl.appendChild(h('div', { class: 'card wide row sp' },
@@ -221,7 +221,7 @@
       var t = h('div', { class: 'tiles' });
       t.appendChild(tile('list', 'Kho 55 công thức', 'Tra cứu nhanh công thức kèm điều kiện áp dụng và nhãn kiểm chứng.', '#/formulas'));
       t.appendChild(tile('bulb', 'Gia sư AI có kiểm soát', aiReady ? 'Gợi ý từng bước, giải thích từ gốc và tự thử lại kết quả số.' : 'Xem lời giải 7 bước có sẵn; nhập mã truy cập khi cần hỏi Gia sư AI.', '#/tutor'));
-      t.appendChild(tile('file', 'Đề cương THPT Nguyễn Du', 'Luyện trọn bộ 210 câu nguyên bản hoặc sinh phiên bản tương tự.', '#/exams/nguyen-du'));
+      t.appendChild(tile('blueprint', 'Tải đề & AI tạo đề mới', 'Tải đề cương kèm ma trận hoặc đề thi riêng lên Firebase để luyện và tạo đề mới.', '#/materials'));
       root.appendChild(t);
       root.appendChild(h('p', { class: 'small muted', style: { marginTop: '14px' } }, 'Mọi mức độ kiểm chứng nội dung, Casio và AI được công khai minh bạch tại ', h('a', { href: '#/status' }, 'Trạng thái & kiểm chứng'), '.'));
       return root;

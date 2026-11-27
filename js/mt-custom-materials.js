@@ -1240,6 +1240,75 @@
     return out;
   }
 
+  function canAccessMaterial(doc, viewerUid) {
+    if (!doc || typeof doc !== 'object') return false;
+    if (doc.visibility === 'public' || doc.sourceType === 'official_school_exam') return true;
+    return !!(viewerUid && String(doc.ownerId) === String(viewerUid));
+  }
+
+  function normalizeSolverEntry(prevEntry, input) {
+    input = input || {};
+    var prev = prevEntry && typeof prevEntry === 'object' ? prevEntry : null;
+    var now = Number(input.updatedAt) || Date.now();
+    var score10 = Math.max(0, Math.min(10, round2(input.score10)));
+    var dur = Math.max(1, Math.min(86400, Math.round(Number(input.durationSec) || 60)));
+    var corr = Math.max(0, Math.min(400, Math.round(Number(input.correctCount) || 0)));
+    var totQ = Math.max(1, Math.min(400, Math.round(Number(input.totalQuestions) || (prev && prev.totalQuestions) || 1)));
+
+    var bestScore10 = score10;
+    var bestDurationSec = dur;
+    var bestCorrectCount = corr;
+    if (prev) {
+      var pBest = Math.max(0, Math.min(10, round2(prev.bestScore10)));
+      var pDur = Math.max(1, Math.min(86400, Math.round(Number(prev.bestDurationSec) || dur)));
+      if (pBest > score10) {
+        bestScore10 = pBest;
+        bestDurationSec = pDur;
+        bestCorrectCount = Math.max(corr, Math.round(Number(prev.correctCount) || 0));
+      } else if (pBest === score10) {
+        bestScore10 = score10;
+        bestDurationSec = Math.min(pDur, dur);
+        bestCorrectCount = Math.max(corr, Math.round(Number(prev.correctCount) || 0));
+      }
+    }
+
+    return {
+      uid: String(input.uid || (prev && prev.uid) || 'guest_local'),
+      examId: String(input.examId || (prev && prev.examId) || 'exam'),
+      userName: String(input.userName || (prev && prev.userName) || 'Học sinh').slice(0, 80) || 'Học sinh',
+      bestScore10: bestScore10,
+      lastScore10: score10,
+      bestDurationSec: bestDurationSec,
+      correctCount: bestCorrectCount,
+      totalQuestions: totQ,
+      attemptsCount: Math.max(1, (prev ? (Math.round(Number(prev.attemptsCount) || 0) + 1) : (Math.round(Number(input.attemptsCount) || 1)))),
+      updatedAt: now
+    };
+  }
+
+  function rankExamSolvers(entries) {
+    var byUid = {};
+    (entries || []).forEach(function (e) {
+      if (!e || !e.uid) return;
+      var u = String(e.uid);
+      if (!byUid[u] || Number(e.updatedAt || 0) >= Number(byUid[u].updatedAt || 0)) {
+        byUid[u] = e;
+      }
+    });
+    return Object.keys(byUid)
+      .map(function (u) { return byUid[u]; })
+      .sort(function (a, b) {
+        var ds = (Number(b.bestScore10) || 0) - (Number(a.bestScore10) || 0);
+        if (Math.abs(ds) > 1e-6) return ds;
+        var dd = (Number(a.bestDurationSec) || 999999) - (Number(b.bestDurationSec) || 999999);
+        if (dd !== 0) return dd;
+        return (Number(a.updatedAt) || 0) - (Number(b.updatedAt) || 0);
+      })
+      .map(function (row, idx) {
+        return Object.assign({}, row, { rank: idx + 1 });
+      });
+  }
+
   // =========================================================================
   // Seam 5: Standard THPT Nguyễn Du Midterm Exam & SQLite Materialization Bridge
   // =========================================================================
@@ -1906,6 +1975,9 @@
     createExamDocument: createExamDocument,
     packForFirestore: packForFirestore,
     unpackFromFirestore: unpackFromFirestore,
+    canAccessMaterial: canAccessMaterial,
+    normalizeSolverEntry: normalizeSolverEntry,
+    rankExamSolvers: rankExamSolvers,
 
     materializeExamInSqlite: materializeExamInSqlite,
     ensureOfficialNguyenDuStandardExam: ensureOfficialNguyenDuStandardExam,

@@ -155,7 +155,46 @@ const FB_ST = 'export const getStorage=()=>({});';
 const FB_FS = `const db=(globalThis.__db=globalThis.__db||{
   'userProfiles/uid_nhatluong':{uid:'uid_nhatluong',name:'Nhật Lương',email:'nhatluonggamer@gmail.com',className:'12A1',school:'THPT Nguyễn Du',createdAt:1},
   'ecoPublic/uid_nhatluong':{uid:'uid_nhatluong',hidden:false,name:'Nhật Lương',className:'12A1',school:'THPT Nguyễn Du',hiRank:5,pr:88.5,rank:5,mastered:14,attempts:9,best10:9.6},
-  'eco/uid_nhatluong':{pp:500,wm:200,ppTotal:500,ppSeason:0,season:'S0',updatedAt:1,createdAt:1}
+  'eco/uid_nhatluong':{pp:500,wm:200,ppTotal:500,ppSeason:0,season:'S0',updatedAt:1,createdAt:1},
+  'user_exams/uexam_peer_minhkhoa':{
+    id:'uexam_peer_minhkhoa',
+    ownerId:'uid_minhkhoa',
+    ownerName:'Trần Minh Khoa',
+    title:'Đề giao lưu Đạo hàm Lớp 12 — Cùng giải cuối tuần',
+    grade:12,
+    durationMin:30,
+    maxScore:0.5,
+    sourceType:'uploaded_exam',
+    parentOutlineId:null,
+    parentExamId:null,
+    matrixSnapshot:{id:'m_peer',title:'Ma trận giao lưu',durationMin:30,rows:[{id:'r1',topic:'Ứng dụng đạo hàm',lessonCode:'g12-ung-dung-dao-ham',format:'mcq',counts:{1:2,2:0,3:0,4:0},pointsEach:0.25}]},
+    scoring:{mcq:0.25,tf:[0,0.1,0.25,0.5,1],short:0.5,essay:1},
+    visibility:'public',
+    questionCount:2,
+    aiModel:'',
+    repairedAttempts:0,
+    shortfalls:[],
+    relaxed:[],
+    questionsInline:[
+      {id:'peer_q1',type:'mcq',level:1,lessonCode:'g12-ung-dung-dao-ham',topic:'Cực trị',points:0.25,stem:'Hàm số $y = x^3 - 3x + 2$ đạt cực đại tại điểm nào?',options:['$x = -1$','$x = 1$','$x = 0$','$x = 2$'],correct:0,solution:[{no:1,title:'Lời giải',md:'$y\\x27 = 3x^2 - 3 = 0 \\\\iff x = \\\\pm 1$, đổi dấu $+$ sang $-$ qua $x = -1$.'}]},
+      {id:'peer_q2',type:'mcq',level:1,lessonCode:'g12-khao-sat-ham-so',topic:'Tiệm cận',points:0.25,stem:'Tiệm cận ngang của đồ thị hàm số $y = \\\\dfrac{2x + 1}{x - 1}$ là:',options:['$y = 2$','$x = 1$','$y = -1$','$y = 1$'],correct:0,solution:[{no:1,title:'Lời giải',md:'$\\\\lim_{x \\\\to \\\\pm\\\\infty} y = 2$.'}]}
+    ],
+    chunkCount:0,
+    createdAt:1795700000000,
+    updatedAt:1795700000000
+  },
+  'user_exams/uexam_peer_minhkhoa/solvers/uid_minhkhoa':{
+    uid:'uid_minhkhoa',
+    examId:'uexam_peer_minhkhoa',
+    userName:'Trần Minh Khoa',
+    bestScore10:5,
+    lastScore10:5,
+    bestDurationSec:120,
+    correctCount:1,
+    totalQuestions:2,
+    attemptsCount:1,
+    updatedAt:1795700100000
+  }
 });
 const P=a=>a.join('/');export const getFirestore=()=>({});export const doc=(d,...a)=>({k:a.length===1?a[0]:P(a)});export const collection=(d,...a)=>({c:P(a)});export const orderBy=(f,dir)=>({o:[f,dir]});export const limit=n=>({l:n});export const where=(f,op,v)=>({w:[f,op,v]});export const query=(c,...m)=>Object.assign({},c,{m});
 const kids=c=>Object.keys(db).filter(k=>k.startsWith(c+'/')&&k.slice(c.length+1).indexOf('/')<0);
@@ -220,15 +259,21 @@ async function main() {
       if (r.url().startsWith(baseUrl) && r.status() >= 400) notFound.push(`${r.status()} ${r.url()}`);
     });
 
-    // A. Open Exam Library (#/exams) & verify exact THPT Nguyễn Du title
+    // A. Open Exam Library (#/exams) & verify the 2 giant banners are removed while normal templates & exam table work cleanly
     await page.goto(`${baseUrl}/#/exams`, { waitUntil: 'networkidle' });
-    await page.locator('.mat-featured-nd').waitFor({ state: 'visible', timeout: 15000 });
-    const featuredText = await page.locator('.mat-featured-nd').innerText();
-    assert.ok(featuredText.includes(EXACT_TITLE), `Featured card must contain "${EXACT_TITLE}"`);
+    await page.locator('table.t').waitFor({ state: 'visible', timeout: 15000 });
+    assert.equal(await page.locator('.mat-featured-nd').count(), 0, 'Large featured banner 1 must be removed');
+    assert.equal(await page.locator('.nd-hero').count(), 0, 'Large featured banner 2 (ndCard) must be removed');
+    const examsPageText = await page.locator('#main').innerText();
+    assert.ok(!examsPageText.includes('LUYỆN THI GIỮA KÌ 1 TRƯỜNG THPT NGUYỄN DU'), 'Legacy big Nguyễn Du banner must not appear on #/exams');
+    assert.ok(examsPageText.includes(EXACT_TITLE), `Standard exam table must still list "${EXACT_TITLE}" normally`);
     await page.screenshot({ path: path.join(outDir, 'desktop-exams-nguyendu.png') });
 
-    // B. Launch `Đề thi giữa kì lớp 12 trường THPT Nguyễn Du năm học 2026-2027` in Focus Mode
-    await page.locator('.mat-featured-nd button', { hasText: 'Làm bài ngay' }).click();
+    // B. Open `Đề thi giữa kì lớp 12 trường THPT Nguyễn Du năm học 2026-2027` from the normal "Đề của tôi" row and launch Focus Mode
+    const ndRow = page.locator('table.t tbody tr', { hasText: EXACT_TITLE });
+    await ndRow.locator('a', { hasText: 'Mở đề' }).click();
+    await page.waitForURL(/#\/exam\/\d+/, { timeout: 10000 });
+    await page.locator('button.pri', { hasText: 'Làm bài' }).click();
     await page.waitForURL(/#\/attempt\/\d+/, { timeout: 10000 });
     await page.locator('.xbar').waitFor({ state: 'visible' });
     const attemptHeader = await page.locator('.xbar').innerText();
@@ -292,6 +337,52 @@ async function main() {
     await page.locator('.modal button.pri', { hasText: 'Làm đề AI ngay' }).click();
     await page.waitForURL(/#\/attempt\/\d+/, { timeout: 10000 });
     await page.locator('.katex').first().waitFor({ state: 'visible' });
+
+    // F. Public / Private Upload & Multi-User Collaborative Solving Flow (#/materials?tab=community & #/shared-exam/:id)
+    await page.goto(`${baseUrl}/#/materials?tab=community`, { waitUntil: 'networkidle' });
+    await page.locator('.mat-item-card', { hasText: 'Đề giao lưu Đạo hàm Lớp 12' }).waitFor({ state: 'visible', timeout: 10000 });
+    const commText = await page.locator('#main').innerText();
+    assert.ok(commText.includes('Trần Minh Khoa'), 'Community tab must show peer author name');
+    await page.screenshot({ path: path.join(outDir, 'desktop-community-exams.png') });
+
+    // Open Shared Exam Room (#/shared-exam/uexam_peer_minhkhoa), solve it, and verify both solvers appear ranked!
+    await page
+      .locator('.mat-item-card', { hasText: 'Đề giao lưu Đạo hàm Lớp 12' })
+      .locator('a', { hasText: 'Phòng đề & BXH' })
+      .click();
+    await page.waitForURL(/#\/shared-exam\/uexam_peer_minhkhoa/, { timeout: 10000 });
+    await page.locator('.mat-solvers-tbl').waitFor({ state: 'visible' });
+    await page.locator('button.pri', { hasText: 'Vào giải đề ngay' }).click();
+    await page.waitForURL(/#\/attempt\/\d+/, { timeout: 10000 });
+    // Answer Q1 & Q2 right (option 0 on both) and submit
+    await page.locator('.opt').first().click();
+    await page.locator('.xfoot button', { hasText: 'Câu sau' }).click();
+    await page.locator('.opt').first().click();
+    await page.locator('aside.side button', { hasText: 'Nộp bài' }).click();
+    await page.locator('.modal button.pri', { hasText: 'Nộp bài' }).click();
+    await page.waitForURL(/#\/result\/\d+/, { timeout: 10000 });
+
+    // Jump straight from Result page to Shared Exam Leaderboard via "Phòng đề & BXH cùng giải"
+    await page.locator('a', { hasText: 'Phòng đề & BXH cùng giải' }).click();
+    await page.waitForURL(/#\/shared-exam\/uexam_peer_minhkhoa/, { timeout: 10000 });
+    await page.locator('.mat-solvers-tbl').waitFor({ state: 'visible' });
+    const solverRowsText = await page.locator('.mat-solvers-tbl').innerText();
+    assert.ok(solverRowsText.includes('Nhật Lương') && solverRowsText.includes('Trần Minh Khoa'), 'Both collaborative solvers must appear on the shared exam leaderboard');
+    await page.screenshot({ path: path.join(outDir, 'desktop-shared-exam-leaderboard.png') });
+
+    // Upload user's own exam as Public ("Công khai (Cùng giải)") and test 1-click Private <-> Public toggle
+    await page.goto(`${baseUrl}/#/materials?tab=upload_exam`, { waitUntil: 'networkidle' });
+    await page.locator('.mat-vis-opt[data-vis="public"]').click();
+    await page.locator('button', { hasText: 'Nạp mẫu Đề thi chuẩn 2025' }).click();
+    await page.locator('.mat-q-render .katex').first().waitFor({ state: 'visible', timeout: 10000 });
+    await page.locator('button', { hasText: 'Lưu Đề thi lên Firebase' }).click();
+    await page.waitForURL(/#\/shared-exam\/uexam_/, { timeout: 10000 });
+    assert.ok((await page.locator('#main').innerText()).includes('Công khai · Mọi người cùng giải'));
+    // Toggle to Private and back to Public
+    await page.locator('button', { hasText: 'Đặt về Riêng tư' }).click();
+    await page.locator('span.tag', { hasText: 'Riêng tư · Chỉ mình bạn xem được' }).waitFor({ state: 'visible', timeout: 10000 });
+    await page.locator('button', { hasText: 'Bật Công khai để cùng giải' }).click();
+    await page.locator('span.tag', { hasText: 'Công khai · Mọi người cùng giải' }).waitFor({ state: 'visible', timeout: 10000 });
 
     assert.deepEqual(deskErrors, [], `Desktop console/page errors: ${JSON.stringify(deskErrors)}`);
     assert.deepEqual(notFound, [], `404/error responses: ${JSON.stringify(notFound)}`);

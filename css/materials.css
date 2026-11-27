@@ -324,15 +324,129 @@
   font-weight: 600;
 }
 
-/* ---------- Thẻ Đề Chính Thức Nổi Bật Trong #/exams ---------- */
-.mat-featured-nd {
+/* ---------- Chọn Quyền Hiển Thị (Riêng tư / Công khai cùng giải) & Phòng Đề Chung ---------- */
+.mat-vis-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .mat-vis-picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mat-vis-opt {
   display: flex;
-  flex-direction: column;
+  align-items: flex-start;
   gap: 10px;
-  padding: 18px 20px;
-  margin-bottom: 18px;
-  border-radius: var(--r-lg);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 6%, var(--surface)), var(--surface));
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
-  box-shadow: var(--shadow);
+  padding: 10px 12px;
+  min-height: 44px;
+  border-radius: var(--r);
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s, background-color 0.16s;
+}
+
+.mat-vis-opt:hover {
+  border-color: var(--border2);
+}
+
+.mat-vis-opt[aria-pressed="true"] {
+  background: var(--accent-bg);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+}
+
+.mat-vis-opt .ico {
+  margin-top: 2px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.mat-vis-opt strong {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.mat-vis-opt small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.76rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.mat-author-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.mat-author-line b {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.mat-comm-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+
+@media (max-width: 720px) {
+  .mat-comm-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mat-share-box {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: var(--r);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+}
+
+.mat-share-box input[type="text"] {
+  flex: 1;
+  min-width: 180px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.84rem;
+}
+
+.mat-solvers-tbl {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.mat-rank-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-weight: 750;
+  font-size: 0.8rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+}
+
+.mat-rank-pill.r1 {
+  background: var(--accent-bg);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
 }

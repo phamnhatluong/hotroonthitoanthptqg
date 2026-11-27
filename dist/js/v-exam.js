@@ -43,11 +43,13 @@
       App.get('/api/exams'),
       App.get('/api/templates'),
       App.get('/api/materials/official-nguyendu').catch(function () { return null; }),
-      repo ? repo.listExams(learner.uid).catch(function () { return []; }) : Promise.resolve([])
+      repo ? repo.listExams(learner.uid, { scope: 'own', includeOfficial: false }).catch(function () { return []; }) : Promise.resolve([]),
+      repo ? repo.listExams(learner.uid, { scope: 'public', excludeOfficial: true }).catch(function () { return []; }) : Promise.resolve([])
     ]).then(function (r) {
       var exams = r[0].exams || [];
       var offNd = r[2] && r[2].exam;
-      var cloudExams = r[3] || [];
+      var ownCloudExams = r[3] || [];
+      var publicCloudExams = r[4] || [];
       if (offNd && repo) { repo.syncOfficialNguyenDuExam(learner.uid, offNd).catch(function () {}); }
 
       var root = h('div');
@@ -55,51 +57,11 @@
         h('h1', null, 'Danh sách đề thi'),
         h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
           h('a', { class: 'btn pri', href: '#/materials' }, App.icon('blueprint'), 'Tải đề & Đề cương / AI tạo đề'),
+          h('a', { class: 'btn', href: '#/materials?tab=community' }, App.icon('globe'), 'Đề cộng đồng (' + publicCloudExams.length + ')'),
           h('a', { class: 'btn', href: '#/exams/new' }, App.icon('plus'), 'Tạo đề tự chọn')
         )
       ));
 
-      var ndSqlExam = exams.find(function (e) { return CM && e.name === CM.NGUYEN_DU_MIDTERM_TITLE; });
-      if (ndSqlExam) {
-        root.appendChild(h('section', { class: 'mat-featured-nd', 'aria-label': 'Đề thi chính thức nổi bật' },
-          h('div', { class: 'row sp', style: { flexWrap: 'wrap', gap: '6px' } },
-            h('span', { class: 'tag ok' }, 'Đề thi chuẩn THPT 2025 · Chấm tự động 100%'),
-            h('span', { class: 'small muted' }, ndSqlExam.count + ' câu · ' + ndSqlExam.durationMin + ' phút · Thang 10,0 điểm')
-          ),
-          h('h2', { style: { margin: '2px 0' } }, ndSqlExam.name),
-          h('p', { class: 'small muted', style: { margin: 0 } }, 'Đề thi chính thức chuyển hóa từ đặc tả Giữa kì 1 Toán 12 THPT Nguyễn Du (12 câu Nhiều lựa chọn + 4 câu Đúng/Sai + 6 câu Trả lời ngắn), hỗ trợ bấm giờ Focus Mode, lời giải từng bước, làm lại không giới hạn và tính Tỷ lệ Hoàn hảo.'),
-          h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', marginTop: '4px' } },
-            h('button', {
-              type: 'button',
-              class: 'btn pri',
-              onclick: function (ev) {
-                App.btnBusy(ev.currentTarget, function () {
-                  return App.post('/api/exams/' + ndSqlExam.id + '/attempts', { mode: 'practice' });
-                }).then(function (at) { App.go('#/attempt/' + at.attempt.id); }).catch(function (er) { App.toast(er.message, 'err'); });
-              }
-            }, App.icon('play'), 'Làm bài ngay'),
-            h('button', {
-              type: 'button',
-              class: 'btn',
-              onclick: function (ev) {
-                App.btnBusy(ev.currentTarget, function () {
-                  return App.post('/api/exams/' + ndSqlExam.id + '/attempts', { mode: 'practice', forceNew: true });
-                }).then(function (at) { App.go('#/attempt/' + at.attempt.id); }).catch(function (er) { App.toast(er.message, 'err'); });
-              }
-            }, App.icon('refresh'), 'Tự làm lại'),
-            h('a', { class: 'btn', href: '#/exam/' + ndSqlExam.id }, App.icon('eye'), 'Chi tiết & Ma trận'),
-            offNd && window.MTMaterialsUI
-              ? h('button', {
-                  type: 'button',
-                  class: 'btn',
-                  onclick: function () { window.MTMaterialsUI.openAiGeneratorModal({ sourceExam: offNd, matrix: offNd.matrixSnapshot }); }
-                }, App.icon('bulb'), 'AI tạo đề mới từ đề này')
-              : null
-          )
-        ));
-      }
-
-      if (App.ndCard) root.appendChild(App.ndCard());
       root.appendChild(h('h2', null, 'Mẫu đề thi thử (mô phỏng thi thật)'));
       var g = h('div', { class: 'grid g3 stag' });
       r[1].templates.forEach(function (t) {
@@ -108,14 +70,44 @@
       });
       root.appendChild(g);
 
-      var extraCloud = cloudExams.filter(function (ce) {
+      if (publicCloudExams.length && window.MTMaterialsUI) {
+        root.appendChild(h('div', { class: 'row sp', style: { marginTop: '24px', flexWrap: 'wrap', gap: '8px' } },
+          h('h2', { style: { margin: 0 } }, 'Đề cộng đồng chia sẻ — Cùng giải (' + publicCloudExams.length + ')'),
+          h('a', { class: 'btn sm', href: '#/materials?tab=community' }, 'Xem tất cả & Đăng đề công khai')
+        ));
+        var pg = h('div', { class: 'grid g3', style: { marginTop: '10px' } });
+        publicCloudExams.slice(0, 6).forEach(function (ce) {
+          pg.appendChild(h('div', { class: 'card col' },
+            h('div', { class: 'row sp', style: { gap: '6px' } },
+              h('span', { class: 'tag ok' }, 'Công khai · Lớp ' + (ce.grade || 12)),
+              h('span', { class: 'small muted' }, 'Đăng bởi: ' + (ce.ownerName || 'Học sinh'))
+            ),
+            h('b', null, ce.title),
+            h('div', { class: 'small muted' }, ce.questionCount + ' câu · ' + ce.durationMin + ' phút'),
+            h('div', { class: 'row', style: { gap: '6px', marginTop: 'auto', flexWrap: 'wrap' } },
+              h('button', {
+                type: 'button',
+                class: 'btn sm pri',
+                onclick: function () { window.MTMaterialsUI.launchCloudExam(ce, { mode: 'practice', forceNew: false }); }
+              }, App.icon('play'), 'Vào giải cùng'),
+              h('a', { class: 'btn sm', href: '#/shared-exam/' + encodeURIComponent(ce.id) }, App.icon('trophy'), 'BXH cùng giải')
+            )
+          ));
+        });
+        root.appendChild(pg);
+      }
+
+      var extraCloud = ownCloudExams.filter(function (ce) {
         return ce.sourceType !== 'official_school_exam' && !exams.some(function (se) { return se.cloudExamId === ce.id; });
       });
       if (extraCloud.length && window.MTMaterialsUI) {
-        root.appendChild(h('h2', { style: { marginTop: '24px' } }, 'Đề đã tải & Đề AI trên Firebase (' + extraCloud.length + ')'));
+        root.appendChild(h('h2', { style: { marginTop: '24px' } }, 'Đề của tôi trên Firebase (' + extraCloud.length + ')'));
         var cg = h('div', { class: 'grid g3' });
         extraCloud.forEach(function (ce) {
           cg.appendChild(h('div', { class: 'card col' },
+            h('div', { class: 'row sp', style: { gap: '6px' } },
+              h('span', { class: 'tag ' + (ce.visibility === 'public' ? 'ok' : '') }, ce.visibility === 'public' ? 'Công khai' : 'Riêng tư')
+            ),
             h('b', null, ce.title),
             h('div', { class: 'small muted' }, ce.questionCount + ' câu · ' + ce.durationMin + ' phút'),
             h('div', { class: 'row', style: { gap: '6px', marginTop: 'auto' } },
@@ -442,6 +434,9 @@
         }
       }, App.icon('refresh'), 'Tự làm lại toàn bộ đề'));
       if (wrong) acts.appendChild(h('button', { class: 'btn', onclick: function () { App.post('/api/attempts/' + p.id + '/redo-wrong').then(function (x) { App.go('#/exam/' + x.id); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Làm lại ' + wrong + ' câu sai'));
+      if (r.exam && r.exam.cloudExamId) {
+        acts.appendChild(h('a', { class: 'btn', href: '#/shared-exam/' + encodeURIComponent(r.exam.cloudExamId) }, App.icon('trophy'), 'Phòng đề & BXH cùng giải'));
+      }
       acts.appendChild(h('button', { class: 'btn', onclick: function () { App.post('/api/exams/' + a.examId + '/similar', { weak: true }).then(function (x) { App.go('#/exam/' + x.id); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Tạo đề mới từ điểm yếu'));
       acts.appendChild(h('button', { class: 'btn', onclick: function () { App.post('/api/exams/' + a.examId + '/similar', {}).then(function (x) { App.go('#/exam/' + x.id); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Đề tương tự'));
       acts.appendChild(h('a', { class: 'btn', href: '/print/exam/' + a.examId + '?solutions=1', target: '_blank', rel: 'noopener' }, 'In kèm đáp án'));

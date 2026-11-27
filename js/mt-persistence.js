@@ -336,6 +336,25 @@
         var rows = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
         if (examId) rows = rows.filter(function (r) { return String(r.examId) === String(examId); });
         return rows.sort(function (a, b) { return (b.submittedAt || b.createdAt || 0) - (a.submittedAt || a.createdAt || 0); });
+      },
+      async readExamSolver(examId, solverUid) {
+        var A = await getFsApiIfSignedIn();
+        if (!A) return null;
+        var snap = await A.F.getDoc(A.F.doc(A.db, 'user_exams', examId, 'solvers', solverUid));
+        return snap && snap.exists() ? Object.assign({ uid: snap.id }, snap.data()) : null;
+      },
+      async writeExamSolver(examId, solverUid, payload) {
+        var A = await getFsApiIfSignedIn();
+        if (!A) return false;
+        await A.F.setDoc(A.F.doc(A.db, 'user_exams', examId, 'solvers', solverUid), payload);
+        return true;
+      },
+      async listExamSolvers(examId, maxRows) {
+        var A = await getFsApiIfSignedIn();
+        if (!A) return [];
+        var q = A.F.query(A.F.collection(A.db, 'user_exams', examId, 'solvers'), A.F.limit(maxRows || 100));
+        var snap = await A.F.getDocs(q);
+        return snap.docs.map(function (d) { return Object.assign({ uid: d.id }, d.data()); });
       }
     };
   }
@@ -367,6 +386,26 @@
       kvStore.setItem(prefix + ':' + (uid || 'guest_local'), JSON.stringify(obj || {}));
     }
 
+    function syncPublicCacheEntry(prefix, docObj) {
+      var pubMap = readCacheMap(prefix, 'global');
+      if (docObj && docObj.id) {
+        if (docObj.visibility === 'public' || docObj.sourceType === 'official_school_exam') {
+          pubMap[docObj.id] = docObj;
+        } else {
+          delete pubMap[docObj.id];
+        }
+        writeCacheMap(prefix, 'global', pubMap);
+      }
+    }
+
+    function removePublicCacheEntry(prefix, docId) {
+      var pubMap = readCacheMap(prefix, 'global');
+      if (pubMap[docId]) {
+        delete pubMap[docId];
+        writeCacheMap(prefix, 'global', pubMap);
+      }
+    }
+
     return {
       async saveOutline(uid, outlineInput) {
         if (!CustomMaterials) throw new Error('Thiếu module MTCustomMaterials');
@@ -380,6 +419,7 @@
         var cache = readCacheMap('mt_materials_outlines_v1', uid);
         cache[clean.id] = clean;
         writeCacheMap('mt_materials_outlines_v1', uid, cache);
+        syncPublicCacheEntry('mt_materials_public_outlines_v1', clean);
 
         var syncedCloud = false;
         if (cloud) {
@@ -394,45 +434,103 @@
           try {
             var remote = await cloud.readChunkedDoc('user_outlines', outlineId);
             if (remote) {
+              if (!CustomMaterials.canAccessMaterial(remote, uid)) return null;
               if (remote.ownerId === uid) {
                 var c = readCacheMap('mt_materials_outlines_v1', uid);
                 c[remote.id] = remote;
                 writeCacheMap('mt_materials_outlines_v1', uid, c);
               }
+              syncPublicCacheEntry('mt_materials_public_outlines_v1', remote);
               return remote;
             }
           } catch (_) {}
         }
-        var cache = readCacheMap('mt_materials_outlines_v1', uid);
-        return cache[outlineId] || null;
+        var ownCache = readCacheMap('mt_materials_outlines_v1', uid);
+        if (ownCache[outlineId] && CustomMaterials.canAccessMaterial(ownCache[outlineId], uid)) {
+          return ownCache[outlineId];
+        }
+        var pubCache = readCacheMap('mt_materials_public_outlines_v1', 'global');
+        if (pubCache[outlineId] && CustomMaterials.canAccessMaterial(pubCache[outlineId], uid)) {
+          return pubCache[outlineId];
+        }
+        return null;
       },
 
       async listOutlines(uid, optsList) {
         optsList = optsList || {};
-        var merged = Object.assign({}, readCacheMap('mt_materials_outlines_v1', uid));
+        var scope = optsList.scope || (optsList.includePublic === false ? 'own' : 'all');
+        var ownMap = Object.assign({}, readCacheMap('mt_materials_outlines_v1', uid));
+        var pubMap = Object.assign({}, readCacheMap('mt_materials_public_outlines_v1', 'global'));
+
         if (cloud) {
           try {
-            if (uid) {
+            if (uid && (scope === 'all' || scope === 'own')) {
               var ownList = await cloud.queryCollection('user_outlines', 'ownerId', '==', uid, 60);
-              ownList.forEach(function (d) { if (d && d.id) merged[d.id] = d; });
+              ownList.forEach(function (d) {
+                if (d && d.id) {
+                  ownMap[d.id] = d;
+                  syncPublicCacheEntry('mt_materials_public_outlines_v1', d);
+                }
+              });
+              writeCacheMap('mt_materials_outlines_v1', uid, ownMap);
             }
-            if (optsList.includePublic !== false) {
-              var pubList = await cloud.queryCollection('user_outlines', 'visibility', '==', 'public', 30);
-              pubList.forEach(function (d) { if (d && d.id) merged[d.id] = d; });
+            if (scope === 'all' || scope === 'public') {
+              var pubList = await cloud.queryCollection('user_outlines', 'visibility', '==', 'public', 60);
+              var freshPub = {};
+              // Keep offline-created local public items owned by current uid if not yet synced, replace remote public
+              Object.keys(pubMap).forEach(function (k) {
+                if (pubMap[k] && pubMap[k].ownerId === uid && pubMap[k].visibility === 'public') freshPub[k] = pubMap[k];
+              });
+              pubList.forEach(function (d) { if (d && d.id && d.visibility === 'public') freshPub[d.id] = d; });
+              pubMap = freshPub;
+              writeCacheMap('mt_materials_public_outlines_v1', 'global', pubMap);
             }
-            writeCacheMap('mt_materials_outlines_v1', uid, merged);
           } catch (_) {}
         }
+
+        var merged = {};
+        if (scope === 'own' || scope === 'all') {
+          Object.keys(ownMap).forEach(function (k) {
+            var d = ownMap[k];
+            if (d && String(d.ownerId) === String(uid)) merged[k] = d;
+          });
+        }
+        if (scope === 'public' || scope === 'all') {
+          Object.keys(pubMap).forEach(function (k) {
+            var d = pubMap[k];
+            if (d && d.visibility === 'public') merged[k] = d;
+          });
+        }
+
         return Object.keys(merged)
           .map(function (k) { return merged[k]; })
+          .filter(function (d) {
+            if (scope === 'own') return String(d.ownerId) === String(uid);
+            if (scope === 'public') return d.visibility === 'public';
+            return CustomMaterials.canAccessMaterial(d, uid);
+          })
           .sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+      },
+
+      async setOutlineVisibility(uid, outlineId, visibility) {
+        var existing = await this.getOutline(uid, outlineId);
+        if (!existing) throw new Error('Không tìm thấy đề cương cần đổi quyền hiển thị.');
+        if (String(existing.ownerId) !== String(uid)) {
+          throw new Error('Chỉ người đăng tải mới có quyền đổi chế độ Công khai / Riêng tư.');
+        }
+        var nextVis = visibility === 'public' ? 'public' : 'private';
+        return this.saveOutline(uid, Object.assign({}, existing, { visibility: nextVis }));
       },
 
       async deleteOutline(uid, outlineId) {
         var cache = readCacheMap('mt_materials_outlines_v1', uid);
-        var existing = cache[outlineId];
+        var existing = cache[outlineId] || (await this.getOutline(uid, outlineId));
+        if (existing && String(existing.ownerId) !== String(uid)) {
+          throw new Error('Chỉ người đăng tải mới có quyền xóa đề cương này.');
+        }
         delete cache[outlineId];
         writeCacheMap('mt_materials_outlines_v1', uid, cache);
+        removePublicCacheEntry('mt_materials_public_outlines_v1', outlineId);
         if (cloud) {
           var chunks = existing && existing.questions ? CustomMaterials.packForFirestore(existing, maxChunkBytes).chunks.length : 4;
           await cloud.deleteChunkedDoc('user_outlines', outlineId, chunks);
@@ -453,8 +551,11 @@
           throw err;
         }
         var cache = readCacheMap('mt_materials_exams_v1', uid);
-        cache[clean.id] = clean;
-        writeCacheMap('mt_materials_exams_v1', uid, cache);
+        if (String(clean.ownerId) === String(uid) || clean.sourceType === 'official_school_exam') {
+          cache[clean.id] = clean;
+          writeCacheMap('mt_materials_exams_v1', uid, cache);
+        }
+        syncPublicCacheEntry('mt_materials_public_exams_v1', clean);
 
         var syncedCloud = false;
         if (cloud) {
@@ -473,35 +574,91 @@
           try {
             var remote = await cloud.readChunkedDoc('user_exams', examId);
             if (remote) {
-              var c = readCacheMap('mt_materials_exams_v1', uid);
-              c[remote.id] = remote;
-              writeCacheMap('mt_materials_exams_v1', uid, c);
+              if (!CustomMaterials.canAccessMaterial(remote, uid)) return null;
+              if (String(remote.ownerId) === String(uid) || remote.sourceType === 'official_school_exam') {
+                var c = readCacheMap('mt_materials_exams_v1', uid);
+                c[remote.id] = remote;
+                writeCacheMap('mt_materials_exams_v1', uid, c);
+              }
+              syncPublicCacheEntry('mt_materials_public_exams_v1', remote);
               return remote;
             }
           } catch (_) {}
         }
-        var cache = readCacheMap('mt_materials_exams_v1', uid);
-        return cache[examId] || null;
+        var ownCache = readCacheMap('mt_materials_exams_v1', uid);
+        if (ownCache[examId] && CustomMaterials.canAccessMaterial(ownCache[examId], uid)) {
+          return ownCache[examId];
+        }
+        var pubCache = readCacheMap('mt_materials_public_exams_v1', 'global');
+        if (pubCache[examId] && CustomMaterials.canAccessMaterial(pubCache[examId], uid)) {
+          return pubCache[examId];
+        }
+        return null;
       },
 
       async listExams(uid, optsList) {
         optsList = optsList || {};
-        var merged = Object.assign({}, readCacheMap('mt_materials_exams_v1', uid));
+        var scope = optsList.scope || (optsList.includePublic === false ? 'own' : 'all');
+        var ownMap = Object.assign({}, readCacheMap('mt_materials_exams_v1', uid));
+        var pubMap = Object.assign({}, readCacheMap('mt_materials_public_exams_v1', 'global'));
+
         if (cloud) {
           try {
-            if (uid) {
+            if (uid && (scope === 'all' || scope === 'own')) {
               var ownExams = await cloud.queryCollection('user_exams', 'ownerId', '==', uid, 60);
-              ownExams.forEach(function (d) { if (d && d.id) merged[d.id] = d; });
+              ownExams.forEach(function (d) {
+                if (d && d.id) {
+                  ownMap[d.id] = d;
+                  syncPublicCacheEntry('mt_materials_public_exams_v1', d);
+                }
+              });
+              writeCacheMap('mt_materials_exams_v1', uid, ownMap);
             }
-            if (optsList.includePublic !== false) {
-              var pubExams = await cloud.queryCollection('user_exams', 'visibility', '==', 'public', 30);
-              pubExams.forEach(function (d) { if (d && d.id) merged[d.id] = d; });
+            if (scope === 'all' || scope === 'public') {
+              var pubExams = await cloud.queryCollection('user_exams', 'visibility', '==', 'public', 60);
+              var freshPubEx = {};
+              Object.keys(pubMap).forEach(function (k) {
+                var loc = pubMap[k];
+                if (loc && (loc.sourceType === 'official_school_exam' || (String(loc.ownerId) === String(uid) && loc.visibility === 'public'))) {
+                  freshPubEx[k] = loc;
+                }
+              });
+              pubExams.forEach(function (d) {
+                if (d && d.id && (d.visibility === 'public' || d.sourceType === 'official_school_exam')) freshPubEx[d.id] = d;
+              });
+              pubMap = freshPubEx;
+              writeCacheMap('mt_materials_public_exams_v1', 'global', pubMap);
             }
-            writeCacheMap('mt_materials_exams_v1', uid, merged);
           } catch (_) {}
         }
+
+        var merged = {};
+        if (scope === 'own' || scope === 'all') {
+          Object.keys(ownMap).forEach(function (k) {
+            var d = ownMap[k];
+            if (d && (String(d.ownerId) === String(uid) || (optsList.includeOfficial !== false && d.sourceType === 'official_school_exam'))) {
+              merged[k] = d;
+            }
+          });
+        }
+        if (scope === 'public' || scope === 'all') {
+          Object.keys(pubMap).forEach(function (k) {
+            var d = pubMap[k];
+            if (d && (d.visibility === 'public' || d.sourceType === 'official_school_exam')) {
+              if (optsList.excludeOfficial && d.sourceType === 'official_school_exam') return;
+              merged[k] = d;
+            }
+          });
+        }
+
         return Object.keys(merged)
           .map(function (k) { return merged[k]; })
+          .filter(function (d) {
+            if (optsList.excludeOfficial && d.sourceType === 'official_school_exam') return false;
+            if (scope === 'own') return String(d.ownerId) === String(uid) || (optsList.includeOfficial !== false && d.sourceType === 'official_school_exam');
+            if (scope === 'public') return d.visibility === 'public' || d.sourceType === 'official_school_exam';
+            return CustomMaterials.canAccessMaterial(d, uid);
+          })
           .sort(function (a, b) {
             var aOff = a.sourceType === 'official_school_exam' ? 1 : 0;
             var bOff = b.sourceType === 'official_school_exam' ? 1 : 0;
@@ -510,16 +667,79 @@
           });
       },
 
+      async setExamVisibility(uid, examId, visibility) {
+        var existing = await this.getExam(uid, examId);
+        if (!existing) throw new Error('Không tìm thấy đề thi cần đổi quyền hiển thị.');
+        if (existing.sourceType === 'official_school_exam' || String(existing.ownerId) !== String(uid)) {
+          throw new Error('Chỉ người đăng tải mới có quyền đổi chế độ Công khai / Riêng tư.');
+        }
+        var nextVis = visibility === 'public' ? 'public' : 'private';
+        return this.saveExam(uid, Object.assign({}, existing, { visibility: nextVis }));
+      },
+
       async deleteExam(uid, examId) {
         var cache = readCacheMap('mt_materials_exams_v1', uid);
-        var existing = cache[examId];
+        var existing = cache[examId] || (await this.getExam(uid, examId));
+        if (existing && (existing.sourceType === 'official_school_exam' || String(existing.ownerId) !== String(uid))) {
+          throw new Error('Chỉ người đăng tải mới có quyền xóa đề thi này.');
+        }
         delete cache[examId];
         writeCacheMap('mt_materials_exams_v1', uid, cache);
+        removePublicCacheEntry('mt_materials_public_exams_v1', examId);
         if (cloud) {
           var chunks = existing && existing.questions ? CustomMaterials.packForFirestore(existing, maxChunkBytes).chunks.length : 4;
           await cloud.deleteChunkedDoc('user_exams', examId, chunks);
         }
         return true;
+      },
+
+      async recordExamSolver(uid, solverInput) {
+        if (!CustomMaterials || !solverInput || !solverInput.examId) return null;
+        var examId = String(solverInput.examId);
+        var examDoc = await this.getExam(uid, examId);
+        if (!examDoc || !CustomMaterials.canAccessMaterial(examDoc, uid)) return null;
+
+        var solverMap = readCacheMap('mt_materials_solvers_v1', examId);
+        var prev = solverMap[uid] || null;
+        if (cloud && cloud.readExamSolver) {
+          try {
+            var remotePrev = await cloud.readExamSolver(examId, uid);
+            if (remotePrev) prev = remotePrev;
+          } catch (_) {}
+        }
+        var entry = CustomMaterials.normalizeSolverEntry(prev, Object.assign({}, solverInput, {
+          uid: uid,
+          examId: examId
+        }));
+        solverMap[uid] = entry;
+        writeCacheMap('mt_materials_solvers_v1', examId, solverMap);
+
+        var syncedCloud = false;
+        if (cloud && cloud.writeExamSolver) {
+          try {
+            syncedCloud = await cloud.writeExamSolver(examId, uid, entry);
+          } catch (_) {}
+        }
+        return { solver: entry, syncedCloud: !!syncedCloud };
+      },
+
+      async listExamSolvers(uid, examId) {
+        if (!CustomMaterials || !examId) return [];
+        var examDoc = await this.getExam(uid, examId);
+        if (!examDoc || !CustomMaterials.canAccessMaterial(examDoc, uid)) return [];
+
+        var solverMap = Object.assign({}, readCacheMap('mt_materials_solvers_v1', examId));
+        if (cloud && cloud.listExamSolvers) {
+          try {
+            var remoteList = await cloud.listExamSolvers(examId, 100);
+            remoteList.forEach(function (r) {
+              if (r && r.uid) solverMap[r.uid] = r;
+            });
+            writeCacheMap('mt_materials_solvers_v1', examId, solverMap);
+          } catch (_) {}
+        }
+        var rows = Object.keys(solverMap).map(function (k) { return solverMap[k]; });
+        return CustomMaterials.rankExamSolvers(rows);
       },
 
       async syncOfficialNguyenDuExam(uid, exportedExamDoc) {
@@ -564,6 +784,19 @@
         var syncedCloud = false;
         if (cloud) {
           syncedCloud = await cloud.writeAttempt(clean.id, clean);
+        }
+        if (clean.examId && clean.examId.indexOf('sqlexam_') !== 0) {
+          try {
+            await this.recordExamSolver(uid, {
+              examId: clean.examId,
+              userName: clean.userName,
+              score10: clean.score10,
+              durationSec: clean.durationSec,
+              correctCount: clean.correctCount,
+              totalQuestions: clean.totalQuestions,
+              updatedAt: clean.submittedAt
+            });
+          } catch (_) {}
         }
         return { attempt: clean, syncedCloud: !!syncedCloud };
       },

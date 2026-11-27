@@ -110,6 +110,201 @@
     return String(Math.round((Number(val) || 0) * 100) / 100).replace('.', ',');
   }
 
+  function buildShareUrl(examId) {
+    var base = (typeof location !== 'undefined' && location.origin && location.origin !== 'null')
+      ? (location.origin + location.pathname)
+      : '';
+    return base + '#/shared-exam/' + encodeURIComponent(String(examId || ''));
+  }
+
+  function copyTextToClipboard(text) {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // ---------- Bộ Chọn Chế Độ Riêng Tư / Công Khai Trực Quan ----------
+  function createVisibilityPicker(initialVal, onChange) {
+    var value = initialVal === 'public' ? 'public' : 'private';
+    var wrap = h('div', { class: 'mat-vis-picker', role: 'group', 'aria-label': 'Chọn quyền hiển thị' });
+
+    var opts = [
+      {
+        id: 'private',
+        icon: 'lock',
+        title: 'Riêng tư (Chỉ mình tôi)',
+        desc: 'Chỉ tài khoản của bạn xem và luyện tập được.'
+      },
+      {
+        id: 'public',
+        icon: 'globe',
+        title: 'Công khai (Cùng giải)',
+        desc: 'Hiện ở Đề cộng đồng & tạo link mời bạn bè cùng thi.'
+      }
+    ];
+
+    var btns = {};
+    function syncUi() {
+      Object.keys(btns).forEach(function (k) {
+        btns[k].setAttribute('aria-pressed', String(value === k));
+      });
+    }
+
+    opts.forEach(function (op) {
+      var btn = h('button', {
+        type: 'button',
+        class: 'mat-vis-opt',
+        'data-vis': op.id,
+        'aria-pressed': String(value === op.id),
+        onclick: function () {
+          value = op.id;
+          syncUi();
+          if (typeof onChange === 'function') onChange(value);
+        }
+      },
+        App.icon(op.icon),
+        h('span', null,
+          h('strong', null, op.title),
+          h('small', null, op.desc)
+        )
+      );
+      btns[op.id] = btn;
+      wrap.appendChild(btn);
+    });
+
+    return {
+      el: wrap,
+      getValue: function () { return value; },
+      setValue: function (next) {
+        value = next === 'public' ? 'public' : 'private';
+        syncUi();
+      }
+    };
+  }
+
+  // ---------- Hộp Thoại Chia Sẻ Link Cùng Giải Đề ----------
+  function openShareExamModal(examDoc, onVisibilityUpdated) {
+    var repo = getRepo();
+    var learner = getLearner();
+    var isOwner = String(examDoc.ownerId) === String(learner.uid) && examDoc.sourceType !== 'official_school_exam';
+    var isPublic = examDoc.visibility === 'public' || examDoc.sourceType === 'official_school_exam';
+
+    if (!isPublic) {
+      if (!isOwner) {
+        App.toast('Đề thi đang ở chế độ Riêng tư nên chưa thể chia sẻ.', 'err');
+        return;
+      }
+      App.modal('Chuyển sang Công khai để cùng giải?',
+        h('div', { class: 'col', style: { gap: '8px' } },
+          h('p', { style: { margin: 0 } }, 'Đề "', h('b', null, examDoc.title), '" đang ở chế độ ', h('b', null, 'Riêng tư'), '.'),
+          h('p', { class: 'small muted', style: { margin: 0 } }, 'Khi bật Công khai, người khác có thể mở link phòng đề, bấm giờ làm bài và ghi danh lên Bảng xếp hạng của đề này. Bạn có thể chuyển lại về Riêng tư bất cứ lúc nào.')
+        ),
+        [
+          { label: 'Giữ Riêng tư' },
+          {
+            label: 'Bật Công khai & Lấy link mời bạn',
+            cls: 'pri',
+            onclick: function (close) {
+              repo.setExamVisibility(learner.uid, examDoc.id, 'public').then(function (res) {
+                close();
+                App.toast('Đã chuyển đề sang chế độ Công khai!', 'ok');
+                if (typeof onVisibilityUpdated === 'function') onVisibilityUpdated(res.exam);
+                openShareExamModal(res.exam, onVisibilityUpdated);
+              }).catch(function (e) { App.toast(e.message, 'err'); });
+            }
+          }
+        ]
+      );
+      return;
+    }
+
+    var url = buildShareUrl(examDoc.id);
+    var urlInp = h('input', { type: 'text', value: url, readonly: true, 'aria-label': 'Liên kết chia sẻ đề thi' });
+    var copyBtn = h('button', {
+      type: 'button',
+      class: 'btn sm pri',
+      onclick: function () {
+        copyTextToClipboard(url).then(function () {
+          App.toast('Đã sao chép liên kết mời cùng giải đề!', 'ok');
+        });
+      }
+    }, App.icon('clip'), 'Sao chép link');
+
+    copyTextToClipboard(url).then(function (ok) {
+      if (ok) App.toast('Đã sao chép link phòng đề vào bộ nhớ tạm!', 'ok');
+    });
+
+    var body = h('div', { class: 'col', style: { gap: '12px' } },
+      h('div', { class: 'small muted' }, 'Gửi liên kết này cho bạn bè hoặc học sinh để cùng vào giải đề "', h('b', null, examDoc.title), '" và so điểm trên Bảng xếp hạng chung:'),
+      h('div', { class: 'mat-share-box' }, urlInp, copyBtn)
+    );
+
+    App.modal('Chia sẻ đề thi cùng giải', body, [
+      { label: 'Đóng' },
+      {
+        label: 'Mở Phòng giải đề & BXH',
+        cls: 'pri',
+        onclick: function (close) {
+          close();
+          App.go('#/shared-exam/' + encodeURIComponent(examDoc.id));
+        }
+      }
+    ]);
+  }
+
+  // ---------- Bảng Xếp Hạng Người Cùng Giải Đề ----------
+  function buildSolverLeaderboardTable(solvers, currentUid) {
+    if (!solvers || !solvers.length) {
+      return h('div', { class: 'small muted' }, 'Chưa có ai nộp bài cho đề này. Hãy là người đầu tiên mở màn Bảng xếp hạng!');
+    }
+    var tbl = h('table', { class: 't mat-solvers-tbl' },
+      h('thead', null, h('tr', null,
+        h('th', null, 'Hạng'),
+        h('th', null, 'Người giải'),
+        h('th', null, 'Điểm cao nhất'),
+        h('th', null, 'Câu đúng'),
+        h('th', null, 'Thời gian tốt nhất'),
+        h('th', null, 'Lượt giải')
+      ))
+    );
+    var tb = h('tbody');
+    solvers.forEach(function (s, idx) {
+      var rk = s.rank || (idx + 1);
+      var isMe = currentUid && String(s.uid) === String(currentUid);
+      tb.appendChild(h('tr', null,
+        h('td', null, h('span', { class: 'mat-rank-pill' + (rk === 1 ? ' r1' : '') }, '#' + rk)),
+        h('td', null,
+          h('b', null, s.userName || 'Học sinh'),
+          isMe ? ' ' : null,
+          isMe ? h('span', { class: 'tag ok' }, 'Bạn') : null
+        ),
+        h('td', null, h('b', null, fmtScore10(s.bestScore10) + ' / 10')),
+        h('td', null, (s.correctCount || 0) + '/' + (s.totalQuestions || '–')),
+        h('td', null, App.mmss(s.bestDurationSec || 60)),
+        h('td', null, (s.attemptsCount || 1) + ' lần')
+      ));
+    });
+    tbl.appendChild(tb);
+    return h('div', { class: 'tbl-wrap' }, tbl);
+  }
+
   // ---------- Phóng bất kỳ UserExam nào vào Phòng Thi Tập Trung (Focus Mode) ----------
   function launchCloudExam(examDoc, opts) {
     opts = opts || {};
@@ -654,10 +849,7 @@
 
     var defaultTitle = 'Đề AI tạo mới – ' + ((sourceOutline && sourceOutline.title) || (sourceExam && sourceExam.title) || baseMat.title);
     var titleInp = h('input', { type: 'text', value: defaultTitle.slice(0, 120), maxlength: 140 });
-    var visSel = h('select', null,
-      h('option', { value: 'private' }, 'Cá nhân (chỉ mình tôi)'),
-      h('option', { value: 'public' }, 'Chia sẻ công khai trong thư viện')
-    );
+    var aiVisPicker = createVisibilityPicker(opts.visibility || 'private');
 
     var matSum = CM.computeMatrixSummary(baseMat);
     var body = h('div', { class: 'col', style: { gap: '12px' } });
@@ -668,7 +860,7 @@
     ));
 
     body.appendChild(App.field('Tên đề thi AI mới', titleInp));
-    body.appendChild(App.field('Quyền hiển thị trên Firebase', visSel));
+    body.appendChild(App.field('Chế độ hiển thị (Riêng tư hoặc Công khai cùng giải)', aiVisPicker.el));
 
     // Kiểm tra trạng thái cổng AI (/ai) & mã truy cập nếu quản trị viên bật giới hạn mã
     var aiState = window.MTAi && window.MTAi.state ? window.MTAi.state() : { ready: true, needsCode: false, valid: true };
@@ -733,7 +925,7 @@
         matrix: baseMat,
         sourceOutline: sourceOutline ? { id: sourceOutline.id, title: sourceOutline.title, grade: sourceOutline.grade, questions: (sourceOutline.questions || []).slice(0, 8) } : null,
         sourceExam: sourceExam ? { id: sourceExam.id, title: sourceExam.title, grade: sourceExam.grade, parentOutlineId: sourceExam.parentOutlineId, questions: (sourceExam.questions || []).slice(0, 8) } : null,
-        visibility: visSel.value
+        visibility: aiVisPicker.getValue()
       })
         .then(function (res) {
           if (stepper) {
@@ -913,6 +1105,155 @@
     return h('div', { class: 'tbl-wrap' }, tbl);
   }
 
+  // ---------- Tuyến Đường Phòng Giải Đề Chung (#/shared-exam/:id) ----------
+  App.route('/shared-exam/:id', function (params) {
+    var CM = getMaterialsMod();
+    var repo = getRepo();
+    var learner = getLearner();
+    var examId = params.id;
+
+    return Promise.all([
+      App.get('/api/materials/official-nguyendu').catch(function () { return null; }),
+      repo ? repo.getExam(learner.uid, examId).catch(function () { return null; }) : Promise.resolve(null),
+      App.get('/api/exams').catch(function () { return { exams: [] }; })
+    ]).then(async function (resArr) {
+      var offNd = resArr[0] && resArr[0].exam;
+      var examDoc = resArr[1];
+      var sqlExams = (resArr[2] && resArr[2].exams) || [];
+
+      if (!examDoc && offNd && offNd.id === examId) {
+        examDoc = offNd;
+      }
+
+      var root = h('div', { class: 'mat-page stag' });
+      if (!examDoc || !CM.canAccessMaterial(examDoc, learner.uid)) {
+        root.appendChild(h('div', { class: 'page-head' },
+          h('h1', null, 'Phòng giải đề chung'),
+          h('a', { class: 'btn', href: '#/materials?tab=community' }, App.icon('left'), 'Về Đề cộng đồng')
+        ));
+        root.appendChild(h('div', { class: 'card' },
+          App.empty('lock', 'Đề thi ở chế độ Riêng tư hoặc không tồn tại', 'Người đăng tải đang để đề này ở chế độ Riêng tư hoặc liên kết đã thay đổi. Hãy khám phá các đề Công khai khác trong cộng đồng.',
+            h('a', { class: 'btn pri', href: '#/materials?tab=community' }, App.icon('globe'), 'Khám phá Đề cộng đồng'))
+        ));
+        return root;
+      }
+
+      var solvers = repo ? await repo.listExamSolvers(learner.uid, examDoc.id).catch(function () { return []; }) : [];
+      var myAttempts = repo ? await repo.listAttemptsForExam(learner.uid, examDoc.id).catch(function () { return []; }) : [];
+      var matchSql = sqlExams.find(function (se) { return se.cloudExamId === examDoc.id || se.name === examDoc.title; });
+      var sqlAttempts = (matchSql && matchSql.attempts) ? matchSql.attempts.filter(function (a) { return a.status !== 'in_progress'; }) : [];
+      var combinedMyAtts = myAttempts.length ? myAttempts : sqlAttempts;
+
+      var isOfficial = examDoc.sourceType === 'official_school_exam';
+      var isOwner = !isOfficial && String(examDoc.ownerId) === String(learner.uid);
+      var isPublic = examDoc.visibility === 'public' || isOfficial;
+      var mySolver = solvers.find(function (s) { return String(s.uid) === String(learner.uid); });
+
+      root.appendChild(h('div', { class: 'page-head' },
+        h('div', null,
+          h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', marginBottom: '6px' } },
+            h('span', { class: 'tag ' + (isPublic ? 'ok' : '') }, isPublic ? 'Công khai · Mọi người cùng giải' : 'Riêng tư · Chỉ mình bạn xem được'),
+            h('span', { class: 'tag' }, 'Toán Lớp ' + (examDoc.grade || 12)),
+            h('span', { class: 'tag' }, SOURCE_LABELS[examDoc.sourceType] || 'Đề thi')
+          ),
+          h('h1', null, examDoc.title),
+          h('div', { class: 'mat-author-line', style: { marginTop: '4px' } },
+            App.icon('user'),
+            'Đăng bởi: ',
+            h('b', null, isOfficial ? 'THPT Nguyễn Du' : (examDoc.ownerName || 'Học sinh')),
+            isOwner ? h('span', { class: 'tag ok' }, 'Đề của bạn') : null
+          )
+        ),
+        h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
+          h('a', { class: 'btn', href: '#/materials?tab=community' }, App.icon('globe'), 'Đề cộng đồng'),
+          h('a', { class: 'btn', href: '#/materials' }, App.icon('file'), 'Kho của tôi')
+        )
+      ));
+
+      var kpiStrip = h('div', { class: 'mat-summary-strip' },
+        h('div', { class: 'mat-kpi' }, h('small', null, 'Cấu trúc đề'), h('b', null, (examDoc.questionCount || (examDoc.questions && examDoc.questions.length) || 0) + ' câu · ' + (examDoc.durationMin || 90) + ' phút')),
+        h('div', { class: 'mat-kpi' }, h('small', null, 'Người đã cùng giải'), h('b', null, solvers.length + ' học sinh')),
+        h('div', { class: 'mat-kpi' }, h('small', null, 'Điểm cao nhất phòng'), h('b', null, solvers.length ? (fmtScore10(solvers[0].bestScore10) + ' / 10') : 'Chưa có')),
+        h('div', { class: 'mat-kpi' }, h('small', null, 'Thành tích của bạn'), h('b', null, mySolver ? ('#' + mySolver.rank + ' · ' + fmtScore10(mySolver.bestScore10) + '/10') : 'Chưa thi'))
+      );
+      root.appendChild(kpiStrip);
+
+      var actionCard = h('section', { class: 'card col', style: { gap: '12px' } },
+        h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
+          h('button', {
+            type: 'button',
+            class: 'btn pri lg',
+            onclick: function (ev) {
+              App.btnBusy(ev.currentTarget, function () {
+                return launchCloudExam(examDoc, { mode: 'practice', forceNew: false });
+              }).catch(function (e) { App.toast(e.message, 'err'); });
+            }
+          }, App.icon('play'), 'Vào giải đề ngay'),
+          h('button', {
+            type: 'button',
+            class: 'btn lg',
+            onclick: function (ev) {
+              App.btnBusy(ev.currentTarget, function () {
+                return launchCloudExam(examDoc, { mode: 'practice', forceNew: true });
+              }).catch(function (e) { App.toast(e.message, 'err'); });
+            }
+          }, App.icon('refresh'), 'Giải lại từ đầu'),
+          h('button', {
+            type: 'button',
+            class: 'btn lg',
+            onclick: function () {
+              openShareExamModal(examDoc, function () { App.render(); });
+            }
+          }, App.icon('send'), 'Sao chép link mời bạn cùng giải'),
+          h('button', {
+            type: 'button',
+            class: 'btn lg',
+            onclick: function () {
+              openAiGeneratorModal({
+                sourceExam: examDoc,
+                matrix: examDoc.matrixSnapshot,
+                onCreated: function (created) { App.go('#/shared-exam/' + encodeURIComponent(created.id)); }
+              });
+            }
+          }, App.icon('bulb'), 'AI tạo đề tương tự'),
+          isOwner
+            ? h('button', {
+                type: 'button',
+                class: 'btn lg',
+                onclick: function (ev) {
+                  var nextV = isPublic ? 'private' : 'public';
+                  App.btnBusy(ev.currentTarget, function () {
+                    return repo.setExamVisibility(learner.uid, examDoc.id, nextV);
+                  }).then(function () {
+                    App.toast(nextV === 'public' ? 'Đã chuyển sang Công khai để mọi người cùng giải!' : 'Đã chuyển đề về Riêng tư.', 'ok');
+                    App.render();
+                  }).catch(function (e) { App.toast(e.message, 'err'); });
+                }
+              }, App.icon(isPublic ? 'lock' : 'globe'), isPublic ? 'Đặt về Riêng tư' : 'Bật Công khai để cùng giải')
+            : null
+        )
+      );
+      root.appendChild(actionCard);
+
+      root.appendChild(h('section', { class: 'card col', style: { gap: '12px' } },
+        h('div', { class: 'row sp', style: { flexWrap: 'wrap', gap: '8px' } },
+          h('h2', { style: { margin: 0 } }, 'Bảng xếp hạng người cùng giải đề này (' + solvers.length + ')'),
+          h('span', { class: 'small muted' }, 'Xếp hạng theo điểm cao nhất, ưu tiên thời gian hoàn thành nhanh hơn')
+        ),
+        buildSolverLeaderboardTable(solvers, learner.uid)
+      ));
+
+      if (combinedMyAtts.length) {
+        root.appendChild(h('section', { class: 'card col', style: { gap: '12px' } },
+          h('h2', { style: { margin: 0 } }, 'Lịch sử các lần giải của bạn (' + combinedMyAtts.length + ')'),
+          buildAttemptComparisonTable(combinedMyAtts)
+        ));
+      }
+
+      return root;
+    });
+  }, { auth: true });
+
   // ---------- Tuyến Đường Chính: #/materials ("Tải đề & Đề cương của tôi") ----------
   App.route('/materials', function (_params, query) {
     var CM = getMaterialsMod();
@@ -921,14 +1262,18 @@
 
     return Promise.all([
       App.get('/api/materials/official-nguyendu').catch(function () { return null; }),
-      repo ? repo.listOutlines(learner.uid).catch(function () { return []; }) : Promise.resolve([]),
-      repo ? repo.listExams(learner.uid).catch(function () { return []; }) : Promise.resolve([]),
+      repo ? repo.listOutlines(learner.uid, { scope: 'own' }).catch(function () { return []; }) : Promise.resolve([]),
+      repo ? repo.listExams(learner.uid, { scope: 'own' }).catch(function () { return []; }) : Promise.resolve([]),
+      repo ? repo.listOutlines(learner.uid, { scope: 'public' }).catch(function () { return []; }) : Promise.resolve([]),
+      repo ? repo.listExams(learner.uid, { scope: 'public', excludeOfficial: true }).catch(function () { return []; }) : Promise.resolve([]),
       App.get('/api/exams').catch(function () { return { exams: [] }; })
     ]).then(async function (resArr) {
       var offNd = resArr[0] && resArr[0].exam;
       var outlines = resArr[1] || [];
       var exams = resArr[2] || [];
-      var sqlExams = (resArr[3] && resArr[3].exams) || [];
+      var publicOutlines = resArr[3] || [];
+      var publicExams = resArr[4] || [];
+      var sqlExams = (resArr[5] && resArr[5].exams) || [];
 
       if (offNd && repo) {
         try {
@@ -945,7 +1290,7 @@
       root.appendChild(h('div', { class: 'page-head' },
         h('div', null,
           h('h1', null, 'Tải đề & Đề cương của tôi'),
-          h('p', { class: 'mat-head-sub' }, 'Đăng tải đề cương kèm ma trận hoặc đề thi hoàn chỉnh, kiểm tra công thức KaTeX, lưu trữ Firebase, làm bài ngay trong phòng thi tập trung và tạo đề mới bằng AI.')
+          h('p', { class: 'mat-head-sub' }, 'Đăng tải đề thi/đề cương ở chế độ Riêng tư (chỉ mình bạn) hoặc Công khai để chia sẻ link cho bạn bè cùng giải và đua Bảng xếp hạng.')
         ),
         h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
           h('span', { class: 'tag ' + (fbSigned ? 'ok' : '') }, fbSigned ? 'Đã đồng bộ Firebase' : 'Lưu bộ nhớ đệm trình duyệt'),
@@ -953,22 +1298,23 @@
         )
       ));
 
-      var activeTab = ['library', 'upload_outline', 'upload_exam'].indexOf(query.tab) >= 0 ? query.tab : 'library';
+      var activeTab = ['library', 'community', 'upload_outline', 'upload_exam'].indexOf(query.tab) >= 0 ? query.tab : 'library';
       var tabStage = h('div');
       var mainTabs = App.seg([
         ['library', 'Kho đề của tôi'],
+        ['community', 'Đề cộng đồng (' + publicExams.length + ')'],
         ['upload_outline', 'Tải Đề cương'],
         ['upload_exam', 'Tải Đề thi']
       ], activeTab, function (nextTab) {
         activeTab = nextTab;
         renderActiveTab();
-      }, 'Chế độ quản lý đề và đề cương');
+      }, 'Chế độ quản lý đề và cộng đồng');
 
       root.appendChild(h('div', { class: 'mat-toolbar' }, mainTabs));
       root.appendChild(tabStage);
 
       // =====================================================================
-      // TAB 1: KHO ĐỀ CỦA TÔI
+      // TAB 1: KHO ĐỀ CỦA TÔI (Quản lý Riêng tư / Công khai & Chia sẻ cùng giải)
       // =====================================================================
       var activeFilter = 'all';
       function renderLibraryTab() {
@@ -977,7 +1323,8 @@
 
         var filterDefs = [
           ['all', 'Tất cả'],
-          ['official_school_exam', 'Đề chính thức'],
+          ['public_only', 'Đang Công khai'],
+          ['private_only', 'Đang Riêng tư'],
           ['outline', 'Đề cương đã tải (' + outlines.length + ')'],
           ['uploaded_exam', 'Đề thi đã tải'],
           ['assembled_from_outline', 'Đề ghép ma trận'],
@@ -997,14 +1344,22 @@
         });
         box.appendChild(filterRow);
 
-        // 1. Khu Đề thi (Chính thức + Đã tải + Ghép ma trận + AI tạo mới)
+        // 1. Khu Đề thi của tôi
         if (activeFilter !== 'outline') {
           var filteredExams = exams.filter(function (ex) {
-            return activeFilter === 'all' || ex.sourceType === activeFilter;
+            if (activeFilter === 'all') return true;
+            if (activeFilter === 'public_only') return ex.visibility === 'public' || ex.sourceType === 'official_school_exam';
+            if (activeFilter === 'private_only') return ex.visibility !== 'public' && ex.sourceType !== 'official_school_exam';
+            return ex.sourceType === activeFilter;
           });
           box.appendChild(h('div', { class: 'row sp', style: { flexWrap: 'wrap', gap: '8px' } },
             h('h2', { style: { margin: 0 } }, 'Đề thi sẵn sàng làm bài (' + filteredExams.length + ')'),
-            h('div', { class: 'row', style: { gap: '8px' } },
+            h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
+              h('button', {
+                type: 'button',
+                class: 'btn sm',
+                onclick: function () { activeTab = 'community'; renderActiveTab(); }
+              }, App.icon('globe'), 'Xem Đề cộng đồng (' + publicExams.length + ')'),
               h('button', {
                 type: 'button',
                 class: 'btn sm pri',
@@ -1020,7 +1375,7 @@
 
           if (!filteredExams.length) {
             box.appendChild(h('div', { class: 'card' },
-              App.empty('file', 'Chưa có đề thi thuộc nhóm này', 'Hãy tải đề thi từ máy tính, ghép đề từ đề cương hoặc dùng AI tạo đề mới.',
+              App.empty('file', 'Chưa có đề thi thuộc nhóm này', 'Hãy tải đề thi từ máy tính (chọn Công khai hoặc Riêng tư), ghép đề từ đề cương hoặc dùng AI tạo đề mới.',
                 h('button', {
                   type: 'button',
                   class: 'btn pri',
@@ -1031,6 +1386,8 @@
             var examGrid = h('div', { class: 'mat-cards' });
             filteredExams.forEach(function (ex) {
               var isOfficial = ex.sourceType === 'official_school_exam';
+              var isOwner = !isOfficial && String(ex.ownerId) === String(learner.uid);
+              var isPub = ex.visibility === 'public' || isOfficial;
               var matchSql = sqlExams.find(function (se) { return se.cloudExamId === ex.id || se.name === ex.title; });
               var sqlAttempts = (matchSql && matchSql.attempts) ? matchSql.attempts.filter(function (a) { return a.status !== 'in_progress'; }) : [];
               var bestScore = sqlAttempts.length
@@ -1041,7 +1398,7 @@
               var card = h('article', { class: 'mat-item-card' + (isOfficial ? ' is-official' : '') },
                 h('div', { class: 'mat-item-top' },
                   h('span', { class: 'tag ' + (isOfficial ? 'ok' : ex.sourceType === 'ai_generated' ? 'warn' : '') }, SOURCE_LABELS[ex.sourceType] || 'Đề thi'),
-                  h('span', { class: 'tag' }, ex.visibility === 'public' ? 'Công khai' : 'Cá nhân')
+                  h('span', { class: 'tag ' + (isPub ? 'ok' : '') }, isPub ? 'Công khai · Cùng giải' : 'Riêng tư')
                 ),
                 h('h3', { class: 'mat-item-title' }, ex.title),
                 h('div', { class: 'mat-meta-row' },
@@ -1073,6 +1430,31 @@
                     type: 'button',
                     class: 'btn sm',
                     onclick: function () {
+                      openShareExamModal(ex, function () { App.render(); });
+                    }
+                  }, App.icon('send'), 'Chia sẻ cùng giải'),
+                  isPub
+                    ? h('a', { class: 'btn sm', href: '#/shared-exam/' + encodeURIComponent(ex.id) }, App.icon('trophy'), 'Phòng đề & BXH')
+                    : null,
+                  isOwner
+                    ? h('button', {
+                        type: 'button',
+                        class: 'btn sm',
+                        onclick: function (ev) {
+                          var nextVis = isPub ? 'private' : 'public';
+                          App.btnBusy(ev.currentTarget, function () {
+                            return repo.setExamVisibility(learner.uid, ex.id, nextVis);
+                          }).then(function () {
+                            App.toast(nextVis === 'public' ? 'Đã bật Công khai — mọi người có thể cùng giải đề này!' : 'Đã đặt về Riêng tư (chỉ mình bạn xem được).', 'ok');
+                            App.render();
+                          }).catch(function (e) { App.toast(e.message, 'err'); });
+                        }
+                      }, App.icon(isPub ? 'lock' : 'globe'), isPub ? 'Đặt Riêng tư' : 'Bật Công khai')
+                    : null,
+                  h('button', {
+                    type: 'button',
+                    class: 'btn sm',
+                    onclick: function () {
                       openMatrixEditorModal(ex, 'exam', function () { App.render(); });
                     }
                   }, App.icon('blueprint'), 'Chỉnh ma trận'),
@@ -1100,7 +1482,7 @@
                       });
                     }
                   }, App.icon('chart'), 'Lịch sử'),
-                  !isOfficial && ex.ownerId === learner.uid
+                  isOwner
                     ? h('button', {
                         type: 'button',
                         class: 'btn sm',
@@ -1132,10 +1514,15 @@
           }
         }
 
-        // 2. Khu Đề cương & Ngân hàng câu hỏi đã tải
-        if (activeFilter === 'all' || activeFilter === 'outline') {
+        // 2. Khu Đề cương & Ngân hàng câu hỏi của tôi
+        if (activeFilter === 'all' || activeFilter === 'outline' || activeFilter === 'public_only' || activeFilter === 'private_only') {
+          var filteredOutlines = outlines.filter(function (od) {
+            if (activeFilter === 'public_only') return od.visibility === 'public';
+            if (activeFilter === 'private_only') return od.visibility !== 'public';
+            return true;
+          });
           box.appendChild(h('div', { class: 'row sp', style: { marginTop: '8px', flexWrap: 'wrap', gap: '8px' } },
-            h('h2', { style: { margin: 0 } }, 'Đề cương & Ma trận đã tải (' + outlines.length + ')'),
+            h('h2', { style: { margin: 0 } }, 'Đề cương & Ma trận của tôi (' + filteredOutlines.length + ')'),
             h('button', {
               type: 'button',
               class: 'btn sm',
@@ -1143,9 +1530,9 @@
             }, App.icon('plus'), 'Đăng tải Đề cương mới')
           ));
 
-          if (!outlines.length) {
+          if (!filteredOutlines.length) {
             box.appendChild(h('div', { class: 'card' },
-              App.empty('book', 'Bạn chưa đăng tải đề cương nào', 'Tải tệp .pdf, .docx, .txt, ảnh hoặc dán câu hỏi LaTeX kèm ma trận để tự động ghép đề thi và tạo đề mới bằng AI.',
+              App.empty('book', 'Chưa có đề cương phù hợp', 'Tải tệp .pdf, .docx, .txt, ảnh hoặc dán câu hỏi LaTeX kèm ma trận (chọn Riêng tư hoặc Công khai) để tự động ghép đề thi và tạo đề mới bằng AI.',
                 h('button', {
                   type: 'button',
                   class: 'btn pri',
@@ -1154,12 +1541,14 @@
             ));
           } else {
             var outGrid = h('div', { class: 'mat-cards' });
-            outlines.forEach(function (outDoc) {
+            filteredOutlines.forEach(function (outDoc) {
               var mSum = CM.computeMatrixSummary(outDoc.matrix || CM.createDefaultThpt2025Matrix());
+              var isOutOwner = String(outDoc.ownerId) === String(learner.uid);
+              var isOutPub = outDoc.visibility === 'public';
               outGrid.appendChild(h('article', { class: 'mat-item-card' },
                 h('div', { class: 'mat-item-top' },
                   h('span', { class: 'tag ok' }, 'Đề cương · Lớp ' + (outDoc.grade || 12)),
-                  h('span', { class: 'tag' }, outDoc.visibility === 'public' ? 'Công khai' : 'Cá nhân')
+                  h('span', { class: 'tag ' + (isOutPub ? 'ok' : '') }, isOutPub ? 'Công khai' : 'Riêng tư')
                 ),
                 h('h3', { class: 'mat-item-title' }, outDoc.title),
                 h('div', { class: 'mat-meta-row' },
@@ -1174,7 +1563,8 @@
                       App.btnBusy(ev.currentTarget, function () {
                         var assembled = CM.assembleExamFromOutline(outDoc, outDoc.matrix, {
                           ownerId: learner.uid,
-                          ownerName: learner.name
+                          ownerName: learner.name,
+                          visibility: isOutOwner ? outDoc.visibility : 'private'
                         });
                         return repo.saveExam(learner.uid, assembled).then(function (saved) {
                           return launchCloudExam(saved.exam, { mode: 'practice', forceNew: true });
@@ -1201,6 +1591,21 @@
                       }).catch(function (e) { App.toast(e.message, 'err'); });
                     }
                   }, App.icon('list'), 'Luyện toàn bộ đề cương'),
+                  isOutOwner
+                    ? h('button', {
+                        type: 'button',
+                        class: 'btn sm',
+                        onclick: function (ev) {
+                          var nv = isOutPub ? 'private' : 'public';
+                          App.btnBusy(ev.currentTarget, function () {
+                            return repo.setOutlineVisibility(learner.uid, outDoc.id, nv);
+                          }).then(function () {
+                            App.toast(nv === 'public' ? 'Đã công khai Đề cương lên cộng đồng!' : 'Đã đặt Đề cương về Riêng tư.', 'ok');
+                            App.render();
+                          }).catch(function (e) { App.toast(e.message, 'err'); });
+                        }
+                      }, App.icon(isOutPub ? 'lock' : 'globe'), isOutPub ? 'Đặt Riêng tư' : 'Bật Công khai')
+                    : null,
                   h('button', {
                     type: 'button',
                     class: 'btn sm',
@@ -1215,11 +1620,12 @@
                       openAiGeneratorModal({
                         sourceOutline: outDoc,
                         matrix: outDoc.matrix,
+                        visibility: isOutOwner ? outDoc.visibility : 'private',
                         onCreated: function () { App.render(); }
                       });
                     }
                   }, App.icon('bulb'), 'AI tạo đề mới'),
-                  outDoc.ownerId === learner.uid
+                  isOutOwner
                     ? h('button', {
                         type: 'button',
                         class: 'btn sm',
@@ -1243,6 +1649,187 @@
       }
 
       // =====================================================================
+      // TAB 2: ĐỀ CỘNG ĐỒNG (Nơi mọi người đăng Public để cùng giải & đua BXH)
+      // =====================================================================
+      var commSearch = '';
+      var commGrade = 'all';
+      function renderCommunityTab() {
+        App.clear(tabStage);
+        var box = h('div', { class: 'col', style: { gap: '18px' } });
+
+        var searchInp = h('input', {
+          type: 'search',
+          value: commSearch,
+          placeholder: 'Tìm theo tên đề thi, chuyên đề hoặc tên người đăng…',
+          'aria-label': 'Tìm kiếm đề cộng đồng',
+          oninput: function () {
+            commSearch = searchInp.value;
+            renderCommunityResults();
+          }
+        });
+
+        var gradeChips = h('div', { class: 'mat-filters', role: 'group', 'aria-label': 'Lọc theo khối lớp' });
+        [['all', 'Tất cả khối'], ['12', 'Lớp 12'], ['11', 'Lớp 11'], ['10', 'Lớp 10'], ['9', 'Lớp 9']].forEach(function (gd) {
+          gradeChips.appendChild(h('button', {
+            type: 'button',
+            class: 'mat-chip',
+            'aria-pressed': String(commGrade === gd[0]),
+            onclick: function () {
+              commGrade = gd[0];
+              renderCommunityTab();
+            }
+          }, gd[1]));
+        });
+
+        box.appendChild(h('section', { class: 'card col', style: { gap: '12px' } },
+          h('div', { class: 'row sp', style: { flexWrap: 'wrap', gap: '8px' } },
+            h('div', null,
+              h('h2', { style: { margin: 0 } }, 'Phòng Đề Cộng Đồng — Cùng giải & Đọ điểm'),
+              h('p', { class: 'small muted', style: { margin: '4px 0 0' } }, 'Tất cả đề thi và đề cương được người dùng đặt ở chế độ Công khai. Bấm vào bất kỳ đề nào để làm bài bấm giờ và ghi danh lên Bảng xếp hạng chung của đề đó.')
+            ),
+            h('button', {
+              type: 'button',
+              class: 'btn pri',
+              onclick: function () { activeTab = 'upload_exam'; renderActiveTab(); }
+            }, App.icon('globe'), 'Đăng đề Công khai mới')
+          ),
+          h('div', { class: 'mat-comm-bar' }, searchInp, gradeChips)
+        ));
+
+        var resultsHost = h('div', { class: 'col', style: { gap: '18px' } });
+        box.appendChild(resultsHost);
+
+        function matchQuery(item) {
+          if (commGrade !== 'all' && String(item.grade || 12) !== commGrade) return false;
+          var q = commSearch.trim().toLowerCase();
+          if (!q) return true;
+          var hay = ((item.title || '') + ' ' + (item.ownerName || '')).toLowerCase();
+          return hay.indexOf(q) >= 0;
+        }
+
+        function renderCommunityResults() {
+          App.clear(resultsHost);
+          var listEx = publicExams.filter(matchQuery);
+          var listOut = publicOutlines.filter(matchQuery);
+
+          resultsHost.appendChild(h('h2', { style: { margin: 0 } }, 'Đề thi công khai đang mở (' + listEx.length + ')'));
+          if (!listEx.length) {
+            resultsHost.appendChild(h('div', { class: 'card' },
+              App.empty('globe', 'Chưa có đề thi công khai phù hợp', 'Hãy là người đầu tiên đăng tải đề thi ở chế độ Công khai để bạn bè và cộng đồng cùng vào giải!',
+                h('button', {
+                  type: 'button',
+                  class: 'btn pri',
+                  onclick: function () { activeTab = 'upload_exam'; renderActiveTab(); }
+                }, App.icon('plus'), 'Đăng đề Công khai đầu tiên'))
+            ));
+          } else {
+            var grid = h('div', { class: 'mat-cards' });
+            listEx.forEach(function (ex) {
+              var mine = String(ex.ownerId) === String(learner.uid);
+              grid.appendChild(h('article', { class: 'mat-item-card' },
+                h('div', { class: 'mat-item-top' },
+                  h('span', { class: 'tag ok' }, 'Công khai · Lớp ' + (ex.grade || 12)),
+                  h('span', { class: 'tag' }, SOURCE_LABELS[ex.sourceType] || 'Đề cộng đồng')
+                ),
+                h('h3', { class: 'mat-item-title' }, ex.title),
+                h('div', { class: 'mat-author-line' },
+                  App.icon('user'),
+                  'Đăng bởi: ',
+                  h('b', null, ex.ownerName || 'Học sinh'),
+                  mine ? h('span', { class: 'tag ok' }, 'Đề của bạn') : null
+                ),
+                h('div', { class: 'mat-meta-row' },
+                  h('span', null, (ex.questionCount || (ex.questions && ex.questions.length) || 0) + ' câu'),
+                  h('span', null, '· ' + (ex.durationMin || 90) + ' phút'),
+                  h('span', null, '· Thang ' + fmtScore10(ex.maxScore || 10) + ' điểm')
+                ),
+                h('div', { class: 'mat-quick-acts' },
+                  h('button', {
+                    type: 'button',
+                    class: 'btn sm pri',
+                    onclick: function (ev) {
+                      App.btnBusy(ev.currentTarget, function () {
+                        return launchCloudExam(ex, { mode: 'practice', forceNew: false });
+                      }).catch(function (e) { App.toast(e.message, 'err'); });
+                    }
+                  }, App.icon('play'), 'Vào giải cùng'),
+                  h('a', {
+                    class: 'btn sm',
+                    href: '#/shared-exam/' + encodeURIComponent(ex.id)
+                  }, App.icon('trophy'), 'Phòng đề & BXH'),
+                  h('button', {
+                    type: 'button',
+                    class: 'btn sm',
+                    onclick: function () { openShareExamModal(ex); }
+                  }, App.icon('send'), 'Chia sẻ link')
+                )
+              ));
+            });
+            resultsHost.appendChild(grid);
+          }
+
+          if (listOut.length) {
+            resultsHost.appendChild(h('h2', { style: { margin: '8px 0 0' } }, 'Đề cương cộng đồng chia sẻ (' + listOut.length + ')'));
+            var oGrid = h('div', { class: 'mat-cards' });
+            listOut.forEach(function (od) {
+              var mSum = CM.computeMatrixSummary(od.matrix || CM.createDefaultThpt2025Matrix());
+              var mineOut = String(od.ownerId) === String(learner.uid);
+              oGrid.appendChild(h('article', { class: 'mat-item-card' },
+                h('div', { class: 'mat-item-top' },
+                  h('span', { class: 'tag ok' }, 'Đề cương công khai · Lớp ' + (od.grade || 12)),
+                  h('span', { class: 'tag' }, (od.questionCount || (od.questions && od.questions.length) || 0) + ' câu')
+                ),
+                h('h3', { class: 'mat-item-title' }, od.title),
+                h('div', { class: 'mat-author-line' },
+                  App.icon('user'),
+                  'Đăng bởi: ',
+                  h('b', null, od.ownerName || 'Học sinh'),
+                  mineOut ? h('span', { class: 'tag ok' }, 'Của bạn') : null
+                ),
+                h('div', { class: 'mat-meta-row' },
+                  h('span', null, 'Ma trận: ' + mSum.totalQuestions + ' câu · ' + fmtScore10(mSum.totalPoints) + 'đ · ' + mSum.durationMin + ' phút')
+                ),
+                h('div', { class: 'mat-quick-acts' },
+                  h('button', {
+                    type: 'button',
+                    class: 'btn sm pri',
+                    onclick: function (ev) {
+                      App.btnBusy(ev.currentTarget, function () {
+                        var assembled = CM.assembleExamFromOutline(od, od.matrix, {
+                          ownerId: learner.uid,
+                          ownerName: learner.name,
+                          visibility: 'private'
+                        });
+                        return repo.saveExam(learner.uid, assembled).then(function (saved) {
+                          return launchCloudExam(saved.exam, { mode: 'practice', forceNew: true });
+                        });
+                      }).catch(function (e) { App.toast(e.message, 'err'); });
+                    }
+                  }, App.icon('play'), 'Ghép đề làm thử'),
+                  h('button', {
+                    type: 'button',
+                    class: 'btn sm',
+                    onclick: function () {
+                      openAiGeneratorModal({
+                        sourceOutline: od,
+                        matrix: od.matrix,
+                        visibility: 'private',
+                        onCreated: function () { App.render(); }
+                      });
+                    }
+                  }, App.icon('bulb'), 'AI tạo đề tương tự')
+                )
+              ));
+            });
+            resultsHost.appendChild(oGrid);
+          }
+        }
+
+        renderCommunityResults();
+        tabStage.appendChild(box);
+      }
+
+      // =====================================================================
       // TAB 2 & TAB 3: TẢI ĐỀ CƯƠNG (FLOW A) HOẶC TẢI ĐỀ THI (FLOW B)
       // =====================================================================
       function renderUploadFlow(flowKind) {
@@ -1259,10 +1846,7 @@
         var gradeSel = h('select', null,
           [12, 11, 10, 9].map(function (g) { return h('option', { value: g }, 'Toán Lớp ' + g); })
         );
-        var visSel = h('select', null,
-          h('option', { value: 'private' }, 'Cá nhân (chỉ mình tôi)'),
-          h('option', { value: 'public' }, 'Chia sẻ công khai')
-        );
+        var visPicker = createVisibilityPicker(query.visibility === 'public' ? 'public' : 'private');
         var durInp = h('input', { type: 'number', min: 5, max: 240, value: 90 });
 
         var rawTa = h('textarea', {
@@ -1308,12 +1892,12 @@
             h('h2', { style: { margin: 0 } }, isOutline ? 'Bước 1 · Tải tệp hoặc dán câu hỏi Đề cương' : 'Bước 1 · Tải tệp hoặc dán Đề thi hoàn chỉnh'),
             loadSampleBtn
           ),
-          h('div', { class: 'grid ' + (isOutline ? 'g3' : 'g4') },
+          h('div', { class: 'grid ' + (isOutline ? 'g2' : 'g3') },
             App.field(isOutline ? 'Tên đề cương' : 'Tên đề thi', titleInp),
             App.field('Khối lớp', gradeSel),
-            !isOutline ? App.field('Thời gian (phút)', durInp) : null,
-            App.field('Quyền hiển thị', visSel)
+            !isOutline ? App.field('Thời gian (phút)', durInp) : null
           ),
+          App.field('Chế độ chia sẻ (Riêng tư hoặc Công khai để mọi người cùng giải)', visPicker.el),
           h('div', { class: 'mat-upload-grid' },
             dz ? dz.el : h('div'),
             App.field('Hoặc dán trực tiếp câu hỏi / công thức LaTeX ($...$)', rawTa)
@@ -1454,6 +2038,7 @@
             return;
           }
           App.btnBusy(btnEl, function () {
+            var chosenVis = visPicker.getValue();
             if (isOutline) {
               var mat = matrixEditor.getMatrix();
               return repo.saveOutline(learner.uid, {
@@ -1461,18 +2046,19 @@
                 title: titleInp.value.trim() || 'Đề cương của tôi',
                 grade: Number(gradeSel.value) || 12,
                 sourceFilename: sourceFilename,
-                visibility: visSel.value,
+                visibility: chosenVis,
                 matrix: mat,
                 questions: qs
               }).then(function (savedOut) {
-                App.toast('Đã lưu Đề cương & Ma trận vào Firebase!', 'ok');
+                App.toast(chosenVis === 'public' ? 'Đã lưu & công khai Đề cương lên cộng đồng!' : 'Đã lưu Đề cương Riêng tư vào Firebase!', 'ok');
                 if (!launchAfter) {
                   App.render();
                   return;
                 }
                 var assembled = CM.assembleExamFromOutline(savedOut.outline, mat, {
                   ownerId: learner.uid,
-                  ownerName: learner.name
+                  ownerName: learner.name,
+                  visibility: chosenVis
                 });
                 return repo.saveExam(learner.uid, assembled).then(function (savedEx) {
                   return launchCloudExam(savedEx.exam, { mode: 'practice', forceNew: true });
@@ -1489,12 +2075,16 @@
                 durationMin: durVal,
                 sourceType: 'uploaded_exam',
                 matrixSnapshot: chosenMat,
-                visibility: visSel.value,
+                visibility: chosenVis,
                 questions: qs
               }).then(function (savedEx) {
-                App.toast('Đã lưu Đề thi vào Kho đề Firebase!', 'ok');
+                App.toast(chosenVis === 'public' ? 'Đã đăng Đề thi Công khai — bạn bè có thể vào cùng giải ngay!' : 'Đã lưu Đề thi Riêng tư vào Kho đề Firebase!', 'ok');
                 if (!launchAfter) {
-                  App.render();
+                  if (chosenVis === 'public') {
+                    App.go('#/shared-exam/' + encodeURIComponent(savedEx.exam.id));
+                  } else {
+                    App.render();
+                  }
                   return;
                 }
                 return launchCloudExam(savedEx.exam, { mode: 'practice', forceNew: true });
@@ -1519,6 +2109,7 @@
       function renderActiveTab() {
         if (activeTab === 'upload_outline') renderUploadFlow('outline');
         else if (activeTab === 'upload_exam') renderUploadFlow('exam');
+        else if (activeTab === 'community') renderCommunityTab();
         else renderLibraryTab();
       }
 
@@ -1529,8 +2120,11 @@
 
   window.MTMaterialsUI = {
     launchCloudExam: launchCloudExam,
+    openShareExamModal: openShareExamModal,
     openAiGeneratorModal: openAiGeneratorModal,
     openMatrixEditorModal: openMatrixEditorModal,
-    buildAttemptComparisonTable: buildAttemptComparisonTable
+    buildAttemptComparisonTable: buildAttemptComparisonTable,
+    buildSolverLeaderboardTable: buildSolverLeaderboardTable,
+    buildShareUrl: buildShareUrl
   };
 })();
