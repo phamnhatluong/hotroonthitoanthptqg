@@ -231,6 +231,7 @@
     }
   ];
   var NAV_MORE = [
+    ['#/materials', 'Tải đề & Đề cương', 'blueprint'],
     ['#/chat', 'Trò chuyện', 'chat'],
     ['#/rewards', 'Trung tâm thưởng', 'gift'],
     ['#/graph', 'Vẽ đồ thị', 'trend'],

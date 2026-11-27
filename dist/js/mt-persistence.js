@@ -7,12 +7,13 @@
     module.exports = factory(
       require('./mt-study-core.js'),
       require('./mt-curriculum.js'),
-      require('./firebaseProgressService.js')
+      require('./firebaseProgressService.js'),
+      require('./mt-custom-materials.js')
     );
   } else {
-    root.MTPlatform = factory(root.MTStudyCore, root.MTCurriculum, root.MTFirebaseProgress);
+    root.MTPlatform = factory(root.MTStudyCore, root.MTCurriculum, root.MTFirebaseProgress, root.MTCustomMaterials);
   }
-})(typeof self !== 'undefined' ? self : this, function (Core, Curriculum, FBProg) {
+})(typeof self !== 'undefined' ? self : this, function (Core, Curriculum, FBProg, CustomMaterials) {
   'use strict';
 
   function createLiveFirebaseProgressAdapter(win, progService) {
@@ -251,6 +252,369 @@
     };
   }
 
+  // =========================================================================
+  // Normalized Firestore + Offline Cache Repository for User-Uploaded Materials
+  // Collections: `user_outlines/{id}`, `user_exams/{id}`, `exam_attempts/{id}`
+  // (+ `/chunks/{idx}` subcollection when > `maxChunkBytes`)
+  // =========================================================================
+  function createFirestoreCloudMaterialsStore(getFsApiIfSignedIn) {
+    return {
+      async isOnlineSignedIn() {
+        var A = await getFsApiIfSignedIn();
+        return A ? { uid: A.uid } : null;
+      },
+      async writeChunkedDoc(colName, docId, packed) {
+        var A = await getFsApiIfSignedIn();
+        if (!A) return false;
+        await A.F.setDoc(A.F.doc(A.db, colName, docId), packed.mainDoc);
+        var chunks = packed.chunks || [];
+        for (var i = 0; i < chunks.length; i++) {
+          var ch = chunks[i];
+          await A.F.setDoc(A.F.doc(A.db, colName, docId, 'chunks', String(ch.idx)), {
+            idx: ch.idx,
+            items: ch.items,
+            ownerId: packed.mainDoc.ownerId,
+            updatedAt: packed.mainDoc.updatedAt || Date.now()
+          });
+        }
+        return true;
+      },
+      async readChunkedDoc(colName, docId) {
+        var A = await getFsApiIfSignedIn();
+        if (!A) return null;
+        var snap = await A.F.getDoc(A.F.doc(A.db, colName, docId));
+        if (!snap || !snap.exists()) return null;
+        var mainDoc = Object.assign({ id: snap.id }, snap.data());
+        var chunks = [];
+        if (Number(mainDoc.chunkCount) > 0) {
+          var cSnap = await A.F.getDocs(A.F.collection(A.db, colName, docId, 'chunks'));
+          chunks = cSnap.docs.map(function (d) { return d.data(); });
+        }
+        return CustomMaterials.unpackFromFirestore(mainDoc, chunks);
+      },
+      async queryCollection(colName, field, op, val, maxRows) {
+        var A = await getFsApiIfSignedIn();
+        if (!A) return [];
+        var q = A.F.query(A.F.collection(A.db, colName), A.F.where(field, op, val), A.F.limit(maxRows || 60));
+        var snap = await A.F.getDocs(q);
+        var results = [];
+        for (var i = 0; i < snap.docs.length; i++) {
+          var d = snap.docs[i];
+          var mainDoc = Object.assign({ id: d.id }, d.data());
+          var chunks = [];
+          if (Number(mainDoc.chunkCount) > 0) {
+            try {
+              var cSnap = await A.F.getDocs(A.F.collection(A.db, colName, d.id, 'chunks'));
+              chunks = cSnap.docs.map(function (cd) { return cd.data(); });
+            } catch (_) {}
+          }
+          results.push(CustomMaterials.unpackFromFirestore(mainDoc, chunks));
+        }
+        return results;
+      },
+      async deleteChunkedDoc(colName, docId, chunkCount) {
+        var A = await getFsApiIfSignedIn();
+        if (!A) return false;
+        var n = Math.max(0, Number(chunkCount) || 0);
+        for (var i = 0; i < n; i++) {
+          try { await A.F.deleteDoc(A.F.doc(A.db, colName, docId, 'chunks', String(i))); } catch (_) {}
+        }
+        await A.F.deleteDoc(A.F.doc(A.db, colName, docId));
+        return true;
+      },
+      async writeAttempt(attemptId, payload) {
+        var A = await getFsApiIfSignedIn();
+        if (!A) return false;
+        await A.F.setDoc(A.F.doc(A.db, 'exam_attempts', attemptId), payload);
+        return true;
+      },
+      async listUserAttempts(uid, examId) {
+        var A = await getFsApiIfSignedIn();
+        if (!A) return [];
+        var q = A.F.query(A.F.collection(A.db, 'exam_attempts'), A.F.where('uid', '==', uid), A.F.limit(120));
+        var snap = await A.F.getDocs(q);
+        var rows = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        if (examId) rows = rows.filter(function (r) { return String(r.examId) === String(examId); });
+        return rows.sort(function (a, b) { return (b.submittedAt || b.createdAt || 0) - (a.submittedAt || a.createdAt || 0); });
+      }
+    };
+  }
+
+  function createMaterialsRepository(opts) {
+    opts = opts || {};
+    var maxChunkBytes = Number(opts.maxChunkBytes) || 700000;
+    var cloud = opts.cloudStore || (opts.getFsApiIfSignedIn ? createFirestoreCloudMaterialsStore(opts.getFsApiIfSignedIn) : null);
+    var kvStore = opts.localStore || (function () {
+      var mem = {};
+      return {
+        getItem: function (k) {
+          try { if (typeof localStorage !== 'undefined') return localStorage.getItem(k); } catch (_) {}
+          return mem[k] || null;
+        },
+        setItem: function (k, v) {
+          mem[k] = String(v);
+          try { if (typeof localStorage !== 'undefined') localStorage.setItem(k, String(v)); } catch (_) {}
+        }
+      };
+    })();
+
+    function readCacheMap(prefix, uid) {
+      var raw = kvStore.getItem(prefix + ':' + (uid || 'guest_local'));
+      if (!raw) return {};
+      try { return JSON.parse(raw) || {}; } catch (_) { return {}; }
+    }
+    function writeCacheMap(prefix, uid, obj) {
+      kvStore.setItem(prefix + ':' + (uid || 'guest_local'), JSON.stringify(obj || {}));
+    }
+
+    return {
+      async saveOutline(uid, outlineInput) {
+        if (!CustomMaterials) throw new Error('Thiếu module MTCustomMaterials');
+        var clean = CustomMaterials.createOutlineDocument(Object.assign({}, outlineInput, { ownerId: uid }));
+        var check = CustomMaterials.validateQuestionPool(clean.questions);
+        if (!check.ok) {
+          var err = new Error('Đề cương chưa hợp lệ: ' + check.errors[0]);
+          err.validationErrors = check.errors;
+          throw err;
+        }
+        var cache = readCacheMap('mt_materials_outlines_v1', uid);
+        cache[clean.id] = clean;
+        writeCacheMap('mt_materials_outlines_v1', uid, cache);
+
+        var syncedCloud = false;
+        if (cloud) {
+          var packed = CustomMaterials.packForFirestore(clean, maxChunkBytes);
+          syncedCloud = await cloud.writeChunkedDoc('user_outlines', clean.id, packed);
+        }
+        return { outline: clean, syncedCloud: !!syncedCloud };
+      },
+
+      async getOutline(uid, outlineId) {
+        if (cloud) {
+          try {
+            var remote = await cloud.readChunkedDoc('user_outlines', outlineId);
+            if (remote) {
+              if (remote.ownerId === uid) {
+                var c = readCacheMap('mt_materials_outlines_v1', uid);
+                c[remote.id] = remote;
+                writeCacheMap('mt_materials_outlines_v1', uid, c);
+              }
+              return remote;
+            }
+          } catch (_) {}
+        }
+        var cache = readCacheMap('mt_materials_outlines_v1', uid);
+        return cache[outlineId] || null;
+      },
+
+      async listOutlines(uid) {
+        var merged = Object.assign({}, readCacheMap('mt_materials_outlines_v1', uid));
+        if (cloud && uid) {
+          try {
+            var ownList = await cloud.queryCollection('user_outlines', 'ownerId', '==', uid, 60);
+            ownList.forEach(function (d) { if (d && d.id) merged[d.id] = d; });
+            writeCacheMap('mt_materials_outlines_v1', uid, merged);
+          } catch (_) {}
+        }
+        return Object.keys(merged)
+          .map(function (k) { return merged[k]; })
+          .sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+      },
+
+      async deleteOutline(uid, outlineId) {
+        var cache = readCacheMap('mt_materials_outlines_v1', uid);
+        var existing = cache[outlineId];
+        delete cache[outlineId];
+        writeCacheMap('mt_materials_outlines_v1', uid, cache);
+        if (cloud) {
+          var chunks = existing && existing.questions ? CustomMaterials.packForFirestore(existing, maxChunkBytes).chunks.length : 4;
+          await cloud.deleteChunkedDoc('user_outlines', outlineId, chunks);
+        }
+        return true;
+      },
+
+      async saveExam(uid, examInput) {
+        if (!CustomMaterials) throw new Error('Thiếu module MTCustomMaterials');
+        var owner = examInput && examInput.sourceType === 'official_school_exam'
+          ? (examInput.ownerId || 'official_nguyendu')
+          : uid;
+        var clean = CustomMaterials.createExamDocument(Object.assign({}, examInput, { ownerId: owner }));
+        var check = CustomMaterials.validateQuestionPool(clean.questions);
+        if (!check.ok) {
+          var err = new Error('Đề thi chưa hợp lệ: ' + check.errors[0]);
+          err.validationErrors = check.errors;
+          throw err;
+        }
+        var cache = readCacheMap('mt_materials_exams_v1', uid);
+        cache[clean.id] = clean;
+        writeCacheMap('mt_materials_exams_v1', uid, cache);
+
+        var syncedCloud = false;
+        if (cloud) {
+          var packed = CustomMaterials.packForFirestore(clean, maxChunkBytes);
+          try {
+            syncedCloud = await cloud.writeChunkedDoc('user_exams', clean.id, packed);
+          } catch (cloudErr) {
+            if (clean.sourceType !== 'official_school_exam') throw cloudErr;
+          }
+        }
+        return { exam: clean, syncedCloud: !!syncedCloud };
+      },
+
+      async getExam(uid, examId) {
+        if (cloud) {
+          try {
+            var remote = await cloud.readChunkedDoc('user_exams', examId);
+            if (remote) {
+              var c = readCacheMap('mt_materials_exams_v1', uid);
+              c[remote.id] = remote;
+              writeCacheMap('mt_materials_exams_v1', uid, c);
+              return remote;
+            }
+          } catch (_) {}
+        }
+        var cache = readCacheMap('mt_materials_exams_v1', uid);
+        return cache[examId] || null;
+      },
+
+      async listExams(uid, optsList) {
+        optsList = optsList || {};
+        var merged = Object.assign({}, readCacheMap('mt_materials_exams_v1', uid));
+        if (cloud) {
+          try {
+            if (uid) {
+              var ownExams = await cloud.queryCollection('user_exams', 'ownerId', '==', uid, 60);
+              ownExams.forEach(function (d) { if (d && d.id) merged[d.id] = d; });
+            }
+            if (optsList.includePublic !== false) {
+              var pubExams = await cloud.queryCollection('user_exams', 'visibility', '==', 'public', 30);
+              pubExams.forEach(function (d) { if (d && d.id) merged[d.id] = d; });
+            }
+            writeCacheMap('mt_materials_exams_v1', uid, merged);
+          } catch (_) {}
+        }
+        return Object.keys(merged)
+          .map(function (k) { return merged[k]; })
+          .sort(function (a, b) {
+            var aOff = a.sourceType === 'official_school_exam' ? 1 : 0;
+            var bOff = b.sourceType === 'official_school_exam' ? 1 : 0;
+            if (aOff !== bOff) return bOff - aOff;
+            return (b.updatedAt || 0) - (a.updatedAt || 0);
+          });
+      },
+
+      async deleteExam(uid, examId) {
+        var cache = readCacheMap('mt_materials_exams_v1', uid);
+        var existing = cache[examId];
+        delete cache[examId];
+        writeCacheMap('mt_materials_exams_v1', uid, cache);
+        if (cloud) {
+          var chunks = existing && existing.questions ? CustomMaterials.packForFirestore(existing, maxChunkBytes).chunks.length : 4;
+          await cloud.deleteChunkedDoc('user_exams', examId, chunks);
+        }
+        return true;
+      },
+
+      async syncOfficialNguyenDuExam(uid, exportedExamDoc) {
+        if (!exportedExamDoc || !CustomMaterials) return null;
+        var existing = await this.getExam(uid, CustomMaterials.NGUYEN_DU_CLOUD_EXAM_ID);
+        if (existing && existing.questions && existing.questions.length >= 20) return existing;
+        var saved = await this.saveExam(uid, exportedExamDoc);
+        return saved.exam;
+      },
+
+      async recordAttempt(uid, attemptInput) {
+        var now = Date.now();
+        var docId = String(
+          attemptInput.id ||
+          (uid + '_' + String(attemptInput.examId || 'exam').replace(/[^a-zA-Z0-9_-]/g, '_') + '_' + (attemptInput.sqlAttemptId || now))
+        );
+        var clean = {
+          id: docId,
+          uid: String(uid),
+          userName: String(attemptInput.userName || 'Học sinh').slice(0, 80),
+          examId: String(attemptInput.examId || 'exam'),
+          sqlExamId: Number(attemptInput.sqlExamId) || 0,
+          sqlAttemptId: Number(attemptInput.sqlAttemptId) || 0,
+          examTitle: String(attemptInput.examTitle || 'Đề thi').slice(0, 160),
+          sourceType: String(attemptInput.sourceType || 'uploaded_exam'),
+          mode: attemptInput.mode === 'strict' ? 'strict' : 'practice',
+          score: Math.round((Number(attemptInput.score) || 0) * 100) / 100,
+          maxScore: Math.max(0.25, Math.round((Number(attemptInput.maxScore) || 10) * 100) / 100),
+          score10: Math.max(0, Math.min(10, Math.round((Number(attemptInput.score10) || 0) * 100) / 100)),
+          correctCount: Math.max(0, Math.round(Number(attemptInput.correctCount) || 0)),
+          totalQuestions: Math.max(1, Math.round(Number(attemptInput.totalQuestions) || 1)),
+          durationSec: Math.max(1, Math.round(Number(attemptInput.durationSec) || 60)),
+          answersSummary: Array.isArray(attemptInput.answersSummary) ? attemptInput.answersSummary.slice(0, 80) : [],
+          wrongQuestionIds: Array.isArray(attemptInput.wrongQuestionIds) ? attemptInput.wrongQuestionIds.slice(0, 80).map(String) : [],
+          startedAt: Number(attemptInput.startedAt) || now,
+          submittedAt: Number(attemptInput.submittedAt) || now,
+          createdAt: now
+        };
+        var cache = readCacheMap('mt_materials_attempts_v1', uid);
+        cache[clean.id] = clean;
+        writeCacheMap('mt_materials_attempts_v1', uid, cache);
+        var syncedCloud = false;
+        if (cloud) {
+          syncedCloud = await cloud.writeAttempt(clean.id, clean);
+        }
+        return { attempt: clean, syncedCloud: !!syncedCloud };
+      },
+
+      async recordAttemptFromResult(uid, userName, resultPayload) {
+        if (!resultPayload || !resultPayload.attempt || !resultPayload.exam) return null;
+        var a = resultPayload.attempt;
+        var e = resultPayload.exam;
+        var rows = resultPayload.rows || [];
+        var durSec = a.submittedAt && a.startedAt ? Math.max(1, Math.round((a.submittedAt - a.startedAt) / 1000)) : 60;
+        var cloudExamId = (e.cloudExamId) || (e.name === (CustomMaterials && CustomMaterials.NGUYEN_DU_MIDTERM_TITLE) ? CustomMaterials.NGUYEN_DU_CLOUD_EXAM_ID : ('sqlexam_' + e.id));
+        var answersSummary = rows.slice(0, 60).map(function (rw) {
+          return {
+            pos: rw.position,
+            qid: String(rw.question && rw.question.id),
+            correct: !!rw.correct,
+            score: Number(rw.score) || 0
+          };
+        });
+        return this.recordAttempt(uid, {
+          uid: uid,
+          userName: userName,
+          examId: cloudExamId,
+          sqlExamId: Number(e.id) || 0,
+          sqlAttemptId: Number(a.id) || 0,
+          examTitle: e.name,
+          sourceType: e.cloudSourceType || (e.name === (CustomMaterials && CustomMaterials.NGUYEN_DU_MIDTERM_TITLE) ? 'official_school_exam' : 'uploaded_exam'),
+          mode: a.mode,
+          score: a.score,
+          maxScore: a.maxScore,
+          score10: a.score10,
+          correctCount: rows.filter(function (x) { return x.correct; }).length,
+          totalQuestions: Math.max(1, rows.length),
+          durationSec: durSec,
+          answersSummary: answersSummary,
+          wrongQuestionIds: (resultPayload.wrongQuestionIds || []).map(String),
+          startedAt: a.startedAt,
+          submittedAt: a.submittedAt
+        });
+      },
+
+      async listAttemptsForExam(uid, examId) {
+        var merged = Object.assign({}, readCacheMap('mt_materials_attempts_v1', uid));
+        if (cloud && uid) {
+          try {
+            var remoteRows = await cloud.listUserAttempts(uid, examId);
+            remoteRows.forEach(function (r) { if (r && r.id) merged[r.id] = r; });
+            writeCacheMap('mt_materials_attempts_v1', uid, merged);
+          } catch (_) {}
+        }
+        return Object.keys(merged)
+          .map(function (k) { return merged[k]; })
+          .filter(function (r) { return !examId || String(r.examId) === String(examId) || String(r.sqlExamId) === String(examId); })
+          .sort(function (a, b) { return (b.submittedAt || 0) - (a.submittedAt || 0); });
+      }
+    };
+  }
+
   function createBrowserPlatform(win) {
     var gate = Core.createPrivilegeGate();
     var progService = (FBProg && FBProg.service) || (FBProg ? FBProg.createProgressService({ window: win }) : null);
@@ -259,6 +623,7 @@
     var engine = Core.createPerfectionEngine({ storage: progressStorage, gate: gate });
     var leaderboards = Core.createLeaderboardModule({ storage: progressStorage, gate: gate });
     var realmRepo = Core.createRealmMapRepository({ storage: realmStorage, gate: gate });
+    var materialsRepo = createMaterialsRepository({ getFsApiIfSignedIn: progressStorage.getFsApiIfSignedIn });
 
     function currentLearner() {
       var u = (win.App && win.App.state && win.App.state.user) || (win.MTCloud && win.MTCloud.state && win.MTCloud.state.user) || null;
@@ -427,11 +792,14 @@
       Core: Core,
       Curriculum: Curriculum,
       FBProg: FBProg,
+      CustomMaterials: CustomMaterials,
       progressService: progService,
       gate: gate,
       engine: engine,
       leaderboards: leaderboards,
       realmRepo: realmRepo,
+      materialsRepo: materialsRepo,
+      createMaterialsRepository: createMaterialsRepository,
       currentLearner: currentLearner,
       isFirebaseSignedIn: isFirebaseSignedIn,
       getCurriculum: getCurriculum,
@@ -452,6 +820,7 @@
   return {
     createBrowserPlatform: createBrowserPlatform,
     createLiveFirebaseProgressAdapter: createLiveFirebaseProgressAdapter,
-    createLiveFirebaseRealmAdapter: createLiveFirebaseRealmAdapter
+    createLiveFirebaseRealmAdapter: createLiveFirebaseRealmAdapter,
+    createMaterialsRepository: createMaterialsRepository
   };
 });

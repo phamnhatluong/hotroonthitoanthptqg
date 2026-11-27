@@ -13,6 +13,8 @@
  *   #440 First-run empty state       (https://lucianlabs.dev/uxui-prompt/#440)
  *   #417 Collapsible sidebar         (https://lucianlabs.dev/uxui-prompt/#417)
  *   #444 Milestone progress stepper  (https://lucianlabs.dev/uxui-prompt/#444)
+ *   #032 Drag-and-drop upload        (https://lucianlabs.dev/uxui-prompt/#032)
+ *   #454 Agent task steps            (https://lucianlabs.dev/uxui-prompt/#454)
  */
 (function () {
   'use strict';
@@ -79,10 +81,12 @@
   };
   var KIND_LABEL = { lesson: 'Bài học', formula: 'Công thức', type: 'Dạng bài', casio: 'Casio', feature: 'Tính năng' };
   var QUICK_FEATURES = [
+    { kind: 'feature', title: 'Tải đề & Đề cương của tôi · AI tạo đề mới', href: '#/materials', kw: 'tai de de cuong ma tran ai tao de moi upload kho de' },
     { kind: 'feature', title: 'Phòng Luyện Khắc Phục 10x', href: '#/remedial', kw: 'khac phuc 10x lo hong sua sai perfection' },
     { kind: 'feature', title: 'Bảng Xếp Hạng Thi Đua (3 Tab)', href: '#/leaderboards', kw: 'bang xep hang dua top diem hoan hao' },
     { kind: 'feature', title: 'Lộ Trình 6 Bậc Đặc Quyền (20%)', href: '#/roadmap', kw: 'lo trinh dac quyen 20% tier mo khoa' },
     { kind: 'feature', title: 'Cõi Tri Thức 3D (Knowledge Realm)', href: '#/world', kw: 'coi tri thuc world voxel 3d minecraft xay dung' },
+    { kind: 'feature', title: 'Đề thi giữa kì lớp 12 trường THPT Nguyễn Du năm học 2026-2027', href: '#/exams', kw: 'de thi giua ki lop 12 truong thpt nguyen du nam hoc 2026 2027' },
     { kind: 'feature', title: 'Đề cương THPT Nguyễn Du (210 câu)', href: '#/exams/nguyen-du', kw: 'nguyen du de cuong 210 cau giua ki' }
   ];
 
@@ -925,5 +929,224 @@
 
     go(cur, false, false);
     return root;
+  };
+
+  // =========================================================================
+  // #032 — Drag-and-drop upload (https://lucianlabs.dev/uxui-prompt/#032)
+  // Adapted to real file extraction/parsing callbacks + responsive layout
+  // =========================================================================
+  LU.dropzone032 = function (opts) {
+    opts = opts || {};
+    var root = document.createElement('div');
+    root.className = 'ux u032';
+    var titlePrefix = opts.titlePrefix || 'Kéo thả tệp vào đây hoặc ';
+    var titleAction = opts.titleAction || 'chọn tệp từ máy';
+    var subtitle = opts.subtitle || 'Hỗ trợ .pdf, .docx, .txt, .json hoặc ảnh chụp (.png, .jpg) · tối đa 15 MB';
+    var accept = opts.accept || '.pdf,.docx,.txt,.md,.json,.csv,.tex,.png,.jpg,.jpeg,.webp';
+
+    root.innerHTML =
+      '<button class="u032-zone" type="button">' +
+        '<svg class="u032-dash" aria-hidden="true"><rect width="100%" height="100%" rx="21"/></svg>' +
+        '<span class="u032-orb" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M8.5 20.5H7a5 5 0 0 1-.6-10 7 7 0 0 1 13.4-1.6A5.5 5.5 0 0 1 21 20.5h-1.5M14 13v10M10.5 16.5L14 13l3.5 3.5"/></svg></span>' +
+        '<b>' + esc(titlePrefix) + '<em>' + esc(titleAction) + '</em></b>' +
+        '<small>' + esc(subtitle) + '</small>' +
+      '</button>' +
+      '<input class="u032-file" type="file" accept="' + esc(accept) + '"' + (opts.multiple ? ' multiple' : '') + ' tabindex="-1" aria-hidden="true">' +
+      '<ul class="u032-list" aria-live="polite"></ul>';
+
+    var zone = root.querySelector('.u032-zone');
+    var pick = root.querySelector('.u032-file');
+    var list = root.querySelector('.u032-list');
+    var TYPE = { pdf: '#D93848', png: '#2563EB', jpg: '#0D8A6A', jpeg: '#0D8A6A', docx: '#2550D6', json: '#C96A10', txt: '#4B5565', md: '#4B5565' };
+
+    function fmtSize(b) {
+      return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round((b || 1024) / 1024)) + ' KB';
+    }
+
+    function handleOneFile(file) {
+      if (!file) return;
+      var ext = (file.name.split('.').pop() || '').toLowerCase();
+      var li = document.createElement('li');
+      li.className = 'u032-row';
+      li.innerHTML =
+        '<span class="u032-ic" style="--c:' + (TYPE[ext] || '#5E6778') + '" aria-hidden="true">' + esc(ext.slice(0, 4).toUpperCase() || 'TỆP') + '</span>' +
+        '<span class="u032-meta"><b></b><small></small></span>' +
+        '<span class="u032-st"><span class="u032-spin" aria-hidden="true"></span></span>' +
+        '<span class="u032-bar" aria-hidden="true"></span>';
+      li.querySelector('b').textContent = file.name;
+      var sm = li.querySelector('small');
+      sm.textContent = fmtSize(file.size) + ' · Đang đọc nội dung…';
+      li.style.setProperty('--p', '0.35');
+      list.insertBefore(li, list.firstChild);
+      while (list.children.length > 3) list.lastElementChild.remove();
+
+      function runRead() {
+        li.className = 'u032-row';
+        var oldRetry = li.querySelector('.u032-retry');
+        if (oldRetry) oldRetry.outerHTML = '<span class="u032-st"><span class="u032-spin" aria-hidden="true"></span></span>';
+        li.style.setProperty('--p', '0.55');
+        sm.textContent = fmtSize(file.size) + ' · Đang trích xuất câu hỏi & KaTeX…';
+
+        Promise.resolve()
+          .then(function () { return opts.onFile ? opts.onFile(file) : null; })
+          .then(function (summaryNote) {
+            li.style.setProperty('--p', '1');
+            li.classList.add('done');
+            sm.textContent = fmtSize(file.size) + ' · ' + (summaryNote || 'Đã nạp thành công');
+            var stEl = li.querySelector('.u032-st');
+            if (stEl) stEl.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.4"/></svg>';
+          })
+          .catch(function (err) {
+            li.classList.add('fail');
+            sm.textContent = (err && err.message) || 'Không đọc được tệp';
+            var stEl = li.querySelector('.u032-st');
+            if (stEl) {
+              stEl.outerHTML = '<button class="u032-retry" type="button">Thử lại</button>';
+              var rb = li.querySelector('.u032-retry');
+              if (rb) rb.addEventListener('click', runRead);
+            }
+          });
+      }
+      runRead();
+    }
+
+    zone.addEventListener('click', function () { pick.click(); });
+    pick.addEventListener('change', function () {
+      Array.prototype.forEach.call(pick.files || [], handleOneFile);
+      pick.value = '';
+    });
+    var depth = 0;
+    zone.addEventListener('dragenter', function (e) { e.preventDefault(); depth++; root.classList.add('is-over'); });
+    zone.addEventListener('dragover', function (e) { e.preventDefault(); });
+    zone.addEventListener('dragleave', function () { if (--depth <= 0) { depth = 0; root.classList.remove('is-over'); } });
+    zone.addEventListener('drop', function (e) {
+      e.preventDefault();
+      depth = 0;
+      root.classList.remove('is-over');
+      if (e.dataTransfer && e.dataTransfer.files) {
+        Array.prototype.forEach.call(e.dataTransfer.files, handleOneFile);
+      }
+    });
+
+    return { el: root, input: pick, handleFile: handleOneFile };
+  };
+
+  // =========================================================================
+  // #454 — Agent task steps (https://lucianlabs.dev/uxui-prompt/#454)
+  // Adapted for live AI Exam Generation + KaTeX Validation progress
+  // =========================================================================
+  LU.agentSteps454 = function (opts) {
+    opts = opts || {};
+    var stepLabels = opts.steps || [
+      'Phân tích đề cương & ma trận đặc tả',
+      'AI biên soạn câu hỏi & lời giải tiếng Việt',
+      'Kiểm tra cú pháp KaTeX & cấu trúc THPT 2025',
+      'Lưu vào Kho đề Firebase'
+    ];
+    var root = document.createElement('div');
+    root.className = 'ux u454';
+    var trackH = Math.max(0, (stepLabels.length - 1) * 38);
+
+    root.innerHTML =
+      '<div class="u454-c">' +
+        '<i class="u454-tr" style="--u454-h:' + trackH + 'px" aria-hidden="true"><i></i></i>' +
+        '<ol class="u454-l" aria-label="Tiến trình AI tạo đề">' +
+          stepLabels.map(function (lbl) {
+            return '<li class="u454-s" data-s="wait">' +
+              '<span class="u454-ic" aria-hidden="true">' +
+                '<i class="u454-d"></i>' +
+                '<i class="u454-sp"></i>' +
+                '<span class="u454-ck"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg></span>' +
+              '</span>' +
+              '<span class="u454-t">' + esc(lbl) + '</span>' +
+              '<span class="u454-m"></span>' +
+            '</li>';
+          }).join('') +
+        '</ol>' +
+        '<div class="u454-f">' +
+          '<span class="u454-fi" aria-hidden="true"><i class="u454-pu"></i><svg class="u454-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><path d="m8 12.3 2.8 2.8L16.2 9.6"/></svg></span>' +
+          '<span class="u454-fx">' +
+            '<span class="u454-fw"><b>Đang xử lý…</b><small class="u454-el">0s</small></span>' +
+            '<span class="u454-fd" aria-hidden="true"><b>Hoàn tất</b><small class="u454-tot"></small></span>' +
+          '</span>' +
+          '<button type="button" class="u454-re" aria-label="Tạo lại" title="Thử lại"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v3.8h3.8"/></svg></button>' +
+        '</div>' +
+      '</div>' +
+      '<p class="u454-live" role="status"></p>';
+
+    var stepEls = Array.prototype.slice.call(root.querySelectorAll('.u454-s'));
+    var fill = root.querySelector('.u454-tr i');
+    var elSec = root.querySelector('.u454-el');
+    var totEl = root.querySelector('.u454-tot');
+    var fw = root.querySelector('.u454-fw');
+    var fd = root.querySelector('.u454-fd');
+    var reBtn = root.querySelector('.u454-re');
+    var live = root.querySelector('.u454-live');
+    var t0 = Date.now();
+    var timer = null;
+
+    function startClock() {
+      clearInterval(timer);
+      t0 = Date.now();
+      elSec.textContent = '0s';
+      timer = setInterval(function () {
+        if (!root.isConnected) { clearInterval(timer); return; }
+        elSec.textContent = Math.max(0, Math.floor((Date.now() - t0) / 1000)) + 's';
+      }, 1000);
+    }
+
+    function setStep(idx, status, metaText, customLabel) {
+      var li = stepEls[idx];
+      if (!li) return;
+      li.dataset.s = status;
+      if (customLabel) li.querySelector('.u454-t').textContent = customLabel;
+      if (metaText !== undefined) li.querySelector('.u454-m').textContent = metaText;
+      if (status === 'run') {
+        li.setAttribute('aria-current', 'step');
+        live.textContent = li.querySelector('.u454-t').textContent;
+      } else {
+        li.removeAttribute('aria-current');
+      }
+      var doneCount = stepEls.filter(function (s) { return s.dataset.s === 'done'; }).length;
+      var ratio = stepEls.length > 1 ? Math.min(1, doneCount / (stepEls.length - 1)) : 1;
+      fill.style.setProperty('--u454-p', ratio.toFixed(3));
+    }
+
+    function reset() {
+      root.classList.remove('is-done', 'is-fail');
+      fw.removeAttribute('aria-hidden');
+      fd.setAttribute('aria-hidden', 'true');
+      fw.querySelector('b').textContent = 'Đang xử lý…';
+      stepEls.forEach(function (_, i) { setStep(i, 'wait', ''); });
+      fill.style.setProperty('--u454-p', '0');
+      startClock();
+    }
+
+    function finish(summaryText) {
+      clearInterval(timer);
+      var secs = Math.max(1, Math.round((Date.now() - t0) / 1000));
+      fill.style.setProperty('--u454-p', '1');
+      totEl.textContent = summaryText || ('· Hoàn thành trong ' + secs + 's');
+      root.classList.remove('is-fail');
+      root.classList.add('is-done');
+      fd.removeAttribute('aria-hidden');
+      fw.setAttribute('aria-hidden', 'true');
+      live.textContent = 'Đã tạo đề thành công';
+    }
+
+    function fail(errText) {
+      clearInterval(timer);
+      root.classList.add('is-fail');
+      fw.querySelector('b').textContent = 'Tạm dừng';
+      elSec.textContent = errText || 'Cần kiểm tra lại';
+      live.textContent = errText || 'Tạo đề thất bại';
+    }
+
+    reBtn.addEventListener('click', function () {
+      if (typeof opts.onRetry === 'function') opts.onRetry();
+    });
+
+    startClock();
+    return { el: root, setStep: setStep, reset: reset, finish: finish, fail: fail };
   };
 })();

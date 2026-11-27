@@ -271,6 +271,91 @@ function build() {
         && request.resource.data.reason is string && request.resource.data.reason.size() <= 60 && request.resource.data.note is string && request.resource.data.note.size() <= 300;
       allow read, delete: if isAdmin();
     }
+
+    // ----- Đề cương, Ma trận, Đề thi tải lên / AI sinh & Lịch sử làm lại (user_outlines, user_exams, exam_attempts) -----
+    function validMaterialChunk(d) {
+      return d.keys().hasOnly(['idx', 'items', 'ownerId', 'updatedAt'])
+        && d.idx is int && d.idx >= 0 && d.idx <= 50
+        && d.items is list && d.items.size() <= 200
+        && d.ownerId is string && d.ownerId.size() <= 120;
+    }
+    function validUserOutline(d, id) {
+      return d.keys().hasOnly(['id', 'ownerId', 'ownerName', 'title', 'grade', 'sourceFilename', 'visibility', 'questionCount', 'matrix', 'questionsInline', 'chunkCount', 'createdAt', 'updatedAt'])
+        && d.id == id
+        && d.ownerId is string && d.ownerId.size() <= 120
+        && d.ownerName is string && d.ownerName.size() <= 80
+        && d.title is string && d.title.size() >= 1 && d.title.size() <= 140
+        && d.grade in [9, 10, 11, 12]
+        && d.visibility in ['private', 'public']
+        && d.questionCount is int && d.questionCount >= 1 && d.questionCount <= 1000
+        && d.matrix is map
+        && d.questionsInline is list && d.questionsInline.size() <= 400
+        && d.chunkCount is int && d.chunkCount >= 0 && d.chunkCount <= 50;
+    }
+    function validUserExam(d, id) {
+      return d.keys().hasOnly(['id', 'ownerId', 'ownerName', 'title', 'grade', 'durationMin', 'maxScore', 'sourceType', 'parentOutlineId', 'parentExamId', 'matrixSnapshot', 'scoring', 'visibility', 'questionCount', 'aiModel', 'repairedAttempts', 'shortfalls', 'relaxed', 'questionsInline', 'chunkCount', 'createdAt', 'updatedAt'])
+        && d.id == id
+        && d.ownerId is string && d.ownerId.size() <= 120
+        && d.ownerName is string && d.ownerName.size() <= 80
+        && d.title is string && d.title.size() >= 1 && d.title.size() <= 140
+        && d.grade in [9, 10, 11, 12]
+        && d.durationMin is int && d.durationMin >= 5 && d.durationMin <= 240
+        && d.maxScore is number && d.maxScore > 0 && d.maxScore <= 100
+        && d.sourceType in ['uploaded_exam', 'assembled_from_outline', 'ai_generated', 'official_school_exam']
+        && d.visibility in ['private', 'public']
+        && d.questionCount is int && d.questionCount >= 1 && d.questionCount <= 400
+        && d.matrixSnapshot is map
+        && d.questionsInline is list && d.questionsInline.size() <= 400
+        && d.chunkCount is int && d.chunkCount >= 0 && d.chunkCount <= 50;
+    }
+    function validExamAttempt(d, id) {
+      return d.keys().hasOnly(['id', 'uid', 'userName', 'examId', 'sqlExamId', 'sqlAttemptId', 'examTitle', 'sourceType', 'mode', 'score', 'maxScore', 'score10', 'correctCount', 'totalQuestions', 'durationSec', 'answersSummary', 'wrongQuestionIds', 'startedAt', 'submittedAt', 'createdAt'])
+        && d.id == id
+        && d.uid == request.auth.uid
+        && d.examId is string && d.examId.size() <= 140
+        && d.examTitle is string && d.examTitle.size() <= 160
+        && d.score10 is number && d.score10 >= 0 && d.score10 <= 10
+        && d.durationSec is int && d.durationSec >= 1
+        && d.answersSummary is list && d.answersSummary.size() <= 100
+        && d.wrongQuestionIds is list && d.wrongQuestionIds.size() <= 100;
+    }
+    match /user_outlines/{outlineId} {
+      allow read: if resource.data.visibility == 'public' || (signedIn() && (resource.data.ownerId == request.auth.uid || isAdmin()));
+      allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid && validUserOutline(request.resource.data, outlineId);
+      allow update: if signedIn() && resource.data.ownerId == request.auth.uid && request.resource.data.ownerId == request.auth.uid && validUserOutline(request.resource.data, outlineId);
+      allow delete: if signedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      match /chunks/{chunkId} {
+        allow read: if get(${DB}/user_outlines/$(outlineId)).data.visibility == 'public' || (signedIn() && (get(${DB}/user_outlines/$(outlineId)).data.ownerId == request.auth.uid || isAdmin()));
+        allow create, update: if signedIn() && request.resource.data.ownerId == request.auth.uid
+          && (!exists(${DB}/user_outlines/$(outlineId)) || get(${DB}/user_outlines/$(outlineId)).data.ownerId == request.auth.uid)
+          && validMaterialChunk(request.resource.data);
+        allow delete: if signedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      }
+    }
+    match /user_exams/{examId} {
+      allow read: if resource.data.visibility == 'public' || resource.data.sourceType == 'official_school_exam' || (signedIn() && (resource.data.ownerId == request.auth.uid || isAdmin()));
+      allow create: if signedIn() && validUserExam(request.resource.data, examId)
+        && ((request.resource.data.sourceType != 'official_school_exam' && request.resource.data.ownerId == request.auth.uid)
+          || (examId == 'official_nguyendu_gk1_2026_2027' && request.resource.data.sourceType == 'official_school_exam' && request.resource.data.visibility == 'public' && request.resource.data.title == 'Đề thi giữa kì lớp 12 trường THPT Nguyễn Du năm học 2026-2027')
+          || isAdmin());
+      allow update: if signedIn() && validUserExam(request.resource.data, examId)
+        && ((resource.data.sourceType != 'official_school_exam' && resource.data.ownerId == request.auth.uid && request.resource.data.ownerId == request.auth.uid && request.resource.data.sourceType != 'official_school_exam')
+          || isAdmin());
+      allow delete: if signedIn() && ((resource.data.sourceType != 'official_school_exam' && resource.data.ownerId == request.auth.uid) || isAdmin());
+      match /chunks/{chunkId} {
+        allow read: if get(${DB}/user_exams/$(examId)).data.visibility == 'public' || get(${DB}/user_exams/$(examId)).data.sourceType == 'official_school_exam' || (signedIn() && (get(${DB}/user_exams/$(examId)).data.ownerId == request.auth.uid || isAdmin()));
+        allow create, update: if signedIn() && validMaterialChunk(request.resource.data)
+          && ((request.resource.data.ownerId == request.auth.uid && (!exists(${DB}/user_exams/$(examId)) || get(${DB}/user_exams/$(examId)).data.ownerId == request.auth.uid))
+            || isAdmin());
+        allow delete: if signedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      }
+    }
+    match /exam_attempts/{attemptId} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if signedIn() && validExamAttempt(request.resource.data, attemptId);
+      allow update: if signedIn() && resource.data.uid == request.auth.uid && validExamAttempt(request.resource.data, attemptId);
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
 `;
 }
 if (require.main === module) { fs.writeFileSync(path.join(__dirname, '..', 'firestore.eco.rules'), build()); console.log('Đã sinh firestore.eco.rules'); }

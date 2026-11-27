@@ -65,6 +65,7 @@
       // Phần mở rộng (công thức, đánh giá, lộ trình, giám sát thi, đề chia sẻ): migration lặp an toàn, KHÔNG xóa dữ liệu cũ.
       if (window.MTExt) { try { window.MTExt.install(backend); } catch (e) { console.error('MTExt:', e); } }
       if (window.MTND) { try { window.MTND.install(backend); } catch (e) { console.error('MTND:', e); } }
+      if (window.MTCustomMaterials) { try { window.MTCustomMaterials.installBackendRoutes(backend); } catch (e) { console.error('MTCustomMaterials:', e); } }
       if (!(saved && saved.bytes)) save();
       return backend;
     })();

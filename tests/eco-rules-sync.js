@@ -19,4 +19,5 @@ Object.entries(E.EARN).forEach(([k, r]) => { const re = new RegExp("d\\.src in \
 ok(/earnOk\(d\) \|\| shopOk\(d\) \|\| upgOk\(d\)/.test(file), 'chỉ 3 loại giao dịch hợp lệ');
 // Study-to-Unlock 6-tier rules sync
 ok(file.includes('match /studyPublic/{uid}') && file.includes('studyRate(request.auth.uid) >= 60') && file.includes('studyRate(u) >= 40') && file.includes('studyRate(uid) >= 100'), 'luật Study-to-Unlock 40%/60%/100% khớp cấu hình');
+ok(file.includes('match /user_outlines/{outlineId}') && file.includes('match /user_exams/{examId}') && file.includes('match /exam_attempts/{attemptId}') && file.includes('official_nguyendu_gk1_2026_2027'), 'luật user_outlines / user_exams / exam_attempts & đề THPT Nguyễn Du');
 console.log(bad ? 'FAILS ' + bad + '/' + n : 'ALL PASS ' + n); process.exit(bad ? 1 : 0);

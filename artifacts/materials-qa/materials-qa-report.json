@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "exactNguyenDuTitleVerified": "Đề thi giữa kì lớp 12 trường THPT Nguyễn Du năm học 2026-2027",
+  "retakeHistoryRows": 2,
+  "firestoreSavedKeys": [
+    "userProfiles/uid_nhatluong",
+    "ecoPublic/uid_nhatluong",
+    "eco/uid_nhatluong",
+    "users/uid_nhatluong/progress/main",
+    "eco/uid_nhatluong/story/progress",
+    "user_exams/official_nguyendu_gk1_2026_2027",
+    "exam_attempts/uid_nhatluong_official_nguyendu_gk1_2026_2027_1",
+    "eco/uid_nhatluong/events/exam:uid_nhatluong_1_1_1795752067993",
+    "studyPublic/uid_nhatluong",
+    "eco/uid_nhatluong/study/perfection",
+    "examScores/uid_nhatluong_1_1_1795752067993",
+    "exam_attempts/uid_nhatluong_official_nguyendu_gk1_2026_2027_2",
+    "eco/uid_nhatluong/events/exam:uid_nhatluong_1_2_1795752070304",
+    "examScores/uid_nhatluong_1_2_1795752070304",
+    "user_outlines/outline_mwygf3tc_aqd6mj",
+    "user_exams/uexam_mwygf51t_how0cc"
+  ],
+  "mobileLibraryViewport": {
+    "scrollWidth": 375,
+    "innerWidth": 375
+  },
+  "mobilePreviewViewport": {
+    "scrollWidth": 375,
+    "innerWidth": 375
+  }
+}

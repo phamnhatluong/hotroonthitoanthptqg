@@ -48,6 +48,24 @@ _Avoid_: Cheat verdict, violation proof, ban trigger
 A controlled, quota-governed pedagogical assistant that guides a **Learner** step by step and cross-checks mathematical claims without giving away unverified shortcuts.
 _Avoid_: Chatbot, auto-solver
 
+## User-Authored Study Materials & AI Exam Generation
+
+**Uploaded Outline**:
+A **Learner**- or **Teacher**-contributed pool of structured mathematics questions extracted from an uploaded document or pasted text, paired with an **Exam Matrix** for practice and mock-exam assembly.
+_Avoid_: Custom bank, raw file, syllabus dump
+
+**Exam Matrix**:
+A structured assessment blueprint specifying curriculum topics, four cognitive levels (*Nhận biết*, *Thông hiểu*, *Vận dụng*, *Vận dụng cao*), THPT 2025 question formats, item counts, point weights, and exam duration.
+_Avoid_: Config JSON, weight array, raw table
+
+**Uploaded Exam**:
+A complete, self-contained **Mock Exam** parsed from a **Learner**- or **Teacher**-supplied exam paper with answer keys and optional step-by-step solutions, supporting timed **Exam Attempts** and unlimited retakes.
+_Avoid_: Imported paper, external quiz
+
+**AI-Generated Exam**:
+A fresh, structurally isomorphic **Mock Exam** synthesized by the **AI Tutor** from an **Uploaded Outline**, **Uploaded Exam**, or **School Outline** and its **Exam Matrix**, validated for schema and math syntax before entering the **Learner**'s library.
+_Avoid_: Random clone, unverified draft
+
 ## Perfection & Mastery Recovery
 
 **Pending Weakness**:

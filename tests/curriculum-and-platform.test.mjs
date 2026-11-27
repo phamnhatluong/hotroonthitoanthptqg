@@ -20,6 +20,7 @@ globalThis.self = globalThis;
 
 for (const rel of [
   'js/mathexpr.js',
+  'js/graph-analyze.js',
   'js/gen-nguyendu.js',
   'js/gen-graph-family.js',
   'js/dc-data.js',

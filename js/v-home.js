@@ -65,6 +65,7 @@
         h('div', { class: 'acts' },
           h('a', { class: 'u425-go', href: u ? contHref : '#/learn' }, contLabel, arrSvg),
           h('a', { class: 'btn lg', href: '#/exams' }, App.icon('file'), 'Thi thử'),
+          h('a', { class: 'btn lg', href: '#/materials' }, App.icon('blueprint'), 'Tải đề & AI tạo đề'),
           h('a', { class: 'btn lg', href: '#/leaderboards' }, App.icon('trophy'), 'Bảng xếp hạng'),
           h('a', { class: 'btn lg', href: '#/world' }, App.icon('cube'), 'Thế Giới Minecraft 3D')
         )

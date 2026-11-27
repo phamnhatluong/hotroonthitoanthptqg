@@ -36,9 +36,69 @@
 
   // ---------- Danh sách đề ----------
   App.route('/exams', function (p, q) {
-    return Promise.all([App.get('/api/exams'), App.get('/api/templates')]).then(function (r) {
+    var CM = window.MTCustomMaterials;
+    var repo = window.MTPlatform && window.MTPlatform.materialsRepo;
+    var learner = window.MTPlatform && window.MTPlatform.currentLearner ? window.MTPlatform.currentLearner() : { uid: 'guest_local' };
+    return Promise.all([
+      App.get('/api/exams'),
+      App.get('/api/templates'),
+      App.get('/api/materials/official-nguyendu').catch(function () { return null; }),
+      repo ? repo.listExams(learner.uid).catch(function () { return []; }) : Promise.resolve([])
+    ]).then(function (r) {
+      var exams = r[0].exams || [];
+      var offNd = r[2] && r[2].exam;
+      var cloudExams = r[3] || [];
+      if (offNd && repo) { repo.syncOfficialNguyenDuExam(learner.uid, offNd).catch(function () {}); }
+
       var root = h('div');
-      root.appendChild(h('div', { class: 'page-head' }, h('h1', null, 'Đề thi'), h('a', { class: 'btn pri', href: '#/exams/new' }, App.icon('plus'), 'Tạo đề mới')));
+      root.appendChild(h('div', { class: 'page-head' },
+        h('h1', null, 'Danh sách đề thi'),
+        h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
+          h('a', { class: 'btn pri', href: '#/materials' }, App.icon('blueprint'), 'Tải đề & Đề cương / AI tạo đề'),
+          h('a', { class: 'btn', href: '#/exams/new' }, App.icon('plus'), 'Tạo đề tự chọn')
+        )
+      ));
+
+      var ndSqlExam = exams.find(function (e) { return CM && e.name === CM.NGUYEN_DU_MIDTERM_TITLE; });
+      if (ndSqlExam) {
+        root.appendChild(h('section', { class: 'mat-featured-nd', 'aria-label': 'Đề thi chính thức nổi bật' },
+          h('div', { class: 'row sp', style: { flexWrap: 'wrap', gap: '6px' } },
+            h('span', { class: 'tag ok' }, 'Đề thi chuẩn THPT 2025 · Chấm tự động 100%'),
+            h('span', { class: 'small muted' }, ndSqlExam.count + ' câu · ' + ndSqlExam.durationMin + ' phút · Thang 10,0 điểm')
+          ),
+          h('h2', { style: { margin: '2px 0' } }, ndSqlExam.name),
+          h('p', { class: 'small muted', style: { margin: 0 } }, 'Đề thi chính thức chuyển hóa từ đặc tả Giữa kì 1 Toán 12 THPT Nguyễn Du (12 câu Nhiều lựa chọn + 4 câu Đúng/Sai + 6 câu Trả lời ngắn), hỗ trợ bấm giờ Focus Mode, lời giải từng bước, làm lại không giới hạn và tính Tỷ lệ Hoàn hảo.'),
+          h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', marginTop: '4px' } },
+            h('button', {
+              type: 'button',
+              class: 'btn pri',
+              onclick: function (ev) {
+                App.btnBusy(ev.currentTarget, function () {
+                  return App.post('/api/exams/' + ndSqlExam.id + '/attempts', { mode: 'practice' });
+                }).then(function (at) { App.go('#/attempt/' + at.attempt.id); }).catch(function (er) { App.toast(er.message, 'err'); });
+              }
+            }, App.icon('play'), 'Làm bài ngay'),
+            h('button', {
+              type: 'button',
+              class: 'btn',
+              onclick: function (ev) {
+                App.btnBusy(ev.currentTarget, function () {
+                  return App.post('/api/exams/' + ndSqlExam.id + '/attempts', { mode: 'practice', forceNew: true });
+                }).then(function (at) { App.go('#/attempt/' + at.attempt.id); }).catch(function (er) { App.toast(er.message, 'err'); });
+              }
+            }, App.icon('refresh'), 'Tự làm lại'),
+            h('a', { class: 'btn', href: '#/exam/' + ndSqlExam.id }, App.icon('eye'), 'Chi tiết & Ma trận'),
+            offNd && window.MTMaterialsUI
+              ? h('button', {
+                  type: 'button',
+                  class: 'btn',
+                  onclick: function () { window.MTMaterialsUI.openAiGeneratorModal({ sourceExam: offNd, matrix: offNd.matrixSnapshot }); }
+                }, App.icon('bulb'), 'AI tạo đề mới từ đề này')
+              : null
+          )
+        ));
+      }
+
       if (App.ndCard) root.appendChild(App.ndCard());
       root.appendChild(h('h2', null, 'Mẫu đề thi thử (mô phỏng thi thật)'));
       var g = h('div', { class: 'grid g3 stag' });
@@ -47,11 +107,56 @@
           h('a', { class: 'btn sm pri', href: '#/exams/new?template=' + t.code }, 'Dùng mẫu này')));
       });
       root.appendChild(g);
+
+      var extraCloud = cloudExams.filter(function (ce) {
+        return ce.sourceType !== 'official_school_exam' && !exams.some(function (se) { return se.cloudExamId === ce.id; });
+      });
+      if (extraCloud.length && window.MTMaterialsUI) {
+        root.appendChild(h('h2', { style: { marginTop: '24px' } }, 'Đề đã tải & Đề AI trên Firebase (' + extraCloud.length + ')'));
+        var cg = h('div', { class: 'grid g3' });
+        extraCloud.forEach(function (ce) {
+          cg.appendChild(h('div', { class: 'card col' },
+            h('b', null, ce.title),
+            h('div', { class: 'small muted' }, ce.questionCount + ' câu · ' + ce.durationMin + ' phút'),
+            h('div', { class: 'row', style: { gap: '6px', marginTop: 'auto' } },
+              h('button', {
+                type: 'button',
+                class: 'btn sm pri',
+                onclick: function () { window.MTMaterialsUI.launchCloudExam(ce, { mode: 'practice', forceNew: false }); }
+              }, App.icon('play'), 'Làm bài ngay'),
+              h('a', { class: 'btn sm', href: '#/materials' }, 'Quản lý')
+            )
+          ));
+        });
+        root.appendChild(cg);
+      }
+
       root.appendChild(h('h2', { style: { marginTop: '24px' } }, 'Đề của tôi'));
       if (!App.state.user) return root;
-      if (!r[0].exams.length) { root.appendChild(h('div', { class: 'card' }, App.empty('file', 'Bạn chưa có đề nào', 'Tạo đề đầu tiên từ một mẫu hoặc tự chọn bài, số câu, mức độ.', h('a', { class: 'btn pri', href: '#/exams/new' }, 'Tạo đề'))));  return root; }
-      var tb = h('table', { class: 't' }, h('thead', null, h('tr', null, ['Tên đề', 'Số câu', 'Phiên bản', 'Ngày tạo', ''].map(function (x) { return h('th', null, x); }))));
-      var body = h('tbody'); r[0].exams.forEach(function (e) { body.appendChild(h('tr', null, h('td', null, h('a', { href: '#/exam/' + e.id }, e.name)), h('td', null, e.count), h('td', null, 'v' + e.version), h('td', null, App.dt(e.createdAt)), h('td', null, h('a', { class: 'btn sm', href: '#/exam/' + e.id }, 'Mở')))); });
+      if (!exams.length) { root.appendChild(h('div', { class: 'card' }, App.empty('file', 'Bạn chưa có đề nào', 'Tạo đề đầu tiên từ một mẫu hoặc tải đề cương/đề thi của riêng bạn.', h('a', { class: 'btn pri', href: '#/materials' }, 'Tải đề & Đề cương'))));  return root; }
+      var tb = h('table', { class: 't' }, h('thead', null, h('tr', null, ['Tên đề', 'Số câu', 'Thời gian', 'Lượt làm', ''].map(function (x) { return h('th', null, x); }))));
+      var body = h('tbody');
+      exams.forEach(function (e) {
+        var doneCount = (e.attempts || []).filter(function (a) { return a.status !== 'in_progress'; }).length;
+        body.appendChild(h('tr', null,
+          h('td', null, h('a', { href: '#/exam/' + e.id }, h('b', null, e.name))),
+          h('td', null, e.count + ' câu'),
+          h('td', null, e.durationMin + ' phút'),
+          h('td', null, doneCount ? (doneCount + ' lần nộp') : 'Chưa nộp'),
+          h('td', null, h('div', { class: 'row', style: { gap: '6px', justifyContent: 'flex-end' } },
+            h('a', { class: 'btn sm pri', href: '#/exam/' + e.id }, 'Mở đề'),
+            doneCount ? h('button', {
+              type: 'button',
+              class: 'btn sm',
+              onclick: function () {
+                App.post('/api/exams/' + e.id + '/attempts', { mode: 'practice', forceNew: true })
+                  .then(function (at) { App.go('#/attempt/' + at.attempt.id); })
+                  .catch(function (er) { App.toast(er.message, 'err'); });
+              }
+            }, 'Làm lại') : null
+          ))
+        ));
+      });
       tb.appendChild(body); root.appendChild(h('div', { class: 'tbl-wrap' }, tb));
       return root;
     });
@@ -138,11 +243,34 @@
       var root = h('div');
       root.appendChild(h('div', { class: 'page-head' }, h('h1', null, e.name), h('div', { class: 'row' }, h('span', { class: 'tag' }, e.count + ' câu'), h('span', { class: 'tag' }, e.durationMin + ' phút'), h('span', { class: 'tag' }, 'v' + e.version), h('span', { class: 'tag' }, e.maxScore + ' điểm tối đa'))));
       var card = h('div', { class: 'card col' }); card.appendChild(h('h3', null, 'Ma trận đề')); card.appendChild(matrixTable(e.matrix)); root.appendChild(card);
-      var acts = h('div', { class: 'row', style: { margin: '14px 0' } });
-      function start(mode) { App.post('/api/exams/' + e.id + '/attempts', { mode: mode }).then(function (r) { App.go('#/attempt/' + r.attempt.id); }).catch(function (er) { App.toast(er.message, 'err'); }); }
+      var acts = h('div', { class: 'row', style: { margin: '14px 0', flexWrap: 'wrap', gap: '8px' } });
+      function start(mode, forceNew) { App.post('/api/exams/' + e.id + '/attempts', { mode: mode, forceNew: !!forceNew }).then(function (r) { App.go('#/attempt/' + r.attempt.id); }).catch(function (er) { App.toast(er.message, 'err'); }); }
       var open = mine.attempts.filter(function (a) { return a.status === 'in_progress'; })[0];
-      if (open) acts.appendChild(h('a', { class: 'btn pri lg', href: '#/attempt/' + open.id }, App.icon('play'), 'Tiếp tục bài đang làm'));
-      else { acts.appendChild(h('button', { class: 'btn pri lg', type: 'button', onclick: function () { start('practice'); } }, App.icon('play'), 'Làm bài – luyện tập (có gợi ý)')); acts.appendChild(h('button', { class: 'btn lg', type: 'button', onclick: function () { start('strict'); } }, App.icon('shield'), 'Thi nghiêm túc')); }
+      var completedAttempts = mine.attempts.filter(function (a) { return a.status !== 'in_progress'; });
+      if (open) {
+        acts.appendChild(h('a', { class: 'btn pri lg', href: '#/attempt/' + open.id }, App.icon('play'), 'Tiếp tục bài đang làm'));
+        acts.appendChild(h('button', { class: 'btn lg', type: 'button', onclick: function () { start('practice', true); } }, App.icon('refresh'), 'Làm lại từ đầu'));
+      } else {
+        acts.appendChild(h('button', { class: 'btn pri lg', type: 'button', onclick: function () { start('practice', false); } }, App.icon('play'), completedAttempts.length ? 'Tự làm lại (Lượt mới)' : 'Làm bài – luyện tập (có gợi ý)'));
+        acts.appendChild(h('button', { class: 'btn lg', type: 'button', onclick: function () { start('strict', false); } }, App.icon('shield'), 'Thi nghiêm túc'));
+      }
+      if (window.MTMaterialsUI) {
+        acts.appendChild(h('button', {
+          class: 'btn lg',
+          type: 'button',
+          onclick: function () {
+            var repo = window.MTPlatform && window.MTPlatform.materialsRepo;
+            var learner = window.MTPlatform && window.MTPlatform.currentLearner ? window.MTPlatform.currentLearner() : { uid: 'guest_local' };
+            var pCloud = (mine.cloudExamId && repo) ? repo.getExam(learner.uid, mine.cloudExamId) : Promise.resolve(null);
+            pCloud.then(function (ce) {
+              window.MTMaterialsUI.openAiGeneratorModal({
+                sourceExam: ce || { id: 'sqlexam_' + e.id, title: e.name, grade: 12 },
+                matrix: ce ? ce.matrixSnapshot : null
+              });
+            });
+          }
+        }, App.icon('bulb'), 'AI tạo đề mới'));
+      }
       var popWrap = h('div', { class: 'pop-wrap' });
       var popMenu = null, popOff = null;
       function closePop() { if (popMenu) { popMenu.remove(); popMenu = null; } if (popOff) { popOff(); popOff = null; } moreBtn.setAttribute('aria-expanded', 'false'); }
@@ -167,8 +295,12 @@
       acts.appendChild(popWrap);
       root.appendChild(acts);
       if (mine.attempts.length) {
-        root.appendChild(h('h3', null, 'Các lần làm bài'));
-        mine.attempts.forEach(function (a) { root.appendChild(h('div', { class: 'row card', style: { marginBottom: '6px' } }, h('span', null, a.status === 'in_progress' ? 'Đang làm' : 'Đã nộp ' + App.dt(a.submitted_at)), a.status !== 'in_progress' ? h('b', null, (Math.round(a.score * 100) / 100) + '/' + a.max_score) : null, h('a', { class: 'btn sm', href: a.status === 'in_progress' ? '#/attempt/' + a.id : '#/result/' + a.id }, a.status === 'in_progress' ? 'Tiếp tục' : 'Xem kết quả'))); });
+        root.appendChild(h('h3', null, 'Lịch sử các lần làm bài & Đối chiếu tiến bộ'));
+        if (window.MTMaterialsUI && completedAttempts.length) {
+          root.appendChild(window.MTMaterialsUI.buildAttemptComparisonTable(completedAttempts));
+        } else {
+          mine.attempts.forEach(function (a) { root.appendChild(h('div', { class: 'row card', style: { marginBottom: '6px' } }, h('span', null, a.status === 'in_progress' ? 'Đang làm' : 'Đã nộp ' + App.dt(a.submitted_at)), a.status !== 'in_progress' ? h('b', null, (Math.round(a.score * 100) / 100) + '/' + a.max_score) : null, h('a', { class: 'btn sm', href: a.status === 'in_progress' ? '#/attempt/' + a.id : '#/result/' + a.id }, a.status === 'in_progress' ? 'Tiếp tục' : 'Xem kết quả'))); });
+        }
       }
       return root;
     });
@@ -299,12 +431,27 @@
       var pendNote = r.pendingSelfGrade ? h('div', { class: 'alert warn' }, 'Có ' + r.pendingSelfGrade + ' câu tự luận cần tự chấm; điểm chưa tính các câu này.') : null;
       if (pendNote) root.appendChild(pendNote);
       var wrong = r.wrongQuestionIds.length;
-      var acts = h('div', { class: 'row', style: { margin: '14px 0' } });
-      if (wrong) acts.appendChild(h('button', { class: 'btn pri', onclick: function () { App.post('/api/attempts/' + p.id + '/redo-wrong').then(function (x) { App.go('#/exam/' + x.id); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Làm lại ' + wrong + ' câu sai'));
+      var acts = h('div', { class: 'row', style: { margin: '14px 0', flexWrap: 'wrap', gap: '8px' } });
+      acts.appendChild(h('button', {
+        class: 'btn pri',
+        type: 'button',
+        onclick: function (ev) {
+          App.btnBusy(ev.currentTarget, function () {
+            return App.post('/api/exams/' + a.examId + '/attempts', { mode: 'practice', forceNew: true });
+          }).then(function (at) { App.go('#/attempt/' + at.attempt.id); }).catch(function (e) { App.toast(e.message, 'err'); });
+        }
+      }, App.icon('refresh'), 'Tự làm lại toàn bộ đề'));
+      if (wrong) acts.appendChild(h('button', { class: 'btn', onclick: function () { App.post('/api/attempts/' + p.id + '/redo-wrong').then(function (x) { App.go('#/exam/' + x.id); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Làm lại ' + wrong + ' câu sai'));
       acts.appendChild(h('button', { class: 'btn', onclick: function () { App.post('/api/exams/' + a.examId + '/similar', { weak: true }).then(function (x) { App.go('#/exam/' + x.id); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Tạo đề mới từ điểm yếu'));
       acts.appendChild(h('button', { class: 'btn', onclick: function () { App.post('/api/exams/' + a.examId + '/similar', {}).then(function (x) { App.go('#/exam/' + x.id); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Đề tương tự'));
       acts.appendChild(h('a', { class: 'btn', href: '/print/exam/' + a.examId + '?solutions=1', target: '_blank', rel: 'noopener' }, 'In kèm đáp án'));
       root.appendChild(acts);
+      if (window.MTPlatform && window.MTPlatform.materialsRepo) {
+        try {
+          var lrn = window.MTPlatform.currentLearner();
+          window.MTPlatform.materialsRepo.recordAttemptFromResult(lrn.uid, lrn.name, r).catch(function () {});
+        } catch (_) {}
+      }
       if (wrong && App.wantsExplain(a.examId)) {
         var first = r.rows.filter(function (x) { return x.correct === false; })[0];
         root.appendChild(h('div', { class: 'alert good' }, h('b', null, 'Bạn đã yêu cầu giảng lại các câu sai. '), 'Bấm "Hỏi gia sư về câu này" ở từng câu sai bên dưới.', ' ', h('a', { class: 'btn sm', href: '#/tutor?q=' + first.question.id + '&action=zero' }, 'Bắt đầu từ câu ' + first.position)));

@@ -1,0 +1,338 @@
+/* ==========================================================================
+   materials.css — Không gian "Tải đề & Đề cương của tôi", Bảng Ma trận THPT 2025,
+   Xem trước KaTeX & Đối chiếu lịch sử làm lại
+   ========================================================================== */
+
+.mat-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 100%;
+}
+
+.mat-head-sub {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+  max-width: 68ch;
+}
+
+.mat-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mat-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s, color 0.16s, border-color 0.16s;
+}
+
+.mat-chip:hover {
+  color: var(--text);
+  border-color: var(--border2);
+}
+
+.mat-chip[aria-pressed="true"] {
+  background: var(--accent-bg);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--border));
+}
+
+/* ---------- Thẻ Đề thi & Đề cương trong Kho đề ---------- */
+.mat-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 14px;
+}
+
+.mat-item-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+
+.mat-item-card.is-official {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, var(--surface)), var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+}
+
+.mat-item-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mat-item-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 750;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.mat-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mat-quick-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.mat-quick-acts .btn {
+  min-height: 38px;
+}
+
+/* ---------- Bảng Chỉnh Ma Trận Đặc Tả Chuẩn THPT 2025 ---------- */
+.mat-matrix-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mat-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.mat-kpi {
+  padding: 11px 14px;
+  border-radius: var(--r);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.mat-kpi small {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.mat-kpi b {
+  font-size: 1.05rem;
+  font-weight: 750;
+  color: var(--text);
+}
+
+.mat-matrix-tbl th,
+.mat-matrix-tbl td {
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.mat-matrix-tbl input[type="text"],
+.mat-matrix-tbl select {
+  min-width: 150px;
+  min-height: 38px;
+  padding: 6px 9px;
+  font-size: 0.95rem;
+}
+
+.mat-matrix-tbl input.mat-num {
+  width: 64px;
+  min-width: 58px;
+  min-height: 38px;
+  padding: 6px 6px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.mat-ratio-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface2);
+  gap: 2px;
+}
+
+.mat-ratio-bar > span {
+  display: block;
+  height: 100%;
+  transition: width 0.25s ease;
+}
+
+.mat-ratio-bar .lv1 { background: var(--accent); }
+.mat-ratio-bar .lv2 { background: var(--ok); }
+.mat-ratio-bar .lv3 { background: var(--warn); }
+.mat-ratio-bar .lv4 { background: var(--bad); }
+
+/* ---------- Khu Tải Lên & Dán Văn Bản / LaTeX ---------- */
+.mat-upload-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .mat-upload-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mat-paste-area {
+  width: 100%;
+  min-height: 186px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+/* ---------- Màn Xem Trước KaTeX & Chỉnh Sửa Câu Hỏi ---------- */
+.mat-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mat-q-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  min-width: 0;
+}
+
+.mat-q-editor.has-err {
+  border-color: color-mix(in srgb, var(--bad) 55%, var(--border));
+}
+
+.mat-q-render {
+  padding: 12px 14px;
+  border-radius: var(--r);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-wrap: anywhere;
+}
+
+.mat-q-render .katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 0;
+}
+
+.mat-opt-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .mat-opt-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mat-opt-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--r);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+}
+
+.mat-opt-item input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+}
+
+.mat-tf-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: var(--r);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+}
+
+@media (max-width: 520px) {
+  .mat-tf-row {
+    grid-template-columns: auto 1fr;
+  }
+  .mat-tf-row select {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Bảng So Sánh Lịch Sử Làm Lại ---------- */
+.mat-history-tbl {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.mat-delta-up {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.mat-delta-down {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+/* ---------- Thẻ Đề Chính Thức Nổi Bật Trong #/exams ---------- */
+.mat-featured-nd {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+  margin-bottom: 18px;
+  border-radius: var(--r-lg);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 6%, var(--surface)), var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  box-shadow: var(--shadow);
+}
