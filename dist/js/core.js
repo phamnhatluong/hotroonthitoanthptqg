@@ -225,7 +225,7 @@
       items: [
         ['#/leaderboards', 'Bảng xếp hạng', 'trophy'],
         ['#/roadmap', 'Lộ trình 6 bậc', 'compass'],
-        ['#/world', 'Cõi Tri Thức 3D', 'cube'],
+        ['#/world', 'Trò chơi 3D', 'cube'],
         ['#/forum', 'Diễn đàn', 'inbox']
       ]
     }

@@ -51,14 +51,14 @@ Hệ thống gắn kết quả học tập thực chất với tiến trình m�
 
 - **Vòng lặp khắc phục 10x (`#/remedial`, `#/remedial/:id`)**: Mỗi câu làm sai trong đề thi chuẩn sẽ tạo ra một Điểm yếu chờ xử lý gắn với đúng dạng bài đó. Học sinh phải giải đúng 10 câu mới thuộc đúng dạng bài sai để xóa lỗi và khôi phục Tỷ lệ hoàn hảo của đề thi đó về 100%.
 - **Tỷ lệ hoàn hảo tài khoản (Account Perfection Rate) và Điểm hoàn hảo (Perfection Score)**: Tính tổng hợp từ các bài thi đạt chuẩn và số điểm yếu đã khắc phục.
-- **Lộ trình 6 bậc (`#/roadmap`)**: Chia làm 6 mốc cách nhau 20% Tỷ lệ hoàn hảo (Bậc 0 từ 0% đến 19%, tăng dần đến Bậc 5 ở mức 100%). Mỗi bậc mở khóa thêm quyền hạn trong Cõi Tri Thức 3D như chế độ bay/sáng tạo, mở rộng kích thước đảo cá nhân, mở khóa gói khối mới, quyền chia sẻ bản đồ công khai (từ 60%) và ghi danh lên Đài Danh Vọng (ở mức 100%).
+- **Lộ trình 6 bậc (`#/roadmap`)**: Chia làm 6 mốc cách nhau 20% Tỷ lệ hoàn hảo (Bậc 0 từ 0% đến 19%, tăng dần đến Bậc 5 ở mức 100%). Mỗi bậc mở khóa thêm quyền hạn trong Trò chơi 3D như chế độ bay/sáng tạo, mở rộng kích thước đảo cá nhân, mở khóa gói khối mới, quyền chia sẻ bản đồ công khai (từ 60%) và ghi danh lên Đài Danh Vọng (ở mức 100%).
 
 ### 6. Bảng xếp hạng và Hệ thống thưởng
 
 - **Bảng xếp hạng 3 góc nhìn (`#/leaderboards`, `#/arena`)**: So sánh thành tích theo Tỷ lệ & Điểm hoàn hảo, Tổng số đề & Lượt khắc phục 10x đã hoàn thành, và Điểm cao theo từng đề thi cụ thể.
 - **Trung tâm thưởng (`#/rewards`)**: Học sinh nhận Perfect Points (PP) từ các cột mốc học tập hợp lệ và World Materials (WM) từ hoạt động khám phá 3D để đổi khung ảnh, danh hiệu, skin hoặc bản thiết kế trang trí tại cửa hàng (`#/rewards/shop`). Điểm thưởng chỉ dùng cho vật phẩm hiển thị, không mua được điểm thi hay thứ hạng học tập.
 
-### 7. Cõi Tri Thức 3D (MathTutor World)
+### 7. Trò chơi 3D (MathTutor World)
 
 Truy cập tại `#/world` (hoặc `world.html`, danh sách bản đồ tại `#/worlds` và thăm đảo người khác qua `#/world/:uid`):
 

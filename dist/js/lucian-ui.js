@@ -85,7 +85,7 @@
     { kind: 'feature', title: 'Phòng Luyện Khắc Phục 10x', href: '#/remedial', kw: 'khac phuc 10x lo hong sua sai perfection' },
     { kind: 'feature', title: 'Bảng Xếp Hạng Thi Đua (3 Tab)', href: '#/leaderboards', kw: 'bang xep hang dua top diem hoan hao' },
     { kind: 'feature', title: 'Lộ Trình 6 Bậc Đặc Quyền (20%)', href: '#/roadmap', kw: 'lo trinh dac quyen 20% tier mo khoa' },
-    { kind: 'feature', title: 'Cõi Tri Thức 3D (Knowledge Realm)', href: '#/world', kw: 'coi tri thuc world voxel 3d minecraft xay dung' },
+    { kind: 'feature', title: 'Trò chơi 3D (Knowledge Realm)', href: '#/world', kw: 'coi tri thuc world voxel 3d minecraft xay dung' },
     { kind: 'feature', title: 'Đề thi giữa kì lớp 12 trường THPT Nguyễn Du năm học 2026-2027', href: '#/exams', kw: 'de thi giua ki lop 12 truong thpt nguyen du nam hoc 2026 2027' },
     { kind: 'feature', title: 'Đề cương THPT Nguyễn Du (210 câu)', href: '#/exams/nguyen-du', kw: 'nguyen du de cuong 210 cau giua ki' }
   ];

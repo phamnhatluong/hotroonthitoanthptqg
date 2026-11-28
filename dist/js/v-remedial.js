@@ -164,7 +164,7 @@
               : 'Hãy hoàn thành một Đề thi hợp lệ (tối thiểu 10 câu). Mọi dạng bài bạn làm sai sẽ tự động xuất hiện tại đây để bạn rèn luyện gấp 10 lần.',
             h('div', { class: 'row', style: { justifyContent: 'center' } },
               h('a', { class: 'btn pri', href: '#/exams' }, App.icon('file'), 'Chọn đề thi thử'),
-              h('a', { class: 'btn', href: '#/world' }, App.icon('cube'), 'Vào Cõi Tri Thức 3D')
+              h('a', { class: 'btn', href: '#/world' }, App.icon('cube'), 'Vào Trò chơi 3D')
             )
           )
         ));
@@ -257,7 +257,7 @@
               ? h('a', { class: 'btn pri lg', href: '#/remedial/' + encodeURIComponent(s.pendingWeaknesses[0].weaknessId) },
                   App.icon('play'), 'Khắc phục lỗ hổng kế tiếp (' + s.pendingWeaknesses.length + ' còn lại)'
                 )
-              : h('a', { class: 'btn pri lg', href: '#/world' }, App.icon('cube'), 'Vào Cõi Tri Thức 3D'),
+              : h('a', { class: 'btn pri lg', href: '#/world' }, App.icon('cube'), 'Vào Trò chơi 3D'),
             h('a', { class: 'btn lg', href: '#/leaderboards' }, App.icon('trophy'), 'Xem Bảng xếp hạng'),
             h('a', { class: 'btn lg', href: '#/remedial' }, 'Về trung tâm')
           )
@@ -416,7 +416,7 @@
         } else {
           host.appendChild(h('div', { class: 'small rm-all-clear' },
             App.icon('check'), ' Xuất sắc! Bạn đạt 100% độ hoàn hảo ở đề này. ',
-            h('a', { href: '#/world' }, 'Mở Cõi Tri Thức 3D →')
+            h('a', { href: '#/world' }, 'Mở Trò chơi 3D →')
           ));
         }
       }).catch(function (err) {

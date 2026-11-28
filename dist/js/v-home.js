@@ -1,5 +1,5 @@
 /*
- * v-home.js — Trang chủ "The Lively Math Workbench" kết hợp Trung tâm Study-to-Unlock & Cổng phóng Cõi Tri Thức 3D.
+ * v-home.js — Trang chủ "The Lively Math Workbench" kết hợp Trung tâm Study-to-Unlock & Cổng phóng Trò chơi 3D.
  */
 (function () {
   'use strict';
