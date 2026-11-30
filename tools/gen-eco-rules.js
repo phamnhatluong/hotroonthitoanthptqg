@@ -363,13 +363,20 @@ function build() {
         allow delete: if signedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
       }
       match /solvers/{solverUid} {
-        allow read: if get(${DB}/user_exams/$(examId)).data.visibility == 'public'
-          || get(${DB}/user_exams/$(examId)).data.sourceType == 'official_school_exam'
-          || (signedIn() && (solverUid == request.auth.uid || get(${DB}/user_exams/$(examId)).data.ownerId == request.auth.uid || isAdmin()));
+        allow read: if examId == 'official_nguyendu_gk1_2026_2027'
+          || (exists(${DB}/user_exams/$(examId))
+            && (get(${DB}/user_exams/$(examId)).data.visibility == 'public'
+              || get(${DB}/user_exams/$(examId)).data.sourceType == 'official_school_exam'))
+          || (signedIn() && (solverUid == request.auth.uid
+            || (exists(${DB}/user_exams/$(examId))
+              && get(${DB}/user_exams/$(examId)).data.ownerId == request.auth.uid)
+            || isAdmin()));
         allow create, update: if signedIn() && solverUid == request.auth.uid
-          && (get(${DB}/user_exams/$(examId)).data.visibility == 'public'
-            || get(${DB}/user_exams/$(examId)).data.sourceType == 'official_school_exam'
-            || get(${DB}/user_exams/$(examId)).data.ownerId == request.auth.uid)
+          && (examId == 'official_nguyendu_gk1_2026_2027'
+            || (exists(${DB}/user_exams/$(examId))
+              && (get(${DB}/user_exams/$(examId)).data.visibility == 'public'
+                || get(${DB}/user_exams/$(examId)).data.sourceType == 'official_school_exam'
+                || get(${DB}/user_exams/$(examId)).data.ownerId == request.auth.uid)))
           && validExamSolver(request.resource.data, solverUid, examId);
         allow delete: if signedIn() && (solverUid == request.auth.uid || isAdmin());
       }

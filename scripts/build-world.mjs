@@ -37,6 +37,7 @@ async function main() {
     'index.html',
     '404.html',
     'world.html',
+    'avt.png',
     'config.js',
     'cloud-config.js',
     'mt-norm.js',

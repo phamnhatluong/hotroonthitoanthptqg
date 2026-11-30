@@ -255,7 +255,7 @@
   }
   App.renderHeader = function () {
     var p = App.parseHash().path; var u = App.state.user; var isAdmin = u && u.role === 'admin'; var st = App.state.status;
-    var logo = function () { return h('a', { class: 'logo', href: '#/', 'aria-label': 'MathTutor – trang chủ' }, h('b', null, 'π'), h('span', null, 'MathTutor')); };
+    var logo = function () { return h('a', { class: 'logo', href: '#/', 'aria-label': 'MathTutor – trang chủ' }, h('b', { class: 'logo-avt' }, h('img', { src: 'avt.png', alt: '', width: 34, height: 34 })), h('span', null, 'MathTutor')); };
 
     // Sidebar (desktop): 3 nhóm gọn (tối đa 4 mục/nhóm) + nhóm mở rộng thu gọn
     var sb = App.clear(document.getElementById('sb'));
