@@ -129,7 +129,7 @@ label.tos input[aria-invalid=true] { outline: 2px solid var(--bad); outline-offs
 .mini-chat { position: fixed; right: 16px; bottom: 80px; z-index: 52; width: min(340px, calc(100vw - 24px)); height: min(440px, 62vh); display: flex; flex-direction: column; padding: 0; overflow: hidden; box-shadow: var(--shadow-lg); }
 .mini-msgs { flex: 1; min-height: 0; }
 .mini-chat .chat-input textarea { min-height: 36px; height: 36px; }
-@media (max-width: 760px) { .fab { bottom: 76px; } .mini-chat { bottom: 138px; } }
+@media (max-width: 899px) { .fab { bottom: calc(var(--bnav-h, 64px) + var(--sab, 0px) + 14px); } .mini-chat { bottom: calc(var(--bnav-h, 64px) + var(--sab, 0px) + 76px); } }
 .profile { display: flex; flex-direction: column; gap: 12px; }
 .p-cover { height: 190px; border-radius: 16px; background: linear-gradient(135deg, var(--accent), #1E63C6 58%, #0F7D69); background-size: cover; background-position: center; }
 .p-head { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; margin-top: -46px; padding: 0 16px; }

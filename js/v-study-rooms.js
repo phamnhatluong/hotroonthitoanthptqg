@@ -102,32 +102,35 @@
     }
 
     if (!activeCall.miniEl) {
-      var timeSpan = h('span', { class: 'muted' }, '00:00');
+      var timeSpan = h('span', { class: 'muted sr-mini-time' }, '00:00');
       var micBtn = h('button', {
         type: 'button',
-        class: 'btn sm',
+        class: 'btn sm sr-mini-mic',
+        'aria-label': activeCall.localMeta.micOn ? 'Tắt Mic' : 'Bật Mic',
         onclick: function () {
           if (!activeCall.session) return;
           activeCall.session.toggleMic().then(function (on) {
             micBtn.textContent = '';
+            micBtn.setAttribute('aria-label', on ? 'Tắt Mic' : 'Bật Mic');
             micBtn.appendChild(App.icon(on ? 'mic' : 'micoff'));
-            micBtn.appendChild(document.createTextNode(on ? ' Mic bật' : ' Mic tắt'));
+            micBtn.appendChild(h('span', { class: 'sr-mini-lbl' }, on ? 'Mic bật' : 'Mic tắt'));
           }).catch(function (e) { App.toast(e.message, 'err'); });
         }
-      }, App.icon(activeCall.localMeta.micOn ? 'mic' : 'micoff'), activeCall.localMeta.micOn ? ' Mic bật' : ' Mic tắt');
+      }, App.icon(activeCall.localMeta.micOn ? 'mic' : 'micoff'), h('span', { class: 'sr-mini-lbl' }, activeCall.localMeta.micOn ? 'Mic bật' : 'Mic tắt'));
 
       var backBtn = h('button', {
         type: 'button',
-        class: 'btn sm pri',
+        class: 'btn sm pri sr-mini-back',
         onclick: function () {
           if (activeCall.roomDoc) App.go('#/room/' + encodeURIComponent(activeCall.roomDoc.id));
         }
-      }, App.icon('video'), 'Về phòng gọi');
+      }, App.icon('video'), h('span', null, 'Về phòng', h('span', { class: 'sr-mini-long' }, ' gọi')));
 
       var hangBtn = h('button', {
         type: 'button',
-        class: 'btn sm bad',
+        class: 'btn sm bad sr-mini-hang',
         'aria-label': 'Rời phòng gọi',
+        title: 'Rời phòng gọi',
         onclick: function () {
           hangupActiveCall(false);
         }
@@ -135,7 +138,7 @@
 
       var titleTxt = (activeCall.roomDoc && activeCall.roomDoc.title) || 'Phòng học nhóm';
       var bar = h('div', { class: 'sr-mini-bar', role: 'region', 'aria-label': 'Cuộc gọi nhóm đang diễn ra' },
-        h('b', { style: { maxWidth: '180px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, titleTxt),
+        h('b', { class: 'sr-mini-title' }, titleTxt),
         timeSpan,
         micBtn,
         backBtn,

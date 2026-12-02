@@ -793,7 +793,7 @@
     });
 
     return h('div', { class: 'auth ux u403' },
-      h('div', { class: 'brand' }, h('a', { class: 'logo', href: '#/' }, h('b', null, 'π'), h('span', { style: { display: 'inline' } }, 'MathTutor'))),
+      h('div', { class: 'brand' }, h('a', { class: 'logo', href: '#/' }, h('b', { class: 'logo-avt' }, h('img', { src: 'avt.png?v=2', alt: '', width: 34, height: 34 })), h('span', { style: { display: 'inline' } }, 'MathTutor'))),
       h('h1', null, title),
       sub ? h('p', { class: 'sub' }, sub) : null,
       h('div', { class: 'card' }, form),

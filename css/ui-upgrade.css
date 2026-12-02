@@ -524,9 +524,9 @@ html{scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent
   transition:transform .28s var(--ease-spring),background-color .2s,color .2s,border-color .2s;
 }
 .rm-dot.is-done{
-  background:var(--good);
-  border-color:var(--good);
-  color:#fff;
+  background:#0B7A59;
+  border-color:#0B7A59;
+  color:#FFFFFF;
 }
 .rm-dot.is-cur{
   border-color:var(--accent);
@@ -661,7 +661,10 @@ html{scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent
   --r-lg:var(--r);
 }
 
-/* 11.2 Tương tác: bỏ trễ chạm 300ms, con trỏ đúng, focus bàn phím luôn thấy được */
+/* 11.2 Tương tác: bỏ trễ chạm 300ms, chặn tràn ngang do tooltip/dropdown, focus bàn phím luôn thấy */
+html,body{overflow-x:clip}
+.hdr .hdr-in>:nth-last-child(-n+3)[data-tip]::after{left:auto;right:0;transform:translate(0,-4px)}
+.hdr .hdr-in>:nth-last-child(-n+3)[data-tip]:hover::after,.hdr .hdr-in>:nth-last-child(-n+3)[data-tip]:focus-visible::after{transform:translate(0,0)}
 a,button,summary,label,select,[role="button"],[role="tab"],input[type="checkbox"],input[type="radio"]{touch-action:manipulation}
 button:not(:disabled),summary,select,label[for],[role="button"],[role="tab"],.chat-item,.notif-item,.forum-card,.sr-tile{cursor:pointer}
 button:disabled,.btn:disabled,.btn[aria-disabled="true"]{cursor:not-allowed}
@@ -687,27 +690,27 @@ button:disabled,.btn:disabled,.btn[aria-disabled="true"]{cursor:not-allowed}
 .eco-emoji{display:inline-grid;place-items:center;color:var(--accent)}
 .eco-emoji .ico{width:30px;height:30px}
 
-/* 11.4 Vật thể nổi: nút chat nhanh, thanh giữ cuộc gọi, toast không đè lên nhau */
-@media (max-width:760px){
+/* 11.4 Vật thể nổi: nút chat nhanh, thanh giữ cuộc gọi, bottom nav & toast không đè lên nhau */
+@media (max-width:899px){
   .fab{bottom:calc(var(--bnav-h,64px) + var(--sab,0px) + 14px)}
   .mini-chat{bottom:calc(var(--bnav-h,64px) + var(--sab,0px) + 76px)}
-  .sr-mini-bar{left:12px;right:80px;transform:none;justify-content:space-between;bottom:calc(var(--bnav-h,64px) + var(--sab,0px) + 14px)}
-}
-@media (min-width:761px){
-  body:has(.sr-mini-bar) .fab{bottom:84px}
-  body:has(.sr-mini-bar) .mini-chat{bottom:146px}
+  body:has(.sr-mini-bar) .fab{bottom:calc(var(--bnav-h,64px) + var(--sab,0px) + 76px)}
+  body:has(.sr-mini-bar) .mini-chat{bottom:calc(var(--bnav-h,64px) + var(--sab,0px) + 138px)}
+  body:has(.sr-mini-bar) .toasts.u435{bottom:calc(var(--bnav-h,64px) + var(--sab,0px) + 76px)}
+  .chat-wrap{height:calc(100dvh - 190px)}
 }
 @media (min-width:900px){
+  body:has(.sr-mini-bar) .fab{bottom:84px}
+  body:has(.sr-mini-bar) .mini-chat{bottom:146px}
   body:has(#mt-fab:not([style*="none"])) .toasts.u435{bottom:84px}
 }
 
-/* 11.5 Vùng chạm ≥ 44px trên màn hình cảm ứng */
-@media (pointer:coarse){
-  .btn.sm,.sr-ctrl,.mat-chip,.quick-chips button,.eco-tabs a,.u416-tab,.sr-code-badge{min-height:44px}
-  .u435-x{width:40px;height:40px}
-  .sr-swatch{width:36px;height:36px}
-  .icon-link{width:44px;height:44px}
-  .p-tab{min-height:44px}
+/* 11.5 Vùng chạm >= 44px trên màn hình nhỏ / cảm ứng (thắng độ ưu tiên file tải sau) */
+@media (max-width:899px),(pointer:coarse){
+  body .btn.sm,body .sr-ctrl,body .mat-chip,body .mat-quick-acts .btn,body .quick-chips button,body .eco-tabs a,body .u416-tab,body .sr-code-badge,body .p-tab{min-height:44px}
+  body .u435-x{width:40px;height:40px}
+  body .sr-swatch{width:36px;height:36px}
+  body .icon-link{width:44px;height:44px}
 }
 
 /* 11.6 Chế độ tối: khung ảnh đề cương scan giữ nền sáng nhưng dịu mắt, không chói */

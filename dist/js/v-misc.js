@@ -26,7 +26,7 @@
               h('div', { class: 'alert warn small' }, h('b', null, 'Gần đúng/chính xác: '), App.mdInline(g.approx)),
               h('div', { class: 'small muted' }, 'Nguồn đối chiếu: ', h('a', { href: g.sources[m], target: '_blank', rel: 'noopener noreferrer' }, g.sources[m])),
               h('a', { class: 'btn sm pri', href: '#/casio-sim?model=' + m + '&app=' + (SIMAPP[g.code] || 'calc') }, App.icon('play'), 'Thử trong mô phỏng'),
-              App.state.user ? h('button', { class: 'btn sm', onclick: function () { var t = h('textarea', { placeholder: 'Bạn thấy sai ở đâu?' }); App.modal('Báo sai hướng dẫn Casio', t, [{ label: 'Hủy' }, { label: 'Gửi', cls: 'pri', onclick: function (c) { App.post('/api/reports', { kind: 'casio', message: g.code + ' (' + m + '): ' + t.value }).then(function () { App.toast('Đã gửi', 'ok'); c(); }).catch(function (e) { App.toast(e.message, 'err'); }); } }]); } }, App.icon('alert'), 'Báo sai') : null));
+              App.state.user ? h('button', { class: 'btn sm', onclick: function () { var t = h('textarea', { placeholder: 'Bạn thấy sai ở đâu?', 'aria-label': 'Mô tả lỗi hướng dẫn Casio' }); App.modal('Báo sai hướng dẫn Casio', t, [{ label: 'Hủy' }, { label: 'Gửi', cls: 'pri', onclick: function (c) { App.post('/api/reports', { kind: 'casio', message: g.code + ' (' + m + '): ' + t.value }).then(function () { App.toast('Đã gửi', 'ok'); c(); }).catch(function (e) { App.toast(e.message, 'err'); }); } }]); } }, App.icon('alert'), 'Báo sai') : null));
           list.appendChild(d);
         });
         if (!list.firstChild) list.appendChild(h('p', { class: 'muted' }, 'Không có hướng dẫn phù hợp.'));
@@ -111,7 +111,7 @@
       var vals = {}; Object.keys(inputs).forEach(function (k) { vals[k] = inputs[k].value; });
       App.btnBusy(btn, function () { return onSubmit(vals); }).catch(function (er) { err.textContent = er.message; err.hidden = false; });
     });
-    return h('div', { class: 'auth' }, h('div', { class: 'brand' }, h('a', { class: 'logo', href: '#/' }, h('b', null, 'π'), h('span', { style: { display: 'inline' } }, 'MathTutor'))), h('h1', null, title), sub ? h('p', { class: 'sub' }, sub) : null,
+    return h('div', { class: 'auth' }, h('div', { class: 'brand' }, h('a', { class: 'logo', href: '#/' }, h('b', { class: 'logo-avt' }, h('img', { src: 'avt.png?v=2', alt: '', width: 34, height: 34 })), h('span', { style: { display: 'inline' } }, 'MathTutor'))), h('h1', null, title), sub ? h('p', { class: 'sub' }, sub) : null,
       h('div', { class: 'card' }, form), footer ? h('div', { class: 'links small' }, footer) : null);
   }
   /** Đăng nhập/đăng ký xong luôn về Trang chủ (bài đang làm dở vẫn mở lại được từ Trang chủ). */

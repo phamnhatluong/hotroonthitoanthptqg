@@ -20,6 +20,15 @@
           "world.html"
         ],
         "createdAt": "2026-11-25T14:19:45.524Z"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "404.html"
+        ],
+        "createdAt": "2026-12-02T09:32:43.761Z",
+        "reason": "SPA fallback copy of index.html loading existing css/eco.css .eco-frame.rb rainbow avatar frame cosmetic (#a855f7)"
       }
     ]
   }

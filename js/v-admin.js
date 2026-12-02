@@ -84,8 +84,8 @@
 
   function bankTab() {
     var root = h('div'); var f = { q: '', moderation: '', origin: '', offset: 0 };
-    var qin = h('input', { type: 'text', placeholder: 'Tìm trong đề bài…' }); var mod = h('select', null, [['', 'Mọi trạng thái'], ['approved', 'Đã duyệt'], ['pending', 'Chờ duyệt'], ['flagged', 'Bị báo lỗi'], ['rejected', 'Từ chối']].map(function (x) { return h('option', { value: x[0] }, x[1]); }));
-    var org = h('select', null, [['', 'Mọi nguồn'], ['generator', 'Bộ sinh'], ['ai', 'AI'], ['manual', 'Thủ công'], ['import', 'Nhập']].map(function (x) { return h('option', { value: x[0] }, x[1]); }));
+    var qin = h('input', { type: 'text', placeholder: 'Tìm trong đề bài…', 'aria-label': 'Tìm trong đề bài' }); var mod = h('select', { 'aria-label': 'Lọc trạng thái kiểm duyệt' }, [['', 'Mọi trạng thái'], ['approved', 'Đã duyệt'], ['pending', 'Chờ duyệt'], ['flagged', 'Bị báo lỗi'], ['rejected', 'Từ chối']].map(function (x) { return h('option', { value: x[0] }, x[1]); }));
+    var org = h('select', { 'aria-label': 'Lọc nguồn câu hỏi' }, [['', 'Mọi nguồn'], ['generator', 'Bộ sinh'], ['ai', 'AI'], ['manual', 'Thủ công'], ['import', 'Nhập']].map(function (x) { return h('option', { value: x[0] }, x[1]); }));
     var list = h('div');
     function load() {
       App.clear(list).appendChild(App.loading(1));
