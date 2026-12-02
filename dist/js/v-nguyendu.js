@@ -185,7 +185,7 @@
       h('div', { class: 'nd-badge' }, 'MỚI · MA TRẬN GIỮA KÌ 1'),
       h('h2', { style: { margin: '6px 0' } }, 'LUYỆN THI GIỮA KÌ 1 TRƯỜNG THPT NGUYỄN DU'),
       h('p', { class: 'muted', style: { margin: 0 } }, 'Toán 12 · Ứng dụng đạo hàm · 12 trắc nghiệm + 2 đúng/sai + 4 trả lời ngắn + 3 tự luận (10 điểm). Đề mới mỗi lần, bám ma trận và đề cương.'),
-      h('span', { class: 'btn pri sm', style: { marginTop: '10px', alignSelf: 'flex-start' } }, 'Vào luyện thi →'));
+      h('span', { class: 'btn pri sm', style: { marginTop: '10px', alignSelf: 'flex-start' } }, 'Vào luyện thi', App.icon('right')));
   };
 
   function myExamsCard() {
@@ -306,7 +306,7 @@
       App.clear(out);
       App.btnBusy(go, function () { return App.post('/api/admin/bank/ai-generate', { lesson: 'g12-ung-dung-dao-ham', level: Number(level.value), type: type.value, n: Number(n.value) || 1, extra: extra, realWorld: true }); }).then(function (r) {
         var res = r.results || r.items || r.questions || r.out || []; var okN = 0;
-        (Array.isArray(res) ? res : []).forEach(function (x) { if (x.saved || x.id) okN++; out.appendChild(h('div', { class: 'small ' + ((x.saved || x.id) ? '' : 'muted') }, (x.saved || x.id) ? '✔ Đã lưu chờ duyệt' + (x.verification && x.verification.status ? ' (kiểm chứng: ' + x.verification.status + ')' : '') : '✖ Bỏ qua: ' + (x.errors || []).join('; '))); });
+        (Array.isArray(res) ? res : []).forEach(function (x) { if (x.saved || x.id) okN++; out.appendChild(h('div', { class: 'small ' + ((x.saved || x.id) ? '' : 'muted') }, (x.saved || x.id) ? 'Đã lưu chờ duyệt' + (x.verification && x.verification.status ? ' (kiểm chứng: ' + x.verification.status + ')' : '') : '✖ Bỏ qua: ' + (x.errors || []).join('; '))); });
         if (!res.length) out.appendChild(h('div', { class: 'small' }, JSON.stringify(r).slice(0, 300)));
         out.appendChild(h('a', { class: 'btn sm', href: '#/admin/bank' }, 'Mở Quản trị → Ngân hàng để duyệt')); refreshPool();
       }).catch(function (e) { out.appendChild(App.errorBox(e)); });
@@ -321,7 +321,7 @@
       var gens = info.generators.filter(function (g) { return g.key.indexOf('nd.') === 0 || g.key === 'g12.max_min'; }).map(function (g) { return { key: g.key, title: g.title, types: g.types }; });
       if (!gens.some(function (g) { return g.key === 'g12.max_min'; })) gens.push({ key: 'g12.max_min', title: 'GTLN, GTNN trên đoạn (bộ sinh có sẵn)', types: ['mcq'] });
       var root = h('div');
-      root.appendChild(h('div', { class: 'page-head' }, h('div', null, h('a', { class: 'small', href: '#/exams' }, '← Đề thi'), h('h1', { style: { margin: '4px 0 0' } }, SPEC.title))));
+      root.appendChild(h('div', { class: 'page-head' }, h('div', null, h('a', { class: 'small back-link', href: '#/exams' }, App.icon('left'), 'Đề thi'), h('h1', { style: { margin: '4px 0 0' } }, SPEC.title))));
       var hero = h('div', { class: 'card col nd-hero' }, h('p', { style: { margin: 0 } }, 'Mọi đề đều theo đúng ma trận: ', h('b', null, '21 câu / 10 điểm / ' + SPEC.durationMin + ' phút'), ' — 12 trắc nghiệm (3đ) · 2 đúng/sai (2đ) · 4 trả lời ngắn (2đ) · 3 tự luận (3đ). Câu tự luận được AI chấm ngay sau khi nộp.'));
       var dcBox = h('div', { class: 'col', style: { gap: '8px', display: 'none' } });
       var dcBtn = h('button', { class: 'btn pri nd-bigbtn', type: 'button', 'aria-expanded': 'false', onclick: function () { var on = dcBox.style.display === 'none'; dcBox.style.display = on ? 'flex' : 'none'; dcBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); } },

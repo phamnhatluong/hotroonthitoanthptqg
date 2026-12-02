@@ -450,3 +450,8 @@
   color: var(--accent);
   border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
 }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .mat-page * { transition-duration: .001ms !important; animation-duration: .001ms !important; }
+}

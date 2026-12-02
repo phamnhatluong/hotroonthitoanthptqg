@@ -5,7 +5,7 @@
   App.verifyBadge = function (v) {
     if (!v) return h('span', { class: 'tag warn' }, 'Chưa có kết quả kiểm chứng');
     var ok = v.status === 'verified';
-    return h('span', { class: 'tag ' + (ok ? 'ok' : 'warn'), title: v.method || '' }, ok ? '✓ Đã kiểm chứng tự động' : v.status === 'failed' ? '✗ Kiểm chứng không đạt' : 'Chưa kiểm chứng được');
+    return h('span', { class: 'tag ' + (ok ? 'ok' : 'warn'), title: v.method || '' }, ok ? App.icon('check') : v.status === 'failed' ? App.icon('x') : null, ok ? 'Đã kiểm chứng tự động' : v.status === 'failed' ? 'Kiểm chứng không đạt' : 'Chưa kiểm chứng được');
   };
 
   /** Hiển thị lời giải 7 bước (+ khối Casio nếu có). */

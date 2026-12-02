@@ -15,7 +15,7 @@
   ];
   App.route('/terms', function () {
     var root = h('div', { class: 'terms-page' });
-    root.appendChild(h('div', { class: 'row', style: { gap: '10px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '8px' } }, h('button', { class: 'btn sm', type: 'button', onclick: function () { if (history.length > 1) history.back(); else App.go('#/'); } }, '← Quay lại')));
+    root.appendChild(h('div', { class: 'row', style: { gap: '10px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '8px' } }, h('button', { class: 'btn sm', type: 'button', onclick: function () { if (history.length > 1) history.back(); else App.go('#/'); } }, App.icon('left'), 'Quay lại')));
     root.appendChild(h('h1', { style: { margin: '4px 0 6px' } }, 'Điều khoản dịch vụ'));
     root.appendChild(h('p', { class: 'muted', style: { marginTop: 0 } }, 'Phiên bản v1 · cập nhật tháng 11/2026. Vui lòng đọc kỹ trước khi sử dụng.'));
     SECTIONS.forEach(function (sec) {

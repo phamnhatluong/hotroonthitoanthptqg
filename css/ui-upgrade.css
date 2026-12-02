@@ -34,7 +34,7 @@
   --r:18px;
   --r-sm:12px;
   --ease:var(--ux-ease,cubic-bezier(.2,.8,.2,1));
-  --ease-spring:var(--ux-spring,cubic-bezier(.34,1.45,.64,1));
+  --ease-spring:var(--ux-spring,cubic-bezier(.22,1,.36,1));
   --sb-w:256px;
   --aurora:radial-gradient(56% 42% at 88% -6%,rgba(37,80,214,.09),transparent 62%),
            radial-gradient(46% 36% at -4% 28%,rgba(13,138,114,.07),transparent 62%);
@@ -164,7 +164,7 @@ h1,h2,h3,h4{
     border-radius:16px;
     background:var(--accent-soft);
     box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 20%,transparent);
-    animation:lu-pill .42s var(--ease-spring);
+    animation:lu-pill .42s cubic-bezier(.22,1,.36,1);
   }
   .bnav a:active .ico,.bnav button:active .ico{transform:scale(.88)}
 }
@@ -647,4 +647,75 @@ html{scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent
 @media (prefers-reduced-motion:reduce){
   .btn,.lift,.kpi,.fcard,.opt,.fab,.bnav a.on::after,.rm-dot{animation:none!important;transition:none!important}
   .btn:active,.lift:hover,.kpi:hover,.fcard:hover,.fab:hover,.fab:active{transform:none!important}
+}
+
+
+/* ---------- 11. UX/UI Audit Pass (ui-ux-pro-max + impeccable) ---------- */
+/* 11.1 Token aliases: materials.css dùng --border/--accent-bg/--ok/--r-lg nhưng chưa từng được định nghĩa
+   → viền thẻ, nền chip đang chọn và màu "tăng điểm" bị mất. Trỏ về token gốc của DESIGN.md. */
+:root,:root[data-theme="dark"]{
+  --border:var(--line-strong);
+  --border2:color-mix(in srgb,var(--accent) 38%,var(--line-strong));
+  --accent-bg:var(--accent-soft);
+  --ok:var(--good);
+  --r-lg:var(--r);
+}
+
+/* 11.2 Tương tác: bỏ trễ chạm 300ms, con trỏ đúng, focus bàn phím luôn thấy được */
+a,button,summary,label,select,[role="button"],[role="tab"],input[type="checkbox"],input[type="radio"]{touch-action:manipulation}
+button:not(:disabled),summary,select,label[for],[role="button"],[role="tab"],.chat-item,.notif-item,.forum-card,.sr-tile{cursor:pointer}
+button:disabled,.btn:disabled,.btn[aria-disabled="true"]{cursor:not-allowed}
+:where(a,button,summary,select,[role="button"],[role="tab"],[tabindex]:not([tabindex="-1"])):focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+.sr-swatch:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+/* 11.3 Icon SVG thay emoji: căn hàng và cỡ đồng nhất */
+.row-ic,.back-link{display:inline-flex;align-items:center;gap:6px}
+.back-link{min-height:44px;color:var(--muted);text-decoration:none;font-weight:600}
+.back-link:hover{color:var(--accent)}
+.icon-link{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:10px;color:var(--muted);text-decoration:none;transition:background-color .16s var(--ease),color .16s var(--ease)}
+.icon-link:hover{background:var(--surface2);color:var(--accent)}
+.icon-link .ico{width:18px;height:18px}
+.tag .ico{width:1em;height:1em}
+.lnav small .ico{width:1em;height:1em;vertical-align:-.15em}
+.like-btn .ico{width:16px;height:16px}
+.eco-star{display:inline-grid;place-items:center}
+.eco-star .ico{width:14px;height:14px}
+.eco-star .ico svg{fill:currentColor;stroke-width:1.5}
+.eco-emoji{display:inline-grid;place-items:center;color:var(--accent)}
+.eco-emoji .ico{width:30px;height:30px}
+
+/* 11.4 Vật thể nổi: nút chat nhanh, thanh giữ cuộc gọi, toast không đè lên nhau */
+@media (max-width:760px){
+  .fab{bottom:calc(var(--bnav-h,64px) + var(--sab,0px) + 14px)}
+  .mini-chat{bottom:calc(var(--bnav-h,64px) + var(--sab,0px) + 76px)}
+  .sr-mini-bar{left:12px;right:80px;transform:none;justify-content:space-between;bottom:calc(var(--bnav-h,64px) + var(--sab,0px) + 14px)}
+}
+@media (min-width:761px){
+  body:has(.sr-mini-bar) .fab{bottom:84px}
+  body:has(.sr-mini-bar) .mini-chat{bottom:146px}
+}
+@media (min-width:900px){
+  body:has(#mt-fab:not([style*="none"])) .toasts.u435{bottom:84px}
+}
+
+/* 11.5 Vùng chạm ≥ 44px trên màn hình cảm ứng */
+@media (pointer:coarse){
+  .btn.sm,.sr-ctrl,.mat-chip,.quick-chips button,.eco-tabs a,.u416-tab,.sr-code-badge{min-height:44px}
+  .u435-x{width:40px;height:40px}
+  .sr-swatch{width:36px;height:36px}
+  .icon-link{width:44px;height:44px}
+  .p-tab{min-height:44px}
+}
+
+/* 11.6 Chế độ tối: khung ảnh đề cương scan giữ nền sáng nhưng dịu mắt, không chói */
+:root[data-theme="dark"] .fig-img{background:#E8ECF3;border-color:var(--line-strong)}
+:root[data-theme="dark"] .sr-canvas-box{border-color:var(--line-strong);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+
+/* 11.7 Giảm chuyển động toàn cục cho các module chưa có (materials, nd, study-rooms, forum) */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+  .av-opt:hover,.sr-ctrl:active,.u032.is-over .u032-zone,.u425-go:hover,.u401-b:hover,.u403-go:hover{transform:none!important}
 }

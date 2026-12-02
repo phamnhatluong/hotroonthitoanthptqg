@@ -44,7 +44,7 @@
     var el = h('div', { class: 'small muted', role: 'status', 'aria-live': 'polite', style: { margin: '6px 0' } }, 'Đang gửi điểm về hệ thống…');
     var run = function () {
       el.className = 'small muted'; el.textContent = 'Đang gửi điểm về hệ thống…';
-      push(r).then(function (x) { if (x === 'ok') { el.className = 'small'; el.textContent = '✔ Điểm và tên của bạn đã được gửi về hệ thống' + (r.pendingSelfGrade ? ' (câu tự luận chưa chấm sẽ được cập nhật khi có điểm).' : '.'); } else el.textContent = ''; })
+      push(r).then(function (x) { if (x === 'ok') { el.className = 'small'; App.clear(el).appendChild(App.icon('check')); el.appendChild(document.createTextNode(' Điểm và tên của bạn đã được gửi về hệ thống' + (r.pendingSelfGrade ? ' (câu tự luận chưa chấm sẽ được cập nhật khi có điểm).' : '.'))); } else el.textContent = ''; })
         .catch(function (e) { el.className = 'small'; el.style.color = 'var(--bad)'; el.textContent = ''; el.appendChild(document.createTextNode('Chưa gửi được điểm: ' + e.message + ' ')); el.appendChild(h('button', { class: 'btn sm', type: 'button', onclick: run }, 'Gửi lại')); });
     };
     run(); return el;

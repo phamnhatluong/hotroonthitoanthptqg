@@ -7,7 +7,7 @@
     if (!meta) return null; var out = h('div', { class: 'row', style: { marginTop: '6px' } });
     if (meta.mock) out.appendChild(h('span', { class: 'tag warn' }, 'MOCK – không phải AI thật'));
     var v = meta.verification;
-    if (v) out.appendChild(h('span', { class: 'tag ' + (v.status === 'verified' ? 'ok' : v.status === 'failed' ? 'bad' : 'warn'), title: v.detail }, v.status === 'verified' ? '✓ Máy đã tự kiểm tra ' + v.passed + '/' + v.total + ' phép thử số học' : v.status === 'failed' ? '✗ Có phép thử không đạt – đừng tin kết quả này' : 'Chưa kiểm chứng được – hãy đối chiếu với lời giải/đáp án'));
+    if (v) out.appendChild(h('span', { class: 'tag ' + (v.status === 'verified' ? 'ok' : v.status === 'failed' ? 'bad' : 'warn'), title: v.detail }, App.icon(v.status === 'verified' ? 'check' : v.status === 'failed' ? 'x' : 'alert'), v.status === 'verified' ? 'Máy đã tự kiểm tra ' + v.passed + '/' + v.total + ' phép thử số học' : v.status === 'failed' ? 'Có phép thử không đạt – đừng tin kết quả này' : 'Chưa kiểm chứng được – hãy đối chiếu với lời giải/đáp án'));
     return out;
   }
 

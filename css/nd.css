@@ -41,7 +41,7 @@ a.nd-hero { text-decoration: none; color: inherit; margin-bottom: 14px; }
 .ai-grade .alert { margin: 0; }
 
 /* Ảnh đề cương nguyên bản */
-.fig-img { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px; overflow-x: auto; }
+.fig-img { background: #FFFFFF; border: 1px solid var(--line); border-radius: 12px; padding: 8px; overflow-x: auto; }
 .fig-img img.dc-img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
 .fig svg { max-width: 100%; height: auto; }
 /* Hai nút chính của mục luyện thi Nguyễn Du */
@@ -117,16 +117,16 @@ label.tos input[aria-invalid=true] { outline: 2px solid var(--bad); outline-offs
 .msg-row { display: flex; gap: 8px; align-items: flex-end; max-width: min(86%, 600px); align-self: flex-start; }
 .msg-row .msg { max-width: 100%; }
 .msg-img { display: block; max-width: 240px; max-height: 240px; border-radius: 10px; cursor: zoom-in; margin-top: 4px; }
-.notif-panel { position: fixed; top: 58px; right: 12px; width: min(380px, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto; z-index: 300; padding: 0; box-shadow: 0 12px 40px rgba(0, 0, 0, .25); }
+.notif-panel { position: fixed; top: 58px; right: 12px; width: min(380px, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto; z-index: 56; padding: 0; box-shadow: var(--shadow-lg); }
 .notif-item { display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .notif-item:hover { background: var(--surface2); }
 .notif-item.unread { background: var(--accent-soft); }
 #mt-bell { position: relative; }
 .bell-badge { position: absolute; top: -4px; right: -4px; }
-.fab { position: fixed; right: 16px; bottom: 18px; z-index: 250; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(0, 0, 0, .28); cursor: pointer; }
+.fab { position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 50; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--shadow-lg); cursor: pointer; touch-action: manipulation; }
 .fab .ico { width: 24px; height: 24px; }
 .fab .nav-badge { position: absolute; top: -2px; right: -2px; }
-.mini-chat { position: fixed; right: 16px; bottom: 80px; z-index: 250; width: min(340px, calc(100vw - 24px)); height: min(440px, 62vh); display: flex; flex-direction: column; padding: 0; overflow: hidden; box-shadow: 0 12px 40px rgba(0, 0, 0, .3); }
+.mini-chat { position: fixed; right: 16px; bottom: 80px; z-index: 52; width: min(340px, calc(100vw - 24px)); height: min(440px, 62vh); display: flex; flex-direction: column; padding: 0; overflow: hidden; box-shadow: var(--shadow-lg); }
 .mini-msgs { flex: 1; min-height: 0; }
 .mini-chat .chat-input textarea { min-height: 36px; height: 36px; }
 @media (max-width: 760px) { .fab { bottom: 76px; } .mini-chat { bottom: 138px; } }
@@ -150,4 +150,9 @@ label.tos input[aria-invalid=true] { outline: 2px solid var(--bad); outline-offs
   .bnav .ico { width: 26px; height: 26px; }
   .bnav a span, .bnav button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bnav .nav-badge { position: absolute; top: 4px; right: 18%; margin-left: 0; }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .av-opt, .forum-card, .chat-item, .fab, .mini-chat { transition-duration: .001ms !important; animation-duration: .001ms !important; }
 }

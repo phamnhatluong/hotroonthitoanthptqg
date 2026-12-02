@@ -22,7 +22,7 @@
     var pad = Math.max(3, Math.round((size || 40) * 0.09)); wrap.style.padding = pad + 'px';
     if (!d.rainbow) wrap.style.background = 'linear-gradient(135deg,' + d.c1 + ',' + d.c2 + ')';
     if (d.glow && !d.rainbow) wrap.style.boxShadow = '0 0 0 1px ' + d.c1 + '55,0 0 12px ' + d.c2 + 'aa';
-    wrap.appendChild(node); if (d.star) wrap.appendChild(h('span', { class: 'eco-star', 'aria-hidden': 'true' }, '★')); return wrap;
+    wrap.appendChild(node); if (d.star) wrap.appendChild(h('span', { class: 'eco-star', 'aria-hidden': 'true' }, App.icon('star'))); return wrap;
   };
   /** Tên hiển thị kèm hiệu ứng, huy hiệu, danh hiệu. eq = đối tượng equipped. */
   UI.nameEl = function (name, eq, opt) {
@@ -45,11 +45,11 @@
     else if (it.cat === 'badge') box.appendChild(h('span', { class: 'eco-emoji' }, d.emoji));
     else if (it.cat === 'title') box.appendChild(h('span', { class: 'tag' }, d.text));
     else if (it.cat === 'pack') { var BL = (window.MTWorldData && MTWorldData.BLOCKS) || {}; var row = h('div', { class: 'eco-blocks' }); (d.blocks || []).forEach(function (b) { var bl = BL[b]; row.appendChild(h('span', { class: 'eco-blk', title: bl ? bl.name : b, style: { background: bl ? 'rgb(' + bl.c.join(',') + ')' : '#888' } })); }); box.appendChild(row); }
-    else if (it.cat === 'blueprint') box.appendChild(h('span', { class: 'eco-emoji' }, d.bp === 'tower' ? '🗼' : d.bp === 'bridge' ? '🌉' : '🏠'));
+    else if (it.cat === 'blueprint') box.appendChild(h('span', { class: 'eco-emoji' }, App.icon(d.bp === 'tower' ? 'cube' : d.bp === 'bridge' ? 'blueprint' : 'home')));
     else if (it.cat === 'skin') { var f = h('span', { class: 'eco-fig' }, h('i', { style: { background: 'rgb(' + d.head.join(',') + ')' } }), h('b', { style: { background: 'rgb(' + d.body.join(',') + ')', borderColor: 'rgb(' + d.accent.join(',') + ')' } })); box.appendChild(f); }
     else if (it.cat === 'pet') box.appendChild(h('span', { class: 'eco-pet', style: { background: 'rgb(' + d.color.join(',') + ')' } }));
     else if (it.cat === 'island') box.appendChild(h('div', { class: 'eco-isl' }, h('i', { style: { background: 'rgb(' + d.grass.join(',') + ')' } }), h('b', { style: { background: 'rgb(' + d.dirt.join(',') + ')' } })));
-    else if (it.cat === 'fx') box.appendChild(h('span', { class: 'eco-emoji' }, '✨'));
+    else if (it.cat === 'fx') box.appendChild(h('span', { class: 'eco-emoji' }, App.icon('star')));
     else box.appendChild(App.icon('shield'));
     return box;
   };
@@ -133,14 +133,14 @@
       var L = ledgerIndex(rows), nx = E.nextRank(S.pr), g = h('div', { class: 'eco-grid' });
       var left = h('div', { class: 'card eco-hero' }, ring(S.pr, S.rank.color), h('div', { class: 'col', style: { gap: '6px' } },
         h('div', { class: 'eco-rank', style: { color: S.rank.color } }, S.rank.name), h('div', { class: 'small muted' }, S.mastered + '/' + E.SKILLS.length + ' kỹ năng đã làm chủ · ' + S.attempts + ' bài thi hợp lệ'),
-        nx ? h('div', { class: 'small' }, 'Cấp kế tiếp: ', h('b', null, nx.name), ' ở ', nx.min + '%') : h('div', { class: 'small' }, '🎉 Bạn là Huyền thoại hoàn hảo!'),
+        nx ? h('div', { class: 'small' }, 'Cấp kế tiếp: ', h('b', null, nx.name), ' ở ', nx.min + '%') : h('div', { class: 'small' }, App.icon('trophy'), ' Bạn là Huyền thoại hoàn hảo!'),
         h('div', { class: 'eco-bar' }, h('i', { style: { width: Math.min(100, nx ? (S.pr - E.rankOf(S.pr).min) / (nx.min - E.rankOf(S.pr).min) * 100 : 100) + '%' } })),
         h('div', { class: 'row' }, h('a', { class: 'btn pri', href: '#/rewards/mastery' }, App.icon('target'), 'Làm chủ kỹ năng'), h('a', { class: 'btn', href: '#/rewards/how-to-earn' }, 'Cách kiếm điểm'))));
-      var perks = h('div', { class: 'card' }, h('h3', { style: { margin: '0 0 8px' } }, 'Đặc quyền của bạn'), h('ul', { class: 'eco-perks' }, E.RANKS.map(function (r) { var on = S.hiRank >= r.n; return h('li', { class: on ? 'on' : '' }, h('b', { style: { color: r.color } }, r.name, ' ', h('span', { class: 'muted small' }, '(' + r.min + '%)')), h('div', { class: 'small' }, (on ? '✔ ' : '🔒 ') + r.perks.join(' · '))); })), h('div', { class: 'small muted' }, 'Cấp bậc đã đạt và vật phẩm đã mua được giữ lâu dài, kể cả khi Perfect Rate thay đổi.'));
-      var recent = h('div', { class: 'card' }, h('h3', { style: { margin: '0 0 8px' } }, 'Phần thưởng gần đây'), rows.length ? h('ul', { class: 'eco-list' }, rows.slice(0, 6).map(txRow)) : h('div', { class: 'muted small' }, 'Chưa có giao dịch. Hãy làm một bài thi hợp lệ để nhận PP đầu tiên.'), h('a', { class: 'small', href: '#/rewards/history' }, 'Xem toàn bộ lịch sử →'));
+      var perks = h('div', { class: 'card' }, h('h3', { style: { margin: '0 0 8px' } }, 'Đặc quyền của bạn'), h('ul', { class: 'eco-perks' }, E.RANKS.map(function (r) { var on = S.hiRank >= r.n; return h('li', { class: on ? 'on' : '' }, h('b', { style: { color: r.color } }, r.name, ' ', h('span', { class: 'muted small' }, '(' + r.min + '%)')), h('div', { class: 'small' }, App.icon(on ? 'check' : 'lock'), ' ' + r.perks.join(' · '))); })), h('div', { class: 'small muted' }, 'Cấp bậc đã đạt và vật phẩm đã mua được giữ lâu dài, kể cả khi Perfect Rate thay đổi.'));
+      var recent = h('div', { class: 'card' }, h('h3', { style: { margin: '0 0 8px' } }, 'Phần thưởng gần đây'), rows.length ? h('ul', { class: 'eco-list' }, rows.slice(0, 6).map(txRow)) : h('div', { class: 'muted small' }, 'Chưa có giao dịch. Hãy làm một bài thi hợp lệ để nhận PP đầu tiên.'), h('a', { class: 'small', href: '#/rewards/history' }, 'Xem toàn bộ lịch sử ', App.icon('right')));
       var qs = ['daily_learning', 'daily_world', 'daily_building', 'weekly_goal', 'streak7', 'weekly_adventure'].map(function (s) { return questCard(s, questState(s, S, L)); });
       var eqs = Object.keys(S.equipped || {}).map(function (k) { var it = item(S.equipped[k]); return it ? h('span', { class: 'tag' }, (SLOT_LABEL[k] || k) + ': ' + it.name) : null; });
-      var equipped = h('div', { class: 'card' }, h('h3', { style: { margin: '0 0 8px' } }, 'Đang sử dụng'), eqs.length ? h('div', { class: 'row' }, eqs) : h('div', { class: 'muted small' }, 'Chưa trang bị gì. Mua ở Cửa hàng rồi trang bị ở Kho đồ.'), h('a', { class: 'small', href: '#/rewards/inventory' }, 'Mở Kho đồ →'));
+      var equipped = h('div', { class: 'card' }, h('h3', { style: { margin: '0 0 8px' } }, 'Đang sử dụng'), eqs.length ? h('div', { class: 'row' }, eqs) : h('div', { class: 'muted small' }, 'Chưa trang bị gì. Mua ở Cửa hàng rồi trang bị ở Kho đồ.'), h('a', { class: 'small', href: '#/rewards/inventory' }, 'Mở Kho đồ ', App.icon('right')));
       g.appendChild(left); g.appendChild(perks); g.appendChild(recent); g.appendChild(equipped);
       var wrap = h('div'); wrap.appendChild(g); wrap.appendChild(h('h2', null, 'Nhiệm vụ đang thực hiện')); wrap.appendChild(h('div', { class: 'eco-quests' }, qs)); return wrap;
     });
@@ -273,7 +273,7 @@
   function skillCard(S, s, extra) {
     var st = (S.mastery[s.id] && S.mastery[s.id].state) || 'none';
     return h('div', { class: 'card eco-skill ' + st }, h('div', { class: 'row sp' }, h('b', null, s.name), h('span', { class: 'tag ' + (st === 'mastered' ? 'ok' : st === 'r1' ? 'warn' : '') }, STATE_VI[st])), h('div', { class: 'small muted' }, s.lessonName + (extra ? ' · ' + extra : '')),
-      st === 'mastered' ? h('div', { class: 'small' }, '✔ Đã xác nhận') : h('a', { class: 'btn sm pri', href: '#/rewards/mastery/' + E.skillKey(s.id) }, st === 'r1' ? 'Thử lại vòng 2' : 'Bắt đầu thử thách'));
+      st === 'mastered' ? h('div', { class: 'small' }, App.icon('check'), ' Đã xác nhận') : h('a', { class: 'btn sm pri', href: '#/rewards/mastery/' + E.skillKey(s.id) }, st === 'r1' ? 'Thử lại vòng 2' : 'Bắt đầu thử thách'));
   }
   App.route('/rewards/mastery/:key', gate('#/rewards/mastery', function (S, root, p) {
     var skill = E.SKILL_BY_ID[E.skillFromKey(p.key)]; if (!skill) return App.empty('alert', 'Không tìm thấy kỹ năng', '', h('a', { class: 'btn', href: '#/rewards/mastery' }, 'Quay lại'));
@@ -305,21 +305,21 @@
               if (r.correct) right++; App.clear(area);
               area.appendChild(h('div', { class: 'alert ' + (r.correct ? 'good' : 'bad') }, r.correct ? 'Chính xác!' : 'Chưa đúng — hãy xem lời giải.'));
               var rb = App.questionBlock({ question: qs, saved: { answer: a } }, { readOnly: true, result: { answer: a, correct: r.correct, score: null, reveal: r.reveal } }); area.appendChild(rb.el); var d = rb.el.querySelector('details'); if (d) d.open = !r.correct;
-              area.appendChild(h('button', { class: 'btn pri lg block', type: 'button', onclick: function () { i++; if (i < 5) ask(); else endRound(); } }, i < 4 ? 'Câu tiếp theo →' : 'Xem kết quả vòng ' + n));
+              area.appendChild(h('button', { class: 'btn pri lg block', type: 'button', onclick: function () { i++; if (i < 5) ask(); else endRound(); } }, i < 4 ? 'Câu tiếp theo' : 'Xem kết quả vòng ' + n, App.icon('right')));
             }).catch(function (e) { App.toast(e.message, 'err'); });
           }
           area.appendChild(blk.el); area.appendChild(chk);
         }).catch(function (e) { App.clear(area).appendChild(App.errorBox(e, ask)); });
       }
       function endRound() {
-        if (n === 1) { res.r1 = right; if (right >= E.MC.need) { App.clear(area).appendChild(h('div', { class: 'card col', style: { alignItems: 'center', textAlign: 'center' } }, h('h2', { style: { margin: 0 } }, 'Vòng 1: ' + right + '/5 ✔'), h('div', null, 'Xuất sắc! Sang vòng 2 với 5 câu mới khác.'), h('button', { class: 'btn pri lg', type: 'button', onclick: function () { round(2); } }, 'Bắt đầu vòng 2'))); return; } finish(); }
+        if (n === 1) { res.r1 = right; if (right >= E.MC.need) { App.clear(area).appendChild(h('div', { class: 'card col', style: { alignItems: 'center', textAlign: 'center' } }, h('h2', { style: { margin: 0 } }, 'Vòng 1: ' + right + '/5 câu đúng'), h('div', null, 'Xuất sắc! Sang vòng 2 với 5 câu mới khác.'), h('button', { class: 'btn pri lg', type: 'button', onclick: function () { round(2); } }, 'Bắt đầu vòng 2'))); return; } finish(); }
         else { res.r2 = right; finish(); }
       }
       function finish() {
         App.clear(area).appendChild(App.loading(1));
         M.saveChallenge(skill.id, res.r1, res.r2).then(function (r) {
           App.clear(area); var win = r.state === 'mastered';
-          area.appendChild(h('div', { class: 'card col eco-mc-end ' + (win ? 'win' : '') }, h('h2', { style: { margin: 0 } }, win ? '🎉 Đã làm chủ: ' + skill.name : r.state === 'r1' ? 'Qua vòng 1 — chưa qua vòng 2' : 'Chưa đạt lần này'),
+          area.appendChild(h('div', { class: 'card col eco-mc-end ' + (win ? 'win' : '') }, h('h2', { style: { margin: 0 } }, win ? 'Đã làm chủ: ' + skill.name : r.state === 'r1' ? 'Qua vòng 1 — chưa qua vòng 2' : 'Chưa đạt lần này'),
             h('div', null, 'Vòng 1: ' + res.r1 + '/5' + (res.r2 !== null ? ' · Vòng 2: ' + res.r2 + '/5' : '')), h('div', null, 'Perfect Rate: ', h('b', null, r.pr.toFixed(1) + '%'), ' · ', h('b', { style: { color: r.rank.color } }, r.rank.name)),
             win ? h('div', { class: 'small' }, 'Phần thưởng PP đã được ghi vào ví (nếu đây là lần đầu làm chủ kỹ năng này).') : h('div', { class: 'small muted' }, 'Hãy ôn lại bài rồi thử lại — các câu sẽ khác hoàn toàn.'),
             h('div', { class: 'row' }, win ? null : h('a', { class: 'btn', href: '#/lesson/' + skill.lesson }, 'Ôn lại bài học'), h('a', { class: 'btn pri', href: win ? '#/rewards/mastery' : '#/rewards/mastery/' + p.key }, win ? 'Kỹ năng khác' : 'Thử lại'), h('a', { class: 'btn', href: '#/rewards' }, 'Rewards Center'))));
@@ -349,7 +349,7 @@
         if (o.awarded && o.awarded.length) box.appendChild(h('div', { class: 'row' }, o.awarded.map(function (x) { return h('span', { class: 'tag ok' }, '+' + x.amount + ' ' + x.cur.toUpperCase() + ' · ' + srcLabel(x.id.split(':')[0])); })));
         if (o.repeat) box.appendChild(h('div', { class: 'small muted' }, 'Bài thi này đã được ghi nhận trước đó.'));
         if (o.weak.length) { box.appendChild(h('div', { style: { marginTop: '8px' } }, h('b', null, 'Kỹ năng cần khắc phục:'))); box.appendChild(h('ul', { class: 'eco-list' }, o.weak.slice(0, 6).map(function (w) { var s = E.SKILL_BY_ID[w.skill]; return h('li', { class: 'eco-tx' }, h('div', null, h('b', null, s.name), h('div', { class: 'small muted' }, w.wrong + '/' + w.n + ' câu sai · ' + s.lessonName)), h('a', { class: 'btn sm pri', href: '#/rewards/mastery/' + E.skillKey(w.skill) }, 'Khắc phục')); }))); }
-        else if (o.valid) box.appendChild(h('div', { class: 'small' }, 'Không có kỹ năng nào cần khắc phục thêm. 👏'));
+        else if (o.valid) box.appendChild(h('div', { class: 'small' }, 'Không có kỹ năng nào cần khắc phục thêm.'));
       }).catch(function (e) { App.clear(box); box.appendChild(h('div', { class: 'small muted' }, 'Chưa ghi nhận được thành tích: ' + (e && e.message || 'lỗi'))); });
     } catch (e) { return null; }
     return box;
@@ -367,11 +367,11 @@
     var box = h('div'); wrap.appendChild(box); box.appendChild(App.loading(3));
     M.board(kind, scope).then(function (b) {
       App.clear(box);
-      if (!b.rows.length) { box.appendChild(App.empty('trend', 'Chưa có ai trong bảng này', scope === 'friends' ? 'Hãy kết bạn (★) từ bảng "Toàn hệ thống" để theo dõi bạn bè.' : 'Hãy là người đầu tiên: làm bài thi hợp lệ và làm chủ một kỹ năng.', h('a', { class: 'btn pri', href: '#/rewards/mastery' }, 'Làm chủ kỹ năng'))); return; }
+      if (!b.rows.length) { box.appendChild(App.empty('trend', 'Chưa có ai trong bảng này', scope === 'friends' ? 'Hãy kết bạn (nút ngôi sao) từ bảng "Toàn hệ thống" để theo dõi bạn bè.' : 'Hãy là người đầu tiên: làm bài thi hợp lệ và làm chủ một kỹ năng.', h('a', { class: 'btn pri', href: '#/rewards/mastery' }, 'Làm chủ kỹ năng'))); return; }
       var top = b.rows.slice(0, 3), pod = h('div', { class: 'eco-podium' }, top.map(function (x) { return h('a', { class: 'eco-pod p' + x._pos, href: '#/u/' + x.uid }, h('div', { class: 'eco-medal' }, ['🥇', '🥈', '🥉'][x._pos - 1] || '#' + x._pos), rowAva(x, 54), h('b', null, UI.nameEl(x.name, x.equipped, { noTitle: true })), h('div', { class: 'small muted' }, b.fmt(x[b.field] || 0))); }));
       box.appendChild(pod);
       var list = h('ol', { class: 'eco-board', start: 1 }), me = App.state.user.uid;
-      b.rows.slice(0, 100).forEach(function (x) { var isMe = x.uid === me; list.appendChild(h('li', { class: 'eco-brow' + (isMe ? ' me' : '') }, h('span', { class: 'eco-pos' }, x._pos), h('a', { class: 'eco-who', href: '#/u/' + x.uid }, rowAva(x, 36), h('span', null, UI.nameEl(x.name, x.equipped), h('div', { class: 'small muted' }, [x.className, x.school, E.RANKS[(x.rank || 1) - 1].name].filter(Boolean).join(' · ')))), h('b', { class: 'eco-val' }, b.fmt(x[b.field] || 0)), isMe ? h('span', { class: 'tag ok' }, 'Bạn') : h('button', { class: 'btn ghost sm', type: 'button', title: 'Thêm vào bạn bè', 'aria-label': 'Kết bạn với ' + x.name, onclick: function (e) { var el = e.currentTarget; M.addFriend(x.uid).then(function () { el.textContent = '✔'; el.disabled = true; App.toast('Đã thêm ' + x.name + ' vào bạn bè.', 'ok'); }).catch(function (er) { App.toast(er.message, 'err'); }); } }, '★'))); });
+      b.rows.slice(0, 100).forEach(function (x) { var isMe = x.uid === me; list.appendChild(h('li', { class: 'eco-brow' + (isMe ? ' me' : '') }, h('span', { class: 'eco-pos' }, x._pos), h('a', { class: 'eco-who', href: '#/u/' + x.uid }, rowAva(x, 36), h('span', null, UI.nameEl(x.name, x.equipped), h('div', { class: 'small muted' }, [x.className, x.school, E.RANKS[(x.rank || 1) - 1].name].filter(Boolean).join(' · ')))), h('b', { class: 'eco-val' }, b.fmt(x[b.field] || 0)), isMe ? h('span', { class: 'tag ok' }, 'Bạn') : h('button', { class: 'btn ghost sm', type: 'button', title: 'Thêm vào bạn bè', 'aria-label': 'Kết bạn với ' + x.name, onclick: function (e) { var el = e.currentTarget; M.addFriend(x.uid).then(function () { App.clear(el).appendChild(App.icon('check')); el.disabled = true; App.toast('Đã thêm ' + x.name + ' vào bạn bè.', 'ok'); }).catch(function (er) { App.toast(er.message, 'err'); }); } }, App.icon('star')))); });
       box.appendChild(h('div', { class: 'card' }, list));
       if (b.me && b.me._pos > 100) box.appendChild(h('div', { class: 'card eco-brow me' }, h('span', { class: 'eco-pos' }, b.me._pos), h('b', null, 'Bạn'), h('b', { class: 'eco-val' }, b.fmt(b.me[b.field] || 0))));
       else if (!b.me) box.appendChild(h('div', { class: 'alert' }, (S.pub && S.pub.hidden) ? 'Bạn đang ẩn hồ sơ khỏi Rank Arena (đổi ở Kho đồ).' : 'Bạn chưa có trong bảng này. ' + rules[kind]));

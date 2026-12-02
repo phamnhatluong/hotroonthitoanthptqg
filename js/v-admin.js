@@ -95,7 +95,7 @@
         var tb = h('table', { class: 't' }, h('thead', null, h('tr', null, ['ID', 'Đề', 'Bài', 'Mức', 'Loại', 'Nguồn', 'Trạng thái', ''].map(function (x) { return h('th', null, x); })))); var b = h('tbody');
         r.rows.forEach(function (x) { b.appendChild(h('tr', null, h('td', null, x.id), h('td', { style: { maxWidth: '300px' } }, x.stem.slice(0, 80)), h('td', null, x.lesson), h('td', null, x.level), h('td', null, x.type), h('td', null, x.origin), h('td', null, h('span', { class: 'tag ' + (x.moderation === 'approved' ? 'ok' : 'warn') }, x.moderation), ' ', h('span', { class: 'tag ' + (x.verification_status === 'verified' ? 'ok' : 'warn') }, x.verification_status)), h('td', null, h('button', { class: 'btn sm', onclick: function () { detail(x.id); } }, 'Xem')))); });
         tb.appendChild(b); list.appendChild(h('div', { class: 'tbl-wrap' }, tb));
-        list.appendChild(h('div', { class: 'row' }, h('button', { class: 'btn sm', disabled: f.offset === 0 || null, onclick: function () { f.offset = Math.max(0, f.offset - 20); load(); } }, '← Trước'), h('button', { class: 'btn sm', disabled: f.offset + 20 >= r.total || null, onclick: function () { f.offset += 20; load(); } }, 'Sau →')));
+        list.appendChild(h('div', { class: 'row' }, h('button', { class: 'btn sm', disabled: f.offset === 0 || null, onclick: function () { f.offset = Math.max(0, f.offset - 20); load(); } }, App.icon('left'), 'Trước'), h('button', { class: 'btn sm', disabled: f.offset + 20 >= r.total || null, onclick: function () { f.offset += 20; load(); } }, 'Sau', App.icon('right'))));
       }).catch(function (e) { App.clear(list).appendChild(App.errorBox(e)); });
     }
     function detail(id) {

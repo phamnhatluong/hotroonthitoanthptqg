@@ -144,7 +144,7 @@
   var F = { open: false, unsub: null, box: null, fab: null, onKey: null };
   function ensureFab() {
     var u = App.state.user, inExam = document.body.classList.contains('focus') || /^#\/attempt\//.test(location.hash);
-    var show = u && u.uid && u.profileOk !== false && !document.body.classList.contains('gate') && !inExam && !/^#\/chat/.test(location.hash);
+    var show = u && u.uid && u.profileOk !== false && !document.body.classList.contains('gate') && !inExam && !/^#\/(chat|room\/|world)/.test(location.hash);
     if (!show) { if (F.fab) { F.fab.style.display = 'none'; } if (F.box) closeMini(); return; }
     if (!F.fab) { F.fab = h('button', { id: 'mt-fab', class: 'fab', type: 'button', 'aria-label': 'Mở hộp chat nhanh', 'data-tip': 'Chat nhanh', onclick: function () { F.open ? closeMini(true) : openMini(); } }, App.icon('chat')); document.body.appendChild(F.fab); }
     F.fab.style.display = ''; var b = F.fab.querySelector('.nav-badge'); if (S.dmBadge > 0) { if (!b) { b = h('span', { class: 'nav-badge' }); F.fab.appendChild(b); } b.textContent = S.dmBadge > 9 ? '9+' : String(S.dmBadge); } else if (b) b.remove();

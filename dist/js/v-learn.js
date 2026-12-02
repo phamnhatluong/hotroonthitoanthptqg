@@ -116,8 +116,8 @@
       App.get('/api/curriculum').then(function (cu) {
         var flat = []; cu.grades.forEach(function (g) { g.chapters.forEach(function (ch) { ch.lessons.forEach(function (x) { flat.push(x); }); }); });
         var i = flat.map(function (x) { return x.code; }).indexOf(p.code); if (i < 0) return;
-        if (i > 0) nav.appendChild(h('a', { class: 'pv', href: '#/lesson/' + flat[i - 1].code, rel: 'prev' }, h('small', null, '← Bài trước'), h('b', null, flat[i - 1].name)));
-        if (i < flat.length - 1) nav.appendChild(h('a', { class: 'nx', href: '#/lesson/' + flat[i + 1].code, rel: 'next' }, h('small', null, 'Bài sau →'), h('b', null, flat[i + 1].name)));
+        if (i > 0) nav.appendChild(h('a', { class: 'pv', href: '#/lesson/' + flat[i - 1].code, rel: 'prev' }, h('small', null, App.icon('left'), ' Bài trước'), h('b', null, flat[i - 1].name)));
+        if (i < flat.length - 1) nav.appendChild(h('a', { class: 'nx', href: '#/lesson/' + flat[i + 1].code, rel: 'next' }, h('small', null, 'Bài sau ', App.icon('right')), h('b', null, flat[i + 1].name)));
       }).catch(function () {});
       var acts = h('div', { class: 'lactions' });
       acts.appendChild(h('a', { class: 'btn pri', href: '#/tutor?lesson=' + l.code }, App.icon('chat'), 'Hỏi gia sư AI'));

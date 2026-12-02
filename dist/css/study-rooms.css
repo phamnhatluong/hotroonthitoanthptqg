@@ -745,3 +745,8 @@
 body.focus .sr-mini-bar {
   display: none !important;
 }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .sr-page *, .sr-call-shell *, .sr-mini-bar { transition-duration: .001ms !important; animation-duration: .001ms !important; }
+}

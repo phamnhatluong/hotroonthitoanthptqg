@@ -29,7 +29,7 @@
   function likeBtn(A, ref, item, notif) {
     var M = S.me(), liked = function () { return (item.likes || []).indexOf(M.uid) >= 0; };
     var b = h('button', { class: 'btn sm like-btn', type: 'button', 'aria-pressed': 'false' });
-    function paint() { var on = liked(); b.className = 'btn sm like-btn' + (on ? ' on' : ''); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = (on ? '👍 Đã thích' : '👍 Thích') + ((item.likes || []).length ? ' · ' + item.likes.length : ''); }
+    function paint() { var on = liked(); b.className = 'btn sm like-btn' + (on ? ' on' : ''); b.setAttribute('aria-pressed', on ? 'true' : 'false'); App.clear(b); b.appendChild(App.icon('thumbup')); b.appendChild(document.createTextNode((on ? 'Đã thích' : 'Thích') + ((item.likes || []).length ? ' · ' + item.likes.length : ''))); }
     b.addEventListener('click', function (e) {
       e.stopPropagation(); if (S.wait('like', 300)) return; var adding = !liked(); item.likes = item.likes || [];
       if (adding) item.likes = item.likes.concat([M.uid]); else item.likes = item.likes.filter(function (x) { return x !== M.uid; }); paint();
@@ -43,10 +43,10 @@
     var snippet = String(p.body || '').replace(/\s+/g, ' ').slice(0, 220);
     var ref = A.F.doc(A.db, 'forumPosts', p.id);
     var card = h('div', { class: 'card forum-card lift', role: 'article' },
-      h('div', { class: 'row', style: { gap: '10px', alignItems: 'center' } }, S.ava(p, 40), h('div', { style: { minWidth: 0 } }, h('div', null, S.nameLink(p)), h('div', { class: 'small muted' }, ago(p.createdAt) + (p.editedAt ? ' · đã sửa' : ''))), h('span', { style: { marginLeft: 'auto', display: 'flex', gap: '6px' } }, p.pinned ? h('span', { class: 'tag warn' }, '📌 Ghim') : null, h('span', { class: 'tag' }, catName(p.category)))),
+      h('div', { class: 'row', style: { gap: '10px', alignItems: 'center' } }, S.ava(p, 40), h('div', { style: { minWidth: 0 } }, h('div', null, S.nameLink(p)), h('div', { class: 'small muted' }, ago(p.createdAt) + (p.editedAt ? ' · đã sửa' : ''))), h('span', { style: { marginLeft: 'auto', display: 'flex', gap: '6px' } }, p.pinned ? h('span', { class: 'tag warn' }, App.icon('pin'), 'Ghim') : null, h('span', { class: 'tag' }, catName(p.category)))),
       h('div', { class: 'forum-title' }, p.title), h('div', { class: 'muted forum-snippet' }, snippet + (p.body && p.body.length > 220 ? '…' : '')),
       S.isUrl(p.imageUrl) ? S.imgEl(p.imageUrl, 'post-img') : null,
-      h('div', { class: 'row small', style: { gap: '8px', flexWrap: 'wrap', alignItems: 'center' } }, likeBtn(A, ref, p, function () { S.notify(A, p.uid, 'like', { postId: p.id, postTitle: p.title }); }), h('span', { class: 'muted' }, '💬 ' + (p.commentCount || 0) + ' bình luận')));
+      h('div', { class: 'row small', style: { gap: '8px', flexWrap: 'wrap', alignItems: 'center' } }, likeBtn(A, ref, p, function () { S.notify(A, p.uid, 'like', { postId: p.id, postTitle: p.title }); }), h('span', { class: 'muted row-ic' }, App.icon('chat'), (p.commentCount || 0) + ' bình luận')));
     card.addEventListener('click', function (e) { if (e.target.closest('button,a,img')) return; App.go('#/forum/post/' + p.id); });
     return card;
   };
@@ -66,7 +66,7 @@
         var title = h('input', { type: 'text', maxlength: 150, placeholder: 'Tiêu đề (ví dụ: Cách tìm GTLN của hàm trên đoạn?)', 'aria-label': 'Tiêu đề' });
         var body = h('textarea', { rows: 5, maxlength: 5000, placeholder: 'Nội dung bài viết…', 'aria-label': 'Nội dung' });
         var img = { blob: null }, prev = h('div'), msg = h('div', { class: 'small', role: 'alert' });
-        var pick = h('button', { class: 'btn sm', type: 'button', onclick: function () { S.pickImage({ max: 1280, maxBytes: 700 * 1024 }).then(function (b) { img.blob = b; App.clear(prev); var u = URL.createObjectURL(b); prev.appendChild(h('div', { class: 'row', style: { gap: '8px', alignItems: 'center' } }, h('img', { src: u, alt: 'Ảnh xem trước', style: { maxHeight: '120px', borderRadius: '10px' } }), h('button', { class: 'btn sm', type: 'button', onclick: function () { img.blob = null; App.clear(prev); } }, 'Bỏ ảnh'))); }).catch(function (e) { if (e.message !== 'cancel') msg.textContent = e.message; }); } }, '🖼 Thêm ảnh');
+        var pick = h('button', { class: 'btn sm', type: 'button', onclick: function () { S.pickImage({ max: 1280, maxBytes: 700 * 1024 }).then(function (b) { img.blob = b; App.clear(prev); var u = URL.createObjectURL(b); prev.appendChild(h('div', { class: 'row', style: { gap: '8px', alignItems: 'center' } }, h('img', { src: u, alt: 'Ảnh xem trước', style: { maxHeight: '120px', borderRadius: '10px' } }), h('button', { class: 'btn sm', type: 'button', onclick: function () { img.blob = null; App.clear(prev); } }, 'Bỏ ảnh'))); }).catch(function (e) { if (e.message !== 'cancel') msg.textContent = e.message; }); } }, App.icon('image'), 'Thêm ảnh');
         var send = h('button', { class: 'btn pri', type: 'button', onclick: function () {
           msg.textContent = ''; var t = title.value.trim(), b = body.value.trim();
           if (t.length < 3) { msg.textContent = 'Tiêu đề quá ngắn.'; return; } if (b.length < 5) { msg.textContent = 'Nội dung quá ngắn.'; return; }
@@ -105,18 +105,18 @@
         return A.F.getDoc(pref).then(function (d) {
           if (!d.exists()) return App.empty('file', 'Bài viết không tồn tại', 'Có thể bài đã bị xóa.', h('a', { class: 'btn', href: '#/forum' }, 'Về diễn đàn'));
           var post = Object.assign({ id: d.id }, d.data()); post.likes = post.likes || [];
-          root.appendChild(h('a', { class: 'small', href: '#/forum' }, '← Diễn đàn'));
+          root.appendChild(h('a', { class: 'small back-link', href: '#/forum' }, App.icon('left'), 'Diễn đàn'));
           var actions = h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', alignItems: 'center' } });
           actions.appendChild(likeBtn(A, pref, post, function () { S.notify(A, post.uid, 'like', { postId: post.id, postTitle: post.title }); }));
-          if (post.uid !== M.uid) actions.appendChild(h('a', { class: 'btn sm', href: '#/chat?dm=' + post.uid }, '✉ Nhắn riêng'));
-          actions.appendChild(h('button', { class: 'btn sm', type: 'button', onclick: function () { report(A, 'post', { path: 'forumPosts/' + post.id, postId: post.id, uid: post.uid, preview: post.title }); } }, '⚑ Báo cáo'));
-          if (post.uid === M.uid) actions.appendChild(h('button', { class: 'btn sm', type: 'button', onclick: function () { editPost(A, pref, post); } }, '✎ Sửa'));
+          if (post.uid !== M.uid) actions.appendChild(h('a', { class: 'btn sm', href: '#/chat?dm=' + post.uid }, App.icon('mail'), 'Nhắn riêng'));
+          actions.appendChild(h('button', { class: 'btn sm', type: 'button', onclick: function () { report(A, 'post', { path: 'forumPosts/' + post.id, postId: post.id, uid: post.uid, preview: post.title }); } }, App.icon('flag'), 'Báo cáo'));
+          if (post.uid === M.uid) actions.appendChild(h('button', { class: 'btn sm', type: 'button', onclick: function () { editPost(A, pref, post); } }, App.icon('pen'), 'Sửa'));
           if (post.uid === M.uid || M.admin) actions.appendChild(h('button', { class: 'btn sm', type: 'button', onclick: function () {
             App.modal('Xóa bài viết?', h('p', null, 'Bài và các bình luận sẽ không còn hiển thị. Không thể hoàn tác.'), [{ label: 'Hủy' }, { label: 'Xóa', cls: 'pri', onclick: function (close) { A.F.deleteDoc(pref).then(function () { close(); App.toast('Đã xóa bài', 'ok'); App.go('#/forum'); }).catch(function (e) { App.toast(fe(e).message, 'err'); }); } }]);
           } }, 'Xóa'));
           if (M.admin) actions.appendChild(h('button', { class: 'btn sm', type: 'button', onclick: function () { A.F.setDoc(pref, { pinned: !post.pinned }, { merge: true }).then(function () { App.toast(post.pinned ? 'Đã bỏ ghim' : 'Đã ghim bài', 'ok'); App.render(); }).catch(function (e) { App.toast(fe(e).message, 'err'); }); } }, post.pinned ? 'Bỏ ghim' : 'Ghim'));
           root.appendChild(h('div', { class: 'card col', style: { gap: '10px', marginTop: '8px' } },
-            h('div', { class: 'row', style: { gap: '10px', alignItems: 'center' } }, S.ava(post, 44), h('div', null, h('div', null, S.nameLink(post)), h('div', { class: 'small muted' }, App.dt(post.createdAt) + (post.editedAt ? ' · đã sửa' : ''))), h('span', { style: { marginLeft: 'auto', display: 'flex', gap: '6px' } }, post.pinned ? h('span', { class: 'tag warn' }, '📌 Ghim') : null, h('span', { class: 'tag' }, catName(post.category)))),
+            h('div', { class: 'row', style: { gap: '10px', alignItems: 'center' } }, S.ava(post, 44), h('div', null, h('div', null, S.nameLink(post)), h('div', { class: 'small muted' }, App.dt(post.createdAt) + (post.editedAt ? ' · đã sửa' : ''))), h('span', { style: { marginLeft: 'auto', display: 'flex', gap: '6px' } }, post.pinned ? h('span', { class: 'tag warn' }, App.icon('pin'), 'Ghim') : null, h('span', { class: 'tag' }, catName(post.category)))),
             h('h1', { style: { margin: 0, fontSize: '1.5rem' } }, post.title), App.md(post.body, 'forum-body'), S.isUrl(post.imageUrl) ? S.imgEl(post.imageUrl, 'post-img big') : null, actions));
           // ---- bình luận (có trả lời, thích, ảnh)
           var list = h('div', { class: 'col', style: { gap: '10px' } }), cnt = h('h2', { style: { margin: '18px 0 8px' } }, 'Bình luận');
@@ -131,7 +131,7 @@
                 c.body ? App.md(c.body) : null, S.isUrl(c.imageUrl) ? S.imgEl(c.imageUrl, 'post-img') : null,
                 h('div', { class: 'row small', style: { gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '4px' } }, likeBtn(A, cref, c, function () { S.notify(A, c.uid, 'like-comment', { postId: post.id, postTitle: post.title, preview: c.body, key: c.id }); }),
                   h('button', { class: 'linkbtn', type: 'button', onclick: function () { replyTo = { id: c.parentId || c.id, name: c.name }; replyBar.style.display = 'block'; App.clear(replyBar); replyBar.appendChild(document.createTextNode('Đang trả lời ' + (c.name || '') + ' ')); replyBar.appendChild(h('button', { class: 'linkbtn', type: 'button', onclick: function () { replyTo = null; replyBar.style.display = 'none'; } }, '(hủy)')); box.focus(); } }, 'Trả lời'),
-                  c.uid !== M.uid ? h('a', { href: '#/chat?dm=' + c.uid }, '✉') : null,
+                  c.uid !== M.uid ? h('a', { class: 'icon-link', href: '#/chat?dm=' + c.uid, title: 'Nhắn riêng', 'aria-label': 'Nhắn riêng cho ' + (c.name || 'người này') }, App.icon('mail')) : null,
                   h('button', { class: 'linkbtn', type: 'button', onclick: function () { report(A, 'comment', { path: 'forumPosts/' + post.id + '/comments/' + c.id, postId: post.id, uid: c.uid, preview: c.body }); } }, 'Báo cáo'),
                   (c.uid === M.uid || M.admin) ? h('button', { class: 'linkbtn', type: 'button', onclick: function () { A.F.deleteDoc(cref).catch(function (e) { App.toast(fe(e).message, 'err'); }); } }, 'Xóa') : null))));
           }
@@ -143,7 +143,7 @@
             tops.forEach(function (c) { var wrap = h('div', { class: 'col', style: { gap: '6px' } }, commentNode(c, false)); cs.filter(function (r) { return r.parentId === c.id; }).forEach(function (r) { wrap.appendChild(commentNode(r, true)); }); list.appendChild(wrap); });
           }, function (e) { App.clear(list).appendChild(fail(e)); }));
           var msg = h('div', { class: 'small', role: 'alert' }), cimg = { blob: null }, cprev = h('div');
-          var pickC = h('button', { class: 'btn sm', type: 'button', onclick: function () { S.pickImage({ max: 1024, maxBytes: 500 * 1024 }).then(function (b) { cimg.blob = b; App.clear(cprev); cprev.appendChild(h('div', { class: 'row', style: { gap: '8px', alignItems: 'center' } }, h('img', { src: URL.createObjectURL(b), alt: 'Ảnh xem trước', style: { maxHeight: '90px', borderRadius: '8px' } }), h('button', { class: 'btn sm', type: 'button', onclick: function () { cimg.blob = null; App.clear(cprev); } }, 'Bỏ ảnh'))); }).catch(function (e) { if (e.message !== 'cancel') msg.textContent = e.message; }); } }, '🖼 Ảnh');
+          var pickC = h('button', { class: 'btn sm', type: 'button', onclick: function () { S.pickImage({ max: 1024, maxBytes: 500 * 1024 }).then(function (b) { cimg.blob = b; App.clear(cprev); cprev.appendChild(h('div', { class: 'row', style: { gap: '8px', alignItems: 'center' } }, h('img', { src: URL.createObjectURL(b), alt: 'Ảnh xem trước', style: { maxHeight: '90px', borderRadius: '8px' } }), h('button', { class: 'btn sm', type: 'button', onclick: function () { cimg.blob = null; App.clear(cprev); } }, 'Bỏ ảnh'))); }).catch(function (e) { if (e.message !== 'cancel') msg.textContent = e.message; }); } }, App.icon('image'), 'Ảnh');
           var send = h('button', { class: 'btn pri', type: 'button', onclick: function () {
             msg.textContent = ''; var t = box.value.trim(); if (!t && !cimg.blob) return; var w = S.wait('comment', 4000); if (w) { msg.textContent = 'Chờ ' + w + ' giây rồi gửi tiếp.'; return; }
             var parent = replyTo;
@@ -172,7 +172,7 @@
     var state = { url: post.imageUrl || '', blob: null }, prev = h('div'), msg = h('div', { class: 'small', role: 'alert' });
     function drawPrev() { App.clear(prev); var src = state.blob ? URL.createObjectURL(state.blob) : state.url; if (src) prev.appendChild(h('div', { class: 'row', style: { gap: '8px', alignItems: 'center' } }, h('img', { src: src, alt: 'Ảnh bài viết', style: { maxHeight: '110px', borderRadius: '8px' } }), h('button', { class: 'btn sm', type: 'button', onclick: function () { state.url = ''; state.blob = null; drawPrev(); } }, 'Bỏ ảnh'))); }
     drawPrev();
-    var pick = h('button', { class: 'btn sm', type: 'button', onclick: function () { S.pickImage({ max: 1280, maxBytes: 700 * 1024 }).then(function (b) { state.blob = b; drawPrev(); }).catch(function (e) { if (e.message !== 'cancel') msg.textContent = e.message; }); } }, '🖼 Đổi ảnh');
+    var pick = h('button', { class: 'btn sm', type: 'button', onclick: function () { S.pickImage({ max: 1280, maxBytes: 700 * 1024 }).then(function (b) { state.blob = b; drawPrev(); }).catch(function (e) { if (e.message !== 'cancel') msg.textContent = e.message; }); } }, App.icon('image'), 'Đổi ảnh');
     App.modal('Sửa bài viết', h('div', { class: 'col' }, App.field('Tiêu đề', title), App.field('Nội dung', body), prev, pick, msg), [{ label: 'Hủy' }, { label: 'Lưu', cls: 'pri', onclick: function (close) {
       var t = title.value.trim(), b = body.value.trim(); if (t.length < 3 || b.length < 5) { msg.textContent = 'Tiêu đề hoặc nội dung quá ngắn.'; return; }
       var up = state.blob ? S.upload(A, 'social', state.blob, 'p-' + Date.now() + '.jpg') : Promise.resolve(state.url);
@@ -211,10 +211,10 @@
         var cur = { kind: null, other: null }, unMsg = null, banned = false;
         wrap.appendChild(side); wrap.appendChild(main);
         var sideList = h('div', { class: 'chat-list' });
-        side.appendChild(h('div', { class: 'row', style: { justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' } }, h('h2', { style: { margin: 0, fontSize: '1.1rem' } }, 'Trò chuyện'), h('button', { class: 'btn sm pri', type: 'button', onclick: newDm }, '＋ Tin nhắn mới'))); side.appendChild(sideList);
+        side.appendChild(h('div', { class: 'row', style: { justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' } }, h('h2', { style: { margin: 0, fontSize: '1.1rem' } }, 'Trò chuyện'), h('button', { class: 'btn sm pri', type: 'button', onclick: newDm }, App.icon('plus'), 'Tin nhắn mới'))); side.appendChild(sideList);
         var head = h('div', { class: 'chat-head' }), msgs = h('div', { class: 'chat-msgs', role: 'log', 'aria-live': 'polite' }), inputRow = h('div', { class: 'chat-input' });
         var ta = h('textarea', { rows: 1, maxlength: 1000, placeholder: 'Nhập tin nhắn… (Enter để gửi, Shift+Enter xuống dòng)', 'aria-label': 'Tin nhắn' });
-        var imgBtn = h('button', { class: 'btn', type: 'button', 'aria-label': 'Gửi ảnh', title: 'Gửi ảnh', onclick: sendImage }, '🖼'), sendBtn = h('button', { class: 'btn pri', type: 'button', onclick: send }, 'Gửi');
+        var imgBtn = h('button', { class: 'btn', type: 'button', 'aria-label': 'Gửi ảnh', title: 'Gửi ảnh', onclick: sendImage }, App.icon('image')), sendBtn = h('button', { class: 'btn pri', type: 'button', onclick: send }, 'Gửi');
         inputRow.appendChild(imgBtn); inputRow.appendChild(ta); inputRow.appendChild(sendBtn); main.appendChild(head); main.appendChild(msgs); main.appendChild(inputRow);
         ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
         S.isBanned(A).then(function (b) { banned = b; if (b) { ta.disabled = true; sendBtn.disabled = true; imgBtn.disabled = true; ta.placeholder = 'Tài khoản đang bị cấm nhắn tin.'; } });
@@ -223,7 +223,7 @@
           App.clear(sideList);
           sideList.appendChild(h('button', { class: 'chat-item' + (cur.kind === 'room' ? ' on' : ''), type: 'button', onclick: function () { openRoom(); } }, h('span', { class: 'chat-ava' }, '#'), h('span', { class: 'chat-it' }, h('b', null, 'Phòng chung'), h('span', { class: 'small muted' }, 'Tất cả mọi người'))));
           sideList.appendChild(h('div', { class: 'chat-sec' }, 'Tin nhắn riêng'));
-          if (!W.threads.length) sideList.appendChild(h('div', { class: 'small muted', style: { padding: '8px' } }, 'Chưa có cuộc trò chuyện. Bấm "Tin nhắn mới" hoặc "✉" cạnh tên người khác.'));
+          if (!W.threads.length) sideList.appendChild(h('div', { class: 'small muted', style: { padding: '8px' } }, 'Chưa có cuộc trò chuyện. Bấm "Tin nhắn mới" hoặc nút thư cạnh tên người khác.'));
           W.threads.forEach(function (t) {
             var oid = t.members.filter(function (x) { return x !== M.uid; })[0], nm = (t.names && t.names[oid]) || 'Người dùng', un = unreadOf(t, M.uid);
             sideList.appendChild(h('button', { class: 'chat-item' + (cur.kind === 'dm' && cur.other && cur.other.uid === oid ? ' on' : ''), type: 'button', onclick: function () { openDm({ uid: oid, name: nm }); } },
@@ -243,7 +243,7 @@
         }
         function resetConv() { if (unMsg) { unMsg(); unMsg = null; } cur.listening = false; }
         function showMain() { wrap.classList.add('show-main'); }
-        function backBtn() { return h('button', { class: 'btn sm chat-back', type: 'button', onclick: function () { wrap.classList.remove('show-main'); } }, '←'); }
+        function backBtn() { return h('button', { class: 'btn sm chat-back', type: 'button', 'aria-label': 'Quay lại danh sách trò chuyện', onclick: function () { wrap.classList.remove('show-main'); } }, App.icon('left')); }
         function openRoom() {
           resetConv(); cur = { kind: 'room', other: null }; showMain(); history.replaceState(null, '', '#/chat'); drawSide();
           App.clear(head).appendChild(h('div', { class: 'row sp', style: { alignItems: 'center', gap: '8px', flexWrap: 'wrap', width: '100%' } },
@@ -296,7 +296,7 @@
           var now = Date.now();
           if (cur.kind === 'room') { var d = { uid: M.uid, name: M.name, className: M.className, avatar: M.avatar || '', text: text || '', createdAt: now }; if (imageUrl) d.imageUrl = imageUrl; return A.F.addDoc(A.F.collection(A.db, 'chatGeneral'), d); }
           var oid = cur.other.uid, id = tid(M.uid, oid), names = {}; names[M.uid] = M.name; names[oid] = cur.other.name || 'Người dùng'; var reads = {}; reads[M.uid] = now;
-          return A.F.setDoc(A.F.doc(A.db, 'dmThreads', id), { members: [M.uid, oid].sort(), names: names, lastText: (text || '🖼 Ảnh').slice(0, 120), lastAt: now, lastFrom: M.uid, reads: reads }, { merge: true })
+          return A.F.setDoc(A.F.doc(A.db, 'dmThreads', id), { members: [M.uid, oid].sort(), names: names, lastText: (text || 'Đã gửi một ảnh').slice(0, 120), lastAt: now, lastFrom: M.uid, reads: reads }, { merge: true })
             .then(function () { var md = { uid: M.uid, text: text || '', createdAt: now }; if (imageUrl) md.imageUrl = imageUrl; return A.F.addDoc(A.F.collection(A.db, 'dmThreads', id, 'messages'), md); }).then(function () { if (!cur.listening) tryListenDm(); });
         }
         function send() { var t = ta.value.trim(); if (!t || banned || !cur.kind) return; if (S.wait('msg', 800)) return; ta.value = ''; post(t.slice(0, cur.kind === 'room' ? 500 : 1000)).catch(function (e) { App.toast(fe(e).message, 'err'); ta.value = t; }); }
@@ -352,7 +352,7 @@
       function loadPosts() {
         return A.F.getDocs(A.F.query(A.F.collection(A.db, 'forumPosts'), A.F.orderBy('createdAt', 'desc'), A.F.limit(30))).then(function (s) {
           var ps = docs(s); if (!ps.length) postBox.appendChild(h('div', { class: 'muted' }, 'Chưa có bài viết.'));
-          ps.forEach(function (p) { postBox.appendChild(h('div', { class: 'row', style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between' } }, h('a', { href: '#/forum/post/' + p.id }, (p.pinned ? '📌 ' : '') + p.title), h('span', { class: 'small muted' }, who(p) + ' · ' + ago(p.createdAt) + ' · 👍 ' + (p.likes || []).length + ' · 💬 ' + (p.commentCount || 0)))); });
+          ps.forEach(function (p) { postBox.appendChild(h('div', { class: 'row', style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between' } }, h('a', { href: '#/forum/post/' + p.id }, (p.pinned ? '[Ghim] ' : '') + p.title), h('span', { class: 'small muted' }, who(p) + ' · ' + ago(p.createdAt) + ' · ' + (p.likes || []).length + ' thích · ' + (p.commentCount || 0) + ' bình luận'))); });
         }).catch(function (e) { postBox.appendChild(fail(e)); });
       }
       loadRep(); loadBans(); loadPosts(); return root;
