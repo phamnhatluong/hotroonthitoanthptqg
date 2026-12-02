@@ -222,6 +222,7 @@
       t.appendChild(tile('list', 'Kho 55 công thức', 'Tra cứu nhanh công thức kèm điều kiện áp dụng và nhãn kiểm chứng.', '#/formulas'));
       t.appendChild(tile('bulb', 'Gia sư AI có kiểm soát', aiReady ? 'Gợi ý từng bước, giải thích từ gốc và tự thử lại kết quả số.' : 'Xem lời giải 7 bước có sẵn; nhập mã truy cập khi cần hỏi Gia sư AI.', '#/tutor'));
       t.appendChild(tile('blueprint', 'Tải đề & AI tạo đề mới', 'Tải đề cương kèm ma trận hoặc đề thi riêng lên Firebase để luyện và tạo đề mới.', '#/materials'));
+      t.appendChild(tile('video', 'Phòng học nhóm & Share màn hình', 'Gọi thoại, bật camera, chia sẻ màn hình máy tính và vẽ bảng nháp Toán trực tiếp cùng bạn bè.', '#/rooms'));
       root.appendChild(t);
       root.appendChild(h('p', { class: 'small muted', style: { marginTop: '14px' } }, 'Mọi mức độ kiểm chứng nội dung, Casio và AI được công khai minh bạch tại ', h('a', { href: '#/status' }, 'Trạng thái & kiểm chứng'), '.'));
       return root;

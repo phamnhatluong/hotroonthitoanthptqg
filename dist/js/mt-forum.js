@@ -246,7 +246,10 @@
         function backBtn() { return h('button', { class: 'btn sm chat-back', type: 'button', onclick: function () { wrap.classList.remove('show-main'); } }, '←'); }
         function openRoom() {
           resetConv(); cur = { kind: 'room', other: null }; showMain(); history.replaceState(null, '', '#/chat'); drawSide();
-          App.clear(head).appendChild(h('div', { class: 'row', style: { alignItems: 'center', gap: '8px' } }, backBtn(), h('div', null, h('b', null, 'Phòng chung'), h('div', { class: 'small muted' }, 'Mọi người đều thấy tin nhắn ở đây — hãy lịch sự.'))));
+          App.clear(head).appendChild(h('div', { class: 'row sp', style: { alignItems: 'center', gap: '8px', flexWrap: 'wrap', width: '100%' } },
+            h('div', { class: 'row', style: { alignItems: 'center', gap: '8px' } }, backBtn(), h('div', null, h('b', null, 'Phòng chung'), h('div', { class: 'small muted' }, 'Mọi người đều thấy tin nhắn ở đây — hãy lịch sự.'))),
+            h('a', { class: 'btn sm pri', href: '#/rooms' }, App.icon('video'), 'Phòng gọi học nhóm')
+          ));
           ta.placeholder = banned ? 'Tài khoản đang bị cấm nhắn tin.' : 'Nhắn cho mọi người…';
           unMsg = A.F.onSnapshot(A.F.query(A.F.collection(A.db, 'chatGeneral'), A.F.orderBy('createdAt', 'desc'), A.F.limit(100)), function (snap) { paint(docs(snap).reverse(), true); }, function (e) { App.clear(msgs).appendChild(fail(e)); });
           cur.listening = true; ta.focus();
@@ -258,7 +261,31 @@
             var t = W.threads.filter(function (x) { return x.id === id; })[0]; if (t && unreadOf(t, M.uid) && document.visibilityState !== 'hidden') { var rd = {}; rd[M.uid] = Date.now(); A.F.setDoc(A.F.doc(A.db, 'dmThreads', id), { reads: rd }, { merge: true }).catch(function () {}); }
           }, function (e) { cur.listening = false; App.clear(msgs).appendChild(fail(e)); });
         }
-        function dmHeader() { var o = cur.other; App.clear(head).appendChild(h('div', { class: 'row', style: { alignItems: 'center', gap: '8px' } }, backBtn(), S.ava(o, 34), h('div', null, h('b', null, h('a', { href: '#/u/' + o.uid }, o.name || 'Người dùng')), h('div', { class: 'small muted' }, (o.className ? 'Lớp ' + o.className + ' · ' : '') + 'Tin nhắn riêng — chỉ hai bạn đọc được')))); }
+        function dmHeader() {
+          var o = cur.other;
+          var callBtn = window.MTStudyRoomsUI ? h('button', {
+            type: 'button',
+            class: 'btn sm pri',
+            onclick: function () {
+              App.btnBusy(callBtn, function () {
+                return window.MTStudyRoomsUI.createQuickStudyRoom({
+                  title: 'Gọi học nhóm: ' + M.name + ' & ' + (o.name || 'Bạn học'),
+                  visibility: 'private',
+                  maxMembers: 4
+                }).then(function (rm) {
+                  var inviteUrl = window.MTStudyRoomsUI.buildRoomInviteUrl(rm);
+                  return post('Mời bạn vào Phòng gọi & Chia sẻ màn hình (mã ' + rm.code + '): ' + inviteUrl).then(function () {
+                    App.go('#/room/' + encodeURIComponent(rm.id) + '?code=' + encodeURIComponent(rm.code));
+                  });
+                });
+              }).catch(function (e) { App.toast(fe(e).message, 'err'); });
+            }
+          }, App.icon('video'), 'Gọi & Share màn hình') : null;
+          App.clear(head).appendChild(h('div', { class: 'row sp', style: { alignItems: 'center', gap: '8px', flexWrap: 'wrap', width: '100%' } },
+            h('div', { class: 'row', style: { alignItems: 'center', gap: '8px' } }, backBtn(), S.ava(o, 34), h('div', null, h('b', null, h('a', { href: '#/u/' + o.uid }, o.name || 'Người dùng')), h('div', { class: 'small muted' }, (o.className ? 'Lớp ' + o.className + ' · ' : '') + 'Tin nhắn riêng — chỉ hai bạn đọc được'))),
+            callBtn
+          ));
+        }
         function openDm(other) {
           resetConv(); cur = { kind: 'dm', other: other }; showMain(); history.replaceState(null, '', '#/chat?dm=' + other.uid); drawSide(); dmHeader();
           ta.placeholder = banned ? 'Tài khoản đang bị cấm nhắn tin.' : 'Nhắn cho ' + (other.name || 'bạn ấy') + '…'; App.clear(msgs).appendChild(h('div', { class: 'muted', style: { textAlign: 'center', padding: '24px' } }, 'Chưa có tin nhắn. Hãy gửi lời chào.'));

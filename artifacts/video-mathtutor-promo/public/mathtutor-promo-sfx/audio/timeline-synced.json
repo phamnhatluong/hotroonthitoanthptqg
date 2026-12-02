@@ -1,0 +1,257 @@
+{
+  "fps": 30,
+  "audioEndSec": 124.92,
+  "totalSec": 126.72,
+  "totalFrames": 3802,
+  "scenes": [
+    {
+      "id": "scene-01-problem",
+      "startSec": 0.0,
+      "endSec": 8.8
+    },
+    {
+      "id": "scene-02-transformation",
+      "startSec": 8.8,
+      "endSec": 17.64
+    },
+    {
+      "id": "scene-03-learn-smarter",
+      "startSec": 17.64,
+      "endSec": 60.26,
+      "beats": [
+        17.64,
+        29.32,
+        38.56,
+        50.84
+      ]
+    },
+    {
+      "id": "scene-04-master-knowledge",
+      "startSec": 60.26,
+      "endSec": 100.16,
+      "beats": [
+        60.26,
+        72.68,
+        82.42,
+        91.04
+      ]
+    },
+    {
+      "id": "scene-05-learning-journey",
+      "startSec": 100.16,
+      "endSec": 116.98
+    },
+    {
+      "id": "scene-06-brand-ending",
+      "startSec": 116.98,
+      "endSec": 126.72
+    }
+  ],
+  "subtitles": [
+    {
+      "start": 0.08,
+      "end": 2.16,
+      "text": "Toán học không phải lúc nào cũng dễ dàng."
+    },
+    {
+      "start": 2.68,
+      "end": 4.84,
+      "text": "Đôi khi bạn không biết nên bắt đầu từ đâu,"
+    },
+    {
+      "start": 5.18,
+      "end": 8.24,
+      "text": "cần luyện tập những gì hay mình đang hổng kiến thức ở phần nào."
+    },
+    {
+      "start": 8.8,
+      "end": 10.74,
+      "text": "Đó là lý do MathTutor ra đời,"
+    },
+    {
+      "start": 11.1,
+      "end": 12.78,
+      "text": "nền tảng học Toán từ con số 0,"
+    },
+    {
+      "start": 13.18,
+      "end": 15.84,
+      "text": "nơi bạn không chỉ học để giải một bài toán mà học"
+    },
+    {
+      "start": 15.9,
+      "end": 17.02,
+      "text": "để thực sự hiểu Toán."
+    },
+    {
+      "start": 17.64,
+      "end": 20.66,
+      "text": "Bước đầu tiên, vào mục Học theo chương để học lại bài"
+    },
+    {
+      "start": 20.72,
+      "end": 23.14,
+      "text": "bản từ nền tảng trung học cơ sở đến lớp 10,"
+    },
+    {
+      "start": 23.32,
+      "end": 27.38,
+      "text": "11, 12 với 26 bài học, dễ dàng lọc theo trạng thái"
+    },
+    {
+      "start": 27.48,
+      "end": 28.74,
+      "text": "và ưu tiên các bài Mất gốc."
+    },
+    {
+      "start": 29.32,
+      "end": 31.78,
+      "text": "Tiếp theo, mở mục Luyện tập theo dạng toán,"
+    },
+    {
+      "start": 32.24,
+      "end": 34.66,
+      "text": "chọn đúng bài, đúng dạng và mức độ mong muốn."
+    },
+    {
+      "start": 35.12,
+      "end": 37.94,
+      "text": "Mỗi câu hỏi đều kèm lời giải chi tiết 7 bước dễ hiểu."
+    },
+    {
+      "start": 38.56,
+      "end": 41.3,
+      "text": "Khi đã vững kiến thức, hãy vào Danh sách đề thi để"
+    },
+    {
+      "start": 41.36,
+      "end": 43.96,
+      "text": "làm đề chuẩn 3 phần gồm 12 câu trắc nghiệm,"
+    },
+    {
+      "start": 44.34,
+      "end": 47.44,
+      "text": "4 câu đúng/sai, 6 câu trả lời ngắn trong 90 phút"
+    },
+    {
+      "start": 47.82,
+      "end": 50.14,
+      "text": "hoặc luyện đề giữa kì - cuối kì lớp 12."
+    },
+    {
+      "start": 50.84,
+      "end": 53.36,
+      "text": "Gặp bài khó, chỉ cần mở Gia sư AI,"
+    },
+    {
+      "start": 53.74,
+      "end": 56.42,
+      "text": "nhập đề bài hoặc đính kèm ảnh để nhận gợi ý từng"
+    },
+    {
+      "start": 56.48,
+      "end": 59.58,
+      "text": "bước từ con số 0 và phân tích lỗi sai ngay tại chỗ."
+    },
+    {
+      "start": 60.26,
+      "end": 61.58,
+      "text": "Để tối ưu tốc độ tính toán,"
+    },
+    {
+      "start": 61.96,
+      "end": 69.64,
+      "text": "vào mục Máy tính Casio, chọn dòng máy fx-580VN X hoặc fx-880BTG và"
+    },
+    {
+      "start": 69.7,
+      "end": 72.0,
+      "text": "lọc nhanh hướng dẫn bấm máy theo từng dạng bài."
+    },
+    {
+      "start": 72.68,
+      "end": 75.7,
+      "text": "Sau đó, thực hành ngay trên Mô phỏng máy tính Casio tương"
+    },
+    {
+      "start": 75.76,
+      "end": 78.86,
+      "text": "tác, nhập biểu thức trực tiếp bằng bàn phím và chuyển đổi"
+    },
+    {
+      "start": 78.92,
+      "end": 81.7,
+      "text": "dạng phân số, căn thức bằng phím S-D."
+    },
+    {
+      "start": 82.42,
+      "end": 84.78,
+      "text": "Mọi kết quả làm bài được tổng hợp tại Thống kê học"
+    },
+    {
+      "start": 84.82,
+      "end": 87.52,
+      "text": "tập, giúp bạn nhìn rõ độ chính xác theo từng bài,"
+    },
+    {
+      "start": 87.9,
+      "end": 90.5,
+      "text": "lịch sử điểm số và những dạng bài hay sai nhất."
+    },
+    {
+      "start": 91.04,
+      "end": 94.44,
+      "text": "Từ đó, Phòng Luyện Khắc Phục 10x tự động gom từng lỗ"
+    },
+    {
+      "start": 94.48,
+      "end": 97.18,
+      "text": "hổng kiến thức để bạn luyện lại đủ 10 câu đúng cho"
+    },
+    {
+      "start": 97.24,
+      "end": 99.6,
+      "text": "mỗi dạng yếu cho đến khi xóa sạch phần hổng."
+    },
+    {
+      "start": 100.16,
+      "end": 102.7,
+      "text": "Hành trình của bạn luôn rõ ràng qua 4 bước khép kín:"
+    },
+    {
+      "start": 103.24,
+      "end": 105.44,
+      "text": "khám phá kiến thức, luyện tập có định hướng,"
+    },
+    {
+      "start": 105.88,
+      "end": 108.68,
+      "text": "đánh giá năng lực qua đề thi thật và cải thiện mỗi ngày."
+    },
+    {
+      "start": 109.4,
+      "end": 112.6,
+      "text": "Mỗi mốc 20% Tỷ lệ Hoàn hảo sẽ giúp bạn thăng hạng"
+    },
+    {
+      "start": 112.66,
+      "end": 116.24,
+      "text": "trên Lộ trình 6 bậc, từ Người Khởi Hành đến Huyền Thoại Tuyệt Đối."
+    },
+    {
+      "start": 116.98,
+      "end": 119.42,
+      "text": "MathTutor, học Toán từ con số 0,"
+    },
+    {
+      "start": 119.94,
+      "end": 121.92,
+      "text": "biến việc học Toán thành hành trình chinh phục."
+    },
+    {
+      "start": 122.42,
+      "end": 124.92,
+      "text": "Truy cập MathTutor và bắt đầu ngay hôm nay."
+    }
+  ]
+}

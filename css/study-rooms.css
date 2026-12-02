@@ -1,0 +1,747 @@
+/* ==========================================================================
+   study-rooms.css — Phòng học nhóm (Gọi thoại/video WebRTC, Chia sẻ màn hình
+   máy tính, Bảng nháp Toán đồng bộ & Thanh giữ cuộc gọi thu nhỏ)
+   Tuân thủ Single Token Source Rule & Neutral Elevation Rule trong DESIGN.md
+   ========================================================================== */
+
+.sr-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 100%;
+}
+
+.sr-sub {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+  max-width: 68ch;
+}
+
+/* ---------- Sảnh Phòng Học (#/rooms) ---------- */
+.sr-lobby-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 880px) {
+  .sr-lobby-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sr-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: var(--r);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.sr-panel h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.sr-vis-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 540px) {
+  .sr-vis-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sr-vis-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  min-height: 44px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface2);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease);
+}
+
+.sr-vis-btn:hover {
+  border-color: var(--accent);
+}
+
+.sr-vis-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.sr-vis-btn .ico {
+  color: var(--accent);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.sr-vis-btn strong {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.sr-vis-btn small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.sr-code-form {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sr-code-input {
+  flex: 1;
+  min-width: 150px;
+  font-family: "Courier New", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.sr-feature-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+
+.sr-feature-item .ico {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.sr-room-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 14px;
+}
+
+.sr-room-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border-radius: var(--r);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+
+.sr-room-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 750;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.sr-room-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Không Gian Trong Phòng Gọi (#/room/:id) ---------- */
+.sr-call-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sr-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--r);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
+.sr-room-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sr-room-heading h1 {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.sr-code-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  min-height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface2);
+  color: var(--ink);
+  font-family: "Courier New", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.sr-code-badge:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.sr-pomo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  font-size: 0.78rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-pinned-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+}
+
+.sr-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 14px;
+  align-items: stretch;
+  min-height: 540px;
+}
+
+.sr-workspace.hide-side {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 980px) {
+  .sr-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+}
+
+.sr-stage-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sr-stage-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* ---------- Khung Video & Màn Hình Chia Sẻ ---------- */
+.sr-video-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 410px;
+  padding: 12px;
+  border-radius: var(--r);
+  background: #0B0F1A;
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow);
+}
+
+.sr-spotlight-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 340px;
+  border-radius: var(--r-sm);
+  background: #121826;
+  border: 1px solid rgba(241, 245, 249, 0.14);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sr-spotlight-wrap video {
+  width: 100%;
+  height: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+  display: block;
+  background: #0B0F1A;
+}
+
+.sr-spotlight-bar {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.sr-spotlight-bar > * {
+  pointer-events: auto;
+}
+
+.sr-vid-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #121826;
+  color: #F1F5F9;
+  border: 1px solid rgba(241, 245, 249, 0.16);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.sr-vid-tag.is-screen {
+  background: #0D8A72;
+  color: #FFFFFF;
+}
+
+.sr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 10px;
+  flex: 1;
+}
+
+.sr-grid.is-strip {
+  flex: 0 0 auto;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+}
+
+.sr-tile {
+  position: relative;
+  min-height: 175px;
+  border-radius: var(--r-sm);
+  background: #1A2234;
+  border: 2px solid rgba(241, 245, 249, 0.12);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.16s var(--ease);
+}
+
+.sr-grid.is-strip .sr-tile {
+  min-height: 112px;
+}
+
+.sr-tile:hover {
+  border-color: #6D9BFF;
+}
+
+.sr-tile.is-speaking {
+  border-color: #0D8A72;
+}
+
+.sr-tile.is-sharing {
+  border-color: #6D9BFF;
+}
+
+.sr-tile video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sr-tile video.is-mirror {
+  transform: scaleX(-1);
+}
+
+.sr-tile video.is-screen-video {
+  object-fit: contain;
+  transform: none;
+  background: #0B0F1A;
+}
+
+.sr-tile-avatar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: #F1F5F9;
+}
+
+.sr-tile-circle {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #2550D6;
+  color: #FFFFFF;
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+  font-weight: 800;
+  overflow: hidden;
+}
+
+.sr-tile-circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sr-tile-foot {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.sr-tile-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #0B0F1A;
+  color: #F1F5F9;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sr-tile-flags {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sr-flag {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #0B0F1A;
+  color: #F1F5F9;
+}
+
+.sr-flag.muted {
+  background: #B4233E;
+  color: #FFFFFF;
+}
+
+.sr-flag.hand {
+  background: #9A5300;
+  color: #FFFFFF;
+}
+
+/* ---------- Bảng Nháp Toán Chung (Collaborative Whiteboard) ---------- */
+.sr-board-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 410px;
+  padding: 12px;
+  border-radius: var(--r);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.sr-board-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.sr-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong);
+  cursor: pointer;
+  padding: 0;
+}
+
+.sr-swatch[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.sr-canvas-box {
+  position: relative;
+  flex: 1;
+  min-height: 350px;
+  border-radius: var(--r-sm);
+  background: #FFFFFF;
+  border: 1px solid var(--line-strong);
+  overflow: hidden;
+  touch-action: none;
+}
+
+.sr-canvas-box canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+}
+
+/* ---------- Thanh Điều Khiển Cuộc Gọi (Call Controls Dock) ---------- */
+.sr-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--r);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.sr-ctrl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 8px 14px;
+  border-radius: 13px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface2);
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease), transform 0.15s var(--ease);
+}
+
+.sr-ctrl:hover {
+  border-color: var(--accent);
+}
+
+.sr-ctrl:active {
+  transform: scale(0.97);
+}
+
+.sr-ctrl.is-on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+}
+
+.sr-ctrl.is-sharing-btn {
+  background: var(--good);
+  color: #FFFFFF;
+  border-color: var(--good);
+}
+
+.sr-ctrl.is-muted {
+  background: var(--bad-soft);
+  color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 35%, var(--line));
+}
+
+.sr-ctrl.is-leave {
+  background: var(--bad);
+  color: #FFFFFF;
+  border-color: var(--bad);
+}
+
+@media (max-width: 640px) {
+  .sr-ctrl span.sr-lbl {
+    display: none;
+  }
+  .sr-ctrl {
+    padding: 8px 12px;
+    min-width: 44px;
+  }
+}
+
+/* ---------- Cột Bên: Chat KaTeX & Danh Sách Thành Viên ---------- */
+.sr-side-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--r);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  max-height: 620px;
+  min-height: 420px;
+}
+
+.sr-chat-log {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 4px;
+}
+
+.sr-chat-item {
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.sr-chat-item.is-sys {
+  background: transparent;
+  border-style: dashed;
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.sr-chat-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-bottom: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-chat-head b {
+  color: var(--ink);
+}
+
+.sr-chat-form {
+  display: flex;
+  gap: 6px;
+}
+
+.sr-chat-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.sr-member-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sr-member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  font-size: 0.95rem;
+}
+
+/* ---------- Thanh Giữ Cuộc Gọi Thu Nhỏ Khi Chuyển Trang ---------- */
+.sr-mini-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 48;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--accent);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  max-width: calc(100vw - 24px);
+}
+
+@media (max-width: 899px) {
+  .sr-mini-bar {
+    bottom: 72px;
+  }
+}
+
+body.focus .sr-mini-bar {
+  display: none !important;
+}

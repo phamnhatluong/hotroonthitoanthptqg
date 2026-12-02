@@ -135,6 +135,69 @@ service cloud.firestore {
         allow delete: if signedIn() && resource.data.uid == request.auth.uid;
       }
     }
+    // Phòng học nhóm WebRTC (gọi thoại/video, chia sẻ màn hình, bảng nháp Toán & chat phòng học).
+    function validStudyRoom(d, id) {
+      return d.keys().hasOnly(['id', 'code', 'title', 'topic', 'grade', 'visibility', 'hostUid', 'hostName', 'maxMembers', 'memberCount', 'activeScreenUid', 'pinnedExamId', 'pinnedExamTitle', 'pomodoro', 'status', 'createdAt', 'updatedAt'])
+        && d.id == id
+        && d.code is string && d.code.size() >= 4 && d.code.size() <= 10
+        && d.title is string && d.title.size() >= 1 && d.title.size() <= 140
+        && d.grade in [9, 10, 11, 12]
+        && d.visibility in ['public', 'private']
+        && d.hostUid is string && d.hostUid.size() <= 120
+        && d.maxMembers is int && d.maxMembers >= 2 && d.maxMembers <= 8
+        && d.status in ['live', 'ended'];
+    }
+    match /studyRooms/{roomId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && !isBanned()
+        && request.resource.data.hostUid == request.auth.uid
+        && validStudyRoom(request.resource.data, roomId);
+      allow update: if signedIn() && (
+        isAdmin()
+        || (resource.data.hostUid == request.auth.uid && request.resource.data.hostUid == resource.data.hostUid)
+        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt', 'memberCount', 'activeScreenUid', 'pinnedExamId', 'pinnedExamTitle'])
+      );
+      allow delete: if signedIn() && (resource.data.hostUid == request.auth.uid || isAdmin());
+
+      match /participants/{pUid} {
+        allow read: if signedIn();
+        allow create, update: if signedIn() && !isBanned()
+          && pUid == request.auth.uid
+          && request.resource.data.uid == request.auth.uid;
+        allow delete: if signedIn() && (
+          pUid == request.auth.uid
+          || (exists(/databases/$(database)/documents/studyRooms/$(roomId)) && get(/databases/$(database)/documents/studyRooms/$(roomId)).data.hostUid == request.auth.uid)
+          || isAdmin()
+        );
+      }
+      match /signals/{sigId} {
+        allow read: if signedIn() && (resource.data.toUid == request.auth.uid || resource.data.fromUid == request.auth.uid);
+        allow create: if signedIn() && !isBanned()
+          && request.resource.data.fromUid == request.auth.uid
+          && request.resource.data.toUid is string
+          && request.resource.data.type in ['offer', 'answer', 'ice', 'renegotiate']
+          && request.resource.data.payload is string && request.resource.data.payload.size() <= 120000;
+        allow delete: if signedIn() && (resource.data.toUid == request.auth.uid || resource.data.fromUid == request.auth.uid || isAdmin());
+      }
+      match /messages/{msgId} {
+        allow read: if signedIn();
+        allow create: if signedIn() && !isBanned()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.text is string && request.resource.data.text.size() <= 1200;
+        allow delete: if signedIn() && (
+          resource.data.uid == request.auth.uid
+          || (exists(/databases/$(database)/documents/studyRooms/$(roomId)) && get(/databases/$(database)/documents/studyRooms/$(roomId)).data.hostUid == request.auth.uid)
+          || isAdmin()
+        );
+      }
+      match /board/{strokeId} {
+        allow read: if signedIn();
+        allow create, update: if signedIn() && !isBanned()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.points is list && request.resource.data.points.size() <= 300;
+        allow delete: if signedIn();
+      }
+    }
     // ===== ECO: kinh tế PP/WM + MathTutor World (sinh tự động, đừng sửa tay) =====
     // ----- Hàm dùng chung (đặt trong khối documents) -----
     function ecoDayNow() { return request.time.year() * 10000 + request.time.month() * 100 + request.time.day(); }

@@ -85,7 +85,17 @@
     plus: '<path d="M12 5v14M5 12h14"/>', print: '<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
-    inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/>'
+    inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/>',
+    video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4z"/>',
+    videooff: '<path d="M10.7 6H14a2 2 0 0 1 2 2v2.3l6-3.3v10l-2-1.1M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8c0-.7.4-1.4 1-1.7M2 2l20 20"/>',
+    mic: '<rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/>',
+    micoff: '<path d="m2 2 20 20M15 9.3V5a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 5.1 2.1M5 10a7 7 0 0 0 12 4.9M12 17v4M8 21h8"/>',
+    screen: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M9 10l3-3 3 3M12 7v6"/>',
+    phoneoff: '<path d="M10.7 13.3a14 14 0 0 1-4-4l1.8-1.8a1 1 0 0 0 .2-1.1L7.3 3.6A1 1 0 0 0 6.4 3H4a2 2 0 0 0-2 2 17 17 0 0 0 17 17 2 2 0 0 0 2-2v-2.4a1 1 0 0 0-.6-.9l-2.8-1.4a1 1 0 0 0-1.1.2zM22 2 2 22"/>',
+    hand: '<path d="M18 11V6a1.5 1.5 0 0 0-3 0v4M15 10V4.5a1.5 1.5 0 0 0-3 0V10M12 9.5V5.5a1.5 1.5 0 0 0-3 0V12M9 11a1.5 1.5 0 0 0-3 0v3a6 6 0 0 0 12 0v-3"/>',
+    maximize: '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',
+    pen: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    eraser: '<path d="m7 21-4.3-4.3a2 2 0 0 1 0-2.8L14.6 2a2 2 0 0 1 2.8 0l4.6 4.6a2 2 0 0 1 0 2.8L11 21M22 21H7M5 11l9 9"/>'
   };
   App.icon = function (name, cls) { var s = document.createElement('span'); s.className = 'ico' + (cls ? ' ' + cls : ''); s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<svg viewBox="0 0 24 24" focusable="false">' + (IC[name] || '') + '</svg>'; return s; };
   App.ic = App.icon;
@@ -221,10 +231,10 @@
       ]
     },
     {
-      title: 'Thi đua & 3D',
+      title: 'Thi đua & Cộng đồng',
       items: [
         ['#/leaderboards', 'Bảng xếp hạng', 'trophy'],
-        ['#/roadmap', 'Lộ trình 6 bậc', 'compass'],
+        ['#/rooms', 'Phòng học nhóm', 'video'],
         ['#/world', 'Trò chơi 3D', 'cube'],
         ['#/forum', 'Diễn đàn', 'inbox']
       ]
@@ -232,6 +242,7 @@
   ];
   var NAV_MORE = [
     ['#/materials', 'Tải đề & Đề cương', 'blueprint'],
+    ['#/roadmap', 'Lộ trình 6 bậc', 'compass'],
     ['#/chat', 'Trò chuyện', 'chat'],
     ['#/rewards', 'Trung tâm thưởng', 'gift'],
     ['#/graph', 'Vẽ đồ thị', 'trend'],

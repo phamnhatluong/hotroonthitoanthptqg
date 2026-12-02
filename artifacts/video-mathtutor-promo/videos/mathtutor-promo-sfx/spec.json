@@ -1,0 +1,269 @@
+{
+  "templateId": "creative/pexels-hook-dark-sfx",
+  "slug": "mathtutor-promo-sfx",
+  "totalFrames": 3802,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "video": {
+    "title": "MathTutor THPTND – Học Toán từ con số 0",
+    "date": "2026-11-30",
+    "website": "https://mathtutor-thptnd.vercel.app/",
+    "brandAvatar": "mathtutor-promo/avt.png",
+    "bgMusic": "assets/news/music/sonican-tech-news-information.mp3",
+    "bgMusicNote": "Verify against creative/pexels-hook-dark-sfx defaultBgMusic in src/templates/registry.ts inside premium-video-tool.",
+    "audioDurationSec": 132.94
+  },
+  "audioDesign": {
+    "mode": "sfx",
+    "sfxPalette": [
+      {
+        "name": "whoosh",
+        "reason": "Smooth cinematic ambient entries for hook, journey, and brand finale"
+      },
+      {
+        "name": "whip",
+        "reason": "Crisp high-energy transitions into platform transformation and Casio/analytics walkthrough"
+      },
+      {
+        "name": "pageTurn",
+        "reason": "Structured transition into chapters, practice sheets, and 3-part exam modules"
+      }
+    ],
+    "sfxRules": "Every scene has exactly one entrySfx selected from whoosh (0.18), whip (0.15), or pageTurn (0.20), capped at 0.25 so detailed voiceover stays clear and dominant."
+  },
+  "creativeDirection": {
+    "mode": "dark",
+    "concept": "Dark cinematic EdTech walkthrough opening with a portrait Pexels study hook and guiding students step by step through authentic dark-mode MathTutor screens framed by subtle 3D mathematical grids, volumetric lighting, and the new MathTutor circular emblem.",
+    "tone": "cinematic",
+    "palette": {
+      "background": "#0B0D12",
+      "surface": "#101B35",
+      "text": "#FFFFFF",
+      "accent": "#4285F4",
+      "accent2": "#22D3EE"
+    },
+    "motionLanguage": [
+      "remote video hook",
+      "3D math grid depth",
+      "step-by-step authentic UI walkthrough",
+      "kinetic editorial typography",
+      "learning journey progress motion"
+    ],
+    "transitionLanguage": "Transitions follow narrative momentum: problem push-in dissolves into the platform reveal, slides smoothly across detailed feature steps, and settles cleanly into the brand ending.",
+    "font": "BeVietnamPro",
+    "subtitleAccent": "#22D3EE"
+  },
+  "scenes": [
+    {
+      "id": "scene-01-problem",
+      "type": "hook",
+      "startFrame": 0,
+      "durationFrames": 264,
+      "audioSegment": {
+        "start": 0.0,
+        "end": 8.8,
+        "text": "Toán học không phải lúc nào cũng dễ dàng. Đôi khi, bạn không biết nên bắt đầu từ đâu, cần luyện tập những gì, hay mình đang hổng kiến thức ở phần nào."
+      },
+      "backgroundVideo": {
+        "provider": "pexels",
+        "status": "PENDING_PEXELS_CLI",
+        "query": "student studying math desk dark",
+        "cliCommand": "node scripts/capabilities/pexels-video/v2/cli.mjs --orientation portrait --aspect-ratio 9:16 \"student studying math desk dark\"",
+        "src": null,
+        "sourceUrl": null,
+        "credit": null,
+        "width": 1080,
+        "height": 1920,
+        "duration": null,
+        "pexelsVideoId": null,
+        "pexelsVideoFileId": null
+      },
+      "visibleText": [
+        "Bạn đang gặp khó khăn với môn Toán?",
+        "Quá nhiều kiến thức cần ghi nhớ?",
+        "Không biết mình đang yếu ở đâu?"
+      ],
+      "visualConcept": "Remote portrait Pexels footage of a student studying at a dimly lit desk with slow camera push-in and dark editorial vignette, revealing three escalating pain-point headlines inside safe zones.",
+      "coreIdea": "Establish immediate empathy with high school students overwhelmed by math knowledge gaps.",
+      "entrySfx": {
+        "name": "whoosh",
+        "volume": 0.18,
+        "reason": "Introduces the opening dark cinematic study hook smoothly"
+      },
+      "transitionToNext": {
+        "preset": "energeticSlide",
+        "direction": "from-right",
+        "durationFrames": 18,
+        "reason": "Shifts cleanly from the student's study struggle into the MathTutor platform transformation."
+      }
+    },
+    {
+      "id": "scene-02-transformation",
+      "type": "transformation",
+      "startFrame": 264,
+      "durationFrames": 265,
+      "audioSegment": {
+        "start": 8.8,
+        "end": 17.64,
+        "text": "Đó là lý do MathTutor THPTND ra đời — nền tảng học Toán từ con số 0, nơi bạn không chỉ học để giải một bài toán, mà học để thực sự hiểu Toán."
+      },
+      "uiAssets": [
+        "mathtutor-promo/avt.png",
+        "mathtutor-promo/ui/01-home.png"
+      ],
+      "visibleText": [
+        "MathTutor THPTND",
+        "Học Toán từ con số 0",
+        "Không chỉ học để giải một bài toán, mà học để thực sự hiểu Toán."
+      ],
+      "visualConcept": "Volumetric navy light sweep reveals the official new circular MathTutor avatar (avt.png) above a sleek perspective showcase of the real dark-mode Home dashboard (#/).",
+      "coreIdea": "Introduce MathTutor with its authentic visual identity and central educational philosophy.",
+      "entrySfx": {
+        "name": "whip",
+        "volume": 0.15,
+        "reason": "Punctuates the sharp transformation from notebook struggle to the digital MathTutor platform"
+      },
+      "transitionToNext": {
+        "preset": "energeticSlide",
+        "direction": "from-bottom",
+        "durationFrames": 16,
+        "reason": "Elevates from platform overview into the detailed 4-step core study walkthrough."
+      }
+    },
+    {
+      "id": "scene-03-learn-smarter",
+      "type": "feature-showcase",
+      "startFrame": 529,
+      "durationFrames": 1279,
+      "audioSegment": {
+        "start": 17.64,
+        "end": 60.26,
+        "text": "Bước đầu tiên, vào mục Học theo chương để học lại bài bản từ Nền tảng trung học cơ sở đến lớp 10, 11, 12 với 26 bài học, dễ dàng lọc theo trạng thái và ưu tiên các bài Mất gốc v2. Tiếp theo, mở mục Luyện tập theo dạng toán: chọn đúng bài, đúng dạng và mức độ mong muốn — mỗi câu hỏi đều kèm lời giải chi tiết 7 bước dễ hiểu. Khi đã vững kiến thức, hãy vào Danh sách đề thi để làm đề chuẩn 3 phần gồm 12 câu trắc nghiệm, 4 câu đúng sai, 6 câu trả lời ngắn trong 90 phút, hoặc luyện đề giữa kì lớp 12 Trường THPT Nguyễn Du. Gặp bài khó, chỉ cần mở Gia sư AI, nhập đề bài hoặc đính kèm ảnh để nhận gợi ý từng bước từ con số 0 và phân tích lỗi sai ngay tại chỗ."
+      },
+      "uiAssets": [
+        "mathtutor-promo/ui/02-learn.png",
+        "mathtutor-promo/ui/03-practice.png",
+        "mathtutor-promo/ui/04-exams.png",
+        "mathtutor-promo/ui/05-tutor.png"
+      ],
+      "visibleText": [
+        "Bước 1 · Học theo chương (26 bài · Mất gốc v2)",
+        "Bước 2 · Luyện tập theo dạng toán (Lời giải 7 bước)",
+        "Bước 3 · Đề thi chuẩn 3 dạng thức (90 phút & THPT Nguyễn Du)",
+        "Bước 4 · Gia sư AI (Nhập đề hoặc ảnh · Giải từ con số 0)"
+      ],
+      "visualConcept": "Detailed 4-step narrated UI walkthrough (6.5s / 195 frames each) spotlighting real dark-mode captures of #/learn, #/practice, #/exams, and #/tutor with synchronized step-by-step action guidance.",
+      "coreIdea": "Walk students clearly through exactly how to study, practice, test, and get step-by-step AI help.",
+      "entrySfx": {
+        "name": "pageTurn",
+        "volume": 0.2,
+        "reason": "Signals opening structured chapters, practice modules, and 3-part exam templates"
+      },
+      "transitionToNext": {
+        "preset": "energeticSlide",
+        "direction": "from-right",
+        "durationFrames": 16,
+        "reason": "Progresses from core study steps to detailed Casio tool training and weakness analytics."
+      }
+    },
+    {
+      "id": "scene-04-master-knowledge",
+      "type": "tools-and-analytics",
+      "startFrame": 1808,
+      "durationFrames": 1197,
+      "audioSegment": {
+        "start": 60.26,
+        "end": 100.16,
+        "text": "Để tối ưu tốc độ tính toán, vào mục Máy tính Casio, chọn dòng máy fx-580VN X hoặc fx-880BTG và lọc nhanh hướng dẫn bấm máy theo từng dạng bài. Sau đó thực hành ngay trên Mô phỏng máy tính Casio tương tác: nhập biểu thức trực tiếp bằng bàn phím và chuyển đổi dạng phân số, căn thức bằng phím S đổi D. Mọi kết quả làm bài được tổng hợp tại Thống kê học tập, giúp bạn nhìn rõ độ chính xác theo từng bài, lịch sử điểm số và những dạng bài hay sai nhất. Từ đó, Phòng Luyện Khắc Phục 10x tự động gom từng lỗ hổng kiến thức để bạn luyện lại đủ 10 câu đúng cho mỗi dạng yếu cho đến khi xóa sạch phần hổng."
+      },
+      "uiAssets": [
+        "mathtutor-promo/ui/06-casio.png",
+        "mathtutor-promo/ui/07-casio-sim.png",
+        "mathtutor-promo/ui/08-stats.png",
+        "mathtutor-promo/ui/09-remedial.png"
+      ],
+      "visibleText": [
+        "Bước 5 · Máy tính Casio (fx-580VN X & fx-880BTG)",
+        "Bước 6 · Mô phỏng máy tính Casio fx (S⇔D tương tác)",
+        "Bước 7 · Thống kê học tập (Độ chính xác & dạng hay sai)",
+        "Bước 8 · Phòng Luyện Khắc Phục 10x (Xóa sạch lỗ hổng)",
+        "Hiểu kiến thức – Làm chủ công cụ – Nhận diện lỗ hổng."
+      ],
+      "visualConcept": "Four-beat hands-on walkthrough (6s / 180 frames each) showing real captures of #/casio, #/casio-sim, #/stats, and #/remedial so viewers understand exact calculator actions and 10x gap remediation.",
+      "coreIdea": "Give concrete, actionable instructions for mastering Casio workflows and clearing knowledge gaps.",
+      "entrySfx": {
+        "name": "whip",
+        "volume": 0.16,
+        "reason": "Brings kinetic precision into the Casio simulator and gap-analysis walkthrough"
+      },
+      "transitionToNext": {
+        "preset": "energeticSlide",
+        "direction": "from-bottom",
+        "durationFrames": 18,
+        "reason": "Connects diagnostic tools directly into the 4-stage journey and 6-tier progression roadmap."
+      }
+    },
+    {
+      "id": "scene-05-learning-journey",
+      "type": "journey-diagram",
+      "startFrame": 3005,
+      "durationFrames": 504,
+      "audioSegment": {
+        "start": 100.16,
+        "end": 116.98,
+        "text": "Hành trình của bạn luôn rõ ràng qua 4 bước khép kín: khám phá kiến thức, luyện tập có định hướng, đánh giá năng lực qua đề thi thật và cải thiện mỗi ngày. Mỗi mốc 20 phần trăm Tỷ lệ Hoàn hảo sẽ giúp bạn thăng hạng trên Lộ trình 6 bậc — từ Người Khởi Hành đến Huyền Thoại Tuyệt Đối."
+      },
+      "uiAssets": [
+        "mathtutor-promo/ui/10-roadmap.png"
+      ],
+      "visibleText": [
+        "Hành trình học tập chủ động",
+        "01. Khám phá kiến thức",
+        "02. Luyện tập",
+        "03. Đánh giá",
+        "04. Cải thiện"
+      ],
+      "visualConcept": "Animated 4-stage glowing vertical progress path lighting up sequentially above the authentic #/roadmap 6-tier milestone interface (0% → 100%, every 20% unlocks a new tier).",
+      "coreIdea": "Explain clearly how the 4-stage loop translates into measurable 6-tier progress.",
+      "entrySfx": {
+        "name": "whoosh",
+        "volume": 0.18,
+        "reason": "Sweeps smoothly into the upward learning progression and 6-tier roadmap"
+      },
+      "transitionToNext": {
+        "preset": "fade",
+        "durationFrames": 20,
+        "reason": "Settles gracefully from the journey overview into the decisive brand finale."
+      }
+    },
+    {
+      "id": "scene-06-brand-ending",
+      "type": "ending",
+      "startFrame": 3509,
+      "durationFrames": 293,
+      "audioSegment": {
+        "start": 116.98,
+        "end": 126.72,
+        "text": "MathTutor THPTND – Học Toán từ con số 0. Biến việc học Toán thành hành trình chinh phục. Truy cập mathtutor-thptnd.vercel.app và bắt đầu ngay hôm nay!"
+      },
+      "uiAssets": [
+        "mathtutor-promo/avt.png",
+        "mathtutor-promo/ui/01-home.png"
+      ],
+      "visibleText": [
+        "MATH TUTOR THPTND",
+        "Học Toán từ con số 0",
+        "Biến việc học Toán thành hành trình chinh phục.",
+        "https://mathtutor-thptnd.vercel.app/"
+      ],
+      "visualConcept": "Subtle recessed preview of the real MathTutor home interface behind a volumetric spotlight centering the official circular avt.png emblem with gentle halo pulse, crisp typography, and URL pill.",
+      "coreIdea": "Deliver an authoritative, memorable brand close and direct website call to action.",
+      "entrySfx": {
+        "name": "whoosh",
+        "volume": 0.2,
+        "reason": "Resolves the crescendo cleanly into the final brand reveal"
+      }
+    }
+  ]
+}

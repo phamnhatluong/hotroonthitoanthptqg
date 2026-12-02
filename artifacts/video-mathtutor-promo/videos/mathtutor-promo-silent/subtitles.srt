@@ -1,0 +1,163 @@
+1
+00:00:00,080 --> 00:00:02,160
+Toán học không phải lúc nào cũng dễ dàng.
+
+2
+00:00:02,680 --> 00:00:04,840
+Đôi khi bạn không biết nên bắt đầu từ đâu,
+
+3
+00:00:05,180 --> 00:00:08,240
+cần luyện tập những gì hay mình đang hổng kiến thức ở phần nào.
+
+4
+00:00:08,800 --> 00:00:10,740
+Đó là lý do MathTutor ra đời,
+
+5
+00:00:11,100 --> 00:00:12,780
+nền tảng học Toán từ con số 0,
+
+6
+00:00:13,180 --> 00:00:15,840
+nơi bạn không chỉ học để giải một bài toán mà học
+
+7
+00:00:15,900 --> 00:00:17,020
+để thực sự hiểu Toán.
+
+8
+00:00:17,640 --> 00:00:20,660
+Bước đầu tiên, vào mục Học theo chương để học lại bài
+
+9
+00:00:20,720 --> 00:00:23,140
+bản từ nền tảng trung học cơ sở đến lớp 10,
+
+10
+00:00:23,320 --> 00:00:27,380
+11, 12 với 26 bài học, dễ dàng lọc theo trạng thái
+
+11
+00:00:27,480 --> 00:00:28,740
+và ưu tiên các bài Mất gốc.
+
+12
+00:00:29,320 --> 00:00:31,780
+Tiếp theo, mở mục Luyện tập theo dạng toán,
+
+13
+00:00:32,240 --> 00:00:34,660
+chọn đúng bài, đúng dạng và mức độ mong muốn.
+
+14
+00:00:35,120 --> 00:00:37,940
+Mỗi câu hỏi đều kèm lời giải chi tiết 7 bước dễ hiểu.
+
+15
+00:00:38,560 --> 00:00:41,300
+Khi đã vững kiến thức, hãy vào Danh sách đề thi để
+
+16
+00:00:41,360 --> 00:00:43,960
+làm đề chuẩn 3 phần gồm 12 câu trắc nghiệm,
+
+17
+00:00:44,340 --> 00:00:47,440
+4 câu đúng/sai, 6 câu trả lời ngắn trong 90 phút
+
+18
+00:00:47,820 --> 00:00:50,140
+hoặc luyện đề giữa kì - cuối kì lớp 12.
+
+19
+00:00:50,840 --> 00:00:53,360
+Gặp bài khó, chỉ cần mở Gia sư AI,
+
+20
+00:00:53,740 --> 00:00:56,420
+nhập đề bài hoặc đính kèm ảnh để nhận gợi ý từng
+
+21
+00:00:56,480 --> 00:00:59,580
+bước từ con số 0 và phân tích lỗi sai ngay tại chỗ.
+
+22
+00:01:00,260 --> 00:01:01,580
+Để tối ưu tốc độ tính toán,
+
+23
+00:01:01,960 --> 00:01:09,640
+vào mục Máy tính Casio, chọn dòng máy fx-580VN X hoặc fx-880BTG và
+
+24
+00:01:09,700 --> 00:01:12,000
+lọc nhanh hướng dẫn bấm máy theo từng dạng bài.
+
+25
+00:01:12,680 --> 00:01:15,700
+Sau đó, thực hành ngay trên Mô phỏng máy tính Casio tương
+
+26
+00:01:15,760 --> 00:01:18,860
+tác, nhập biểu thức trực tiếp bằng bàn phím và chuyển đổi
+
+27
+00:01:18,920 --> 00:01:21,700
+dạng phân số, căn thức bằng phím S-D.
+
+28
+00:01:22,420 --> 00:01:24,780
+Mọi kết quả làm bài được tổng hợp tại Thống kê học
+
+29
+00:01:24,820 --> 00:01:27,520
+tập, giúp bạn nhìn rõ độ chính xác theo từng bài,
+
+30
+00:01:27,900 --> 00:01:30,500
+lịch sử điểm số và những dạng bài hay sai nhất.
+
+31
+00:01:31,040 --> 00:01:34,440
+Từ đó, Phòng Luyện Khắc Phục 10x tự động gom từng lỗ
+
+32
+00:01:34,480 --> 00:01:37,180
+hổng kiến thức để bạn luyện lại đủ 10 câu đúng cho
+
+33
+00:01:37,240 --> 00:01:39,600
+mỗi dạng yếu cho đến khi xóa sạch phần hổng.
+
+34
+00:01:40,160 --> 00:01:42,700
+Hành trình của bạn luôn rõ ràng qua 4 bước khép kín:
+
+35
+00:01:43,240 --> 00:01:45,440
+khám phá kiến thức, luyện tập có định hướng,
+
+36
+00:01:45,880 --> 00:01:48,680
+đánh giá năng lực qua đề thi thật và cải thiện mỗi ngày.
+
+37
+00:01:49,400 --> 00:01:52,600
+Mỗi mốc 20% Tỷ lệ Hoàn hảo sẽ giúp bạn thăng hạng
+
+38
+00:01:52,660 --> 00:01:56,240
+trên Lộ trình 6 bậc, từ Người Khởi Hành đến Huyền Thoại Tuyệt Đối.
+
+39
+00:01:56,980 --> 00:01:59,420
+MathTutor, học Toán từ con số 0,
+
+40
+00:01:59,940 --> 00:02:01,920
+biến việc học Toán thành hành trình chinh phục.
+
+41
+00:02:02,420 --> 00:02:04,920
+Truy cập MathTutor và bắt đầu ngay hôm nay.

@@ -1205,6 +1205,26 @@
               openShareExamModal(examDoc, function () { App.render(); });
             }
           }, App.icon('send'), 'Sao chép link mời bạn cùng giải'),
+          window.MTStudyRoomsUI
+            ? h('button', {
+                type: 'button',
+                class: 'btn lg',
+                onclick: function (ev) {
+                  App.btnBusy(ev.currentTarget, function () {
+                    return window.MTStudyRoomsUI.createQuickStudyRoom({
+                      title: 'Gọi nhóm giải đề: ' + examDoc.title,
+                      grade: examDoc.grade || 12,
+                      visibility: examDoc.visibility === 'private' ? 'private' : 'public',
+                      pinnedExamId: examDoc.id,
+                      pinnedExamTitle: examDoc.title
+                    });
+                  }).then(function (rm) {
+                    var q = rm.visibility === 'private' ? ('?code=' + encodeURIComponent(rm.code)) : '';
+                    App.go('#/room/' + encodeURIComponent(rm.id) + q);
+                  }).catch(function (e) { App.toast(e.message, 'err'); });
+                }
+              }, App.icon('video'), 'Tạo phòng gọi & Share màn hình')
+            : null,
           h('button', {
             type: 'button',
             class: 'btn lg',

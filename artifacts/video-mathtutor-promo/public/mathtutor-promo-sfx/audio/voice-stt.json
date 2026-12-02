@@ -1,0 +1,6092 @@
+{
+  "audio_duration_secs": 125.12,
+  "language_code": "vie",
+  "language_probability": 1.0,
+  "text": "Toán học không phải lúc nào cũng dễ dàng. Đôi khi bạn không biết nên bắt đầu từ đâu, cần luyện tập những gì hay mình đang hổng kiến thức ở phần nào. Đó là lý do Math Tutor ra đời, nền tảng học toán từ con số không, nơi bạn không chỉ học để giải một bài toán mà học để thực sự hiểu toán. Bước đầu tiên, vào mục Học theo chương để học lại bài bản từ nền tảng trung học cơ sở đến lớp 10, 11, 12 với 26 bài học, dễ dàng lọc theo trạng thái và ưu tiên các bài mất gốc. Tiếp theo, mở mục Luyện tập theo dạng toán, chọn đúng bài, đúng dạng và mức độ mong muốn. Mỗi câu hỏi đều kèm lời giải chi tiết bảy bước dễ hiểu. Khi đã vững kiến thức, hãy vào danh sách đề thi để làm đề chuẩn ba phần gồm 12 câu trắc nghiệm, bốn câu đúng sai, sáu câu trả lời ngắn trong 90 phút hoặc luyện đề giữa kỳ, cuối kỳ lớp 12. Gặp bài khó, chỉ cần mở gia sư AI, nhập đề bài hoặc đính kèm ảnh để nhận gợi ý từng bước từ con số không và phân tích lỗi sai ngay tại chỗ. Để tối ưu tốc độ tính toán, vào mục Máy tính Casio, chọn dòng máy FX580VNX hoặc FX880BTG và lọc nhanh hướng dẫn bấm máy theo từng dạng bài. Sau đó, thực hành ngay trên mô phỏng máy tính Casio tương tác, nhập biểu thức trực tiếp bằng bàn phím và chuyển đổi dạng phân số, căn thức bằng phím S đổi D. Mọi kết quả làm bài được tổng hợp tại Thống kê học tập, giúp bạn nhìn rõ độ chính xác theo từng bài, lịch sử điểm số và những dạng bài hay sai nhất. Từ đó, phòng luyện khắc phục 10X tự động gom từng lỗ hổng kiến thức để bạn luyện lại đủ 10 câu đúng cho mỗi dạng yếu cho đến khi xóa sạch phần hổng. Hành trình của bạn luôn rõ ràng qua bốn bước khép kín: khám phá kiến thức, luyện tập có định hướng, đánh giá năng lực qua đề thi thật và cải thiện mỗi ngày. Mỗi mốc 20% tỷ lệ hoàn hảo sẽ giúp bạn thăng hạng trên lộ trình sáu bậc, từ người khởi hành đến huyền thoại tuyệt đối. Math Tutor, học toán từ con số không, biến việc học toán thành hành trình chinh phục. Truy cập Math Tutor và bắt đầu ngay hôm nay.",
+  "transcription_id": "8kIKi5GUftqL7IGNkmvM",
+  "words": [
+    {
+      "end": 0.24,
+      "logprob": -0.0007633466448169202,
+      "start": 0.08,
+      "text": "Toán",
+      "type": "word"
+    },
+    {
+      "end": 0.3,
+      "logprob": -0.00006151010165922344,
+      "start": 0.24,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 0.5,
+      "logprob": -0.00006151010165922344,
+      "start": 0.3,
+      "text": "học",
+      "type": "word"
+    },
+    {
+      "end": 0.58,
+      "logprob": -0.0000423184028477408,
+      "start": 0.5,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 0.74,
+      "logprob": -0.0000423184028477408,
+      "start": 0.58,
+      "text": "không",
+      "type": "word"
+    },
+    {
+      "end": 0.8,
+      "logprob": -9.059865078597795e-6,
+      "start": 0.74,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 0.98,
+      "logprob": -9.059865078597795e-6,
+      "start": 0.8,
+      "text": "phải",
+      "type": "word"
+    },
+    {
+      "end": 1.02,
+      "logprob": -0.00001370897462038556,
+      "start": 0.98,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 1.16,
+      "logprob": -0.00001370897462038556,
+      "start": 1.02,
+      "text": "lúc",
+      "type": "word"
+    },
+    {
+      "end": 1.22,
+      "logprob": -4.6491513785440475e-6,
+      "start": 1.16,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 1.4,
+      "logprob": -4.6491513785440475e-6,
+      "start": 1.22,
+      "text": "nào",
+      "type": "word"
+    },
+    {
+      "end": 1.46,
+      "logprob": -6.6756979322235566e-6,
+      "start": 1.4,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 1.6,
+      "logprob": -6.6756979322235566e-6,
+      "start": 1.46,
+      "text": "cũng",
+      "type": "word"
+    },
+    {
+      "end": 1.66,
+      "logprob": -0.00004279521817807108,
+      "start": 1.6,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 1.8,
+      "logprob": -0.00004279521817807108,
+      "start": 1.66,
+      "text": "dễ",
+      "type": "word"
+    },
+    {
+      "end": 1.86,
+      "logprob": -0.00021884430316276848,
+      "start": 1.8,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 2.16,
+      "logprob": -0.0016973635414615274,
+      "start": 1.86,
+      "text": "dàng.",
+      "type": "word"
+    },
+    {
+      "end": 2.16,
+      "logprob": -0.00007319182623177767,
+      "start": 2.16,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 2.8,
+      "logprob": -0.0023261652095243335,
+      "start": 2.68,
+      "text": "Đôi",
+      "type": "word"
+    },
+    {
+      "end": 2.88,
+      "logprob": -0.000030636318115284666,
+      "start": 2.8,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 3.12,
+      "logprob": -0.000030636318115284666,
+      "start": 2.88,
+      "text": "khi",
+      "type": "word"
+    },
+    {
+      "end": 3.46,
+      "logprob": -0.25196704268455505,
+      "start": 3.12,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 3.58,
+      "logprob": -0.25196704268455505,
+      "start": 3.46,
+      "text": "bạn",
+      "type": "word"
+    },
+    {
+      "end": 3.6,
+      "logprob": -0.000033854863431770355,
+      "start": 3.58,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 3.74,
+      "logprob": -0.000033854863431770355,
+      "start": 3.6,
+      "text": "không",
+      "type": "word"
+    },
+    {
+      "end": 3.78,
+      "logprob": -0.000012159273865108844,
+      "start": 3.74,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 3.94,
+      "logprob": -0.000012159273865108844,
+      "start": 3.78,
+      "text": "biết",
+      "type": "word"
+    },
+    {
+      "end": 3.98,
+      "logprob": -0.000018596476365928535,
+      "start": 3.94,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 4.1,
+      "logprob": -0.000018596476365928535,
+      "start": 3.98,
+      "text": "nên",
+      "type": "word"
+    },
+    {
+      "end": 4.14,
+      "logprob": -0.000046132929128361866,
+      "start": 4.1,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 4.24,
+      "logprob": -0.000046132929128361866,
+      "start": 4.14,
+      "text": "bắt",
+      "type": "word"
+    },
+    {
+      "end": 4.28,
+      "logprob": -0.000016689160474925302,
+      "start": 4.24,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 4.42,
+      "logprob": -0.000016689160474925302,
+      "start": 4.28,
+      "text": "đầu",
+      "type": "word"
+    },
+    {
+      "end": 4.48,
+      "logprob": -0.000022649508537142538,
+      "start": 4.42,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 4.58,
+      "logprob": -0.000022649508537142538,
+      "start": 4.48,
+      "text": "từ",
+      "type": "word"
+    },
+    {
+      "end": 4.64,
+      "logprob": -0.000030278701160568744,
+      "start": 4.58,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 4.84,
+      "logprob": -0.000027238937946094666,
+      "start": 4.64,
+      "text": "đâu,",
+      "type": "word"
+    },
+    {
+      "end": 5.18,
+      "logprob": -0.00002884823152271565,
+      "start": 4.84,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 5.3,
+      "logprob": -0.00002884823152271565,
+      "start": 5.18,
+      "text": "cần",
+      "type": "word"
+    },
+    {
+      "end": 5.34,
+      "logprob": -0.00029940891545265913,
+      "start": 5.3,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 5.5,
+      "logprob": -0.00029940891545265913,
+      "start": 5.34,
+      "text": "luyện",
+      "type": "word"
+    },
+    {
+      "end": 5.54,
+      "logprob": -0.000038742269680369645,
+      "start": 5.5,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 5.68,
+      "logprob": -0.000038742269680369645,
+      "start": 5.54,
+      "text": "tập",
+      "type": "word"
+    },
+    {
+      "end": 5.72,
+      "logprob": -7.629365427419543e-6,
+      "start": 5.68,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 5.86,
+      "logprob": -7.629365427419543e-6,
+      "start": 5.72,
+      "text": "những",
+      "type": "word"
+    },
+    {
+      "end": 5.92,
+      "logprob": -2.3841830625315197e-6,
+      "start": 5.86,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 6.14,
+      "logprob": -2.3841830625315197e-6,
+      "start": 5.92,
+      "text": "gì",
+      "type": "word"
+    },
+    {
+      "end": 6.48,
+      "logprob": -0.03371688723564148,
+      "start": 6.14,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 6.68,
+      "logprob": -0.03371688723564148,
+      "start": 6.48,
+      "text": "hay",
+      "type": "word"
+    },
+    {
+      "end": 6.76,
+      "logprob": -0.00001370897462038556,
+      "start": 6.68,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 6.88,
+      "logprob": -0.00001370897462038556,
+      "start": 6.76,
+      "text": "mình",
+      "type": "word"
+    },
+    {
+      "end": 6.92,
+      "logprob": -8.106198947643861e-6,
+      "start": 6.88,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 7.06,
+      "logprob": -8.106198947643861e-6,
+      "start": 6.92,
+      "text": "đang",
+      "type": "word"
+    },
+    {
+      "end": 7.1,
+      "logprob": -0.0002714027068577707,
+      "start": 7.06,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 7.3,
+      "logprob": -0.07695788155251648,
+      "start": 7.1,
+      "text": "hổng",
+      "type": "word"
+    },
+    {
+      "end": 7.32,
+      "logprob": -0.0000616293036728166,
+      "start": 7.3,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 7.48,
+      "logprob": -0.0000616293036728166,
+      "start": 7.34,
+      "text": "kiến",
+      "type": "word"
+    },
+    {
+      "end": 7.5,
+      "logprob": -0.00015877417172305286,
+      "start": 7.48,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 7.66,
+      "logprob": -0.00015877417172305286,
+      "start": 7.5,
+      "text": "thức",
+      "type": "word"
+    },
+    {
+      "end": 7.72,
+      "logprob": -0.00002002696055569686,
+      "start": 7.66,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 7.76,
+      "logprob": -0.00002002696055569686,
+      "start": 7.72,
+      "text": "ở",
+      "type": "word"
+    },
+    {
+      "end": 7.8,
+      "logprob": -0.000036000557884108275,
+      "start": 7.76,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 7.94,
+      "logprob": -0.000036000557884108275,
+      "start": 7.8,
+      "text": "phần",
+      "type": "word"
+    },
+    {
+      "end": 7.98,
+      "logprob": -8.34461570775602e-6,
+      "start": 7.94,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 8.24,
+      "logprob": -0.0009243893177881546,
+      "start": 7.98,
+      "text": "nào.",
+      "type": "word"
+    },
+    {
+      "end": 8.8,
+      "logprob": -0.000041126360883936286,
+      "start": 8.24,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 8.96,
+      "logprob": -0.000041126360883936286,
+      "start": 8.8,
+      "text": "Đó",
+      "type": "word"
+    },
+    {
+      "end": 9.04,
+      "logprob": -1.7881377516459906e-6,
+      "start": 8.96,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 9.12,
+      "logprob": -1.7881377516459906e-6,
+      "start": 9.04,
+      "text": "là",
+      "type": "word"
+    },
+    {
+      "end": 9.16,
+      "logprob": -0.000064490144723095,
+      "start": 9.12,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 9.28,
+      "logprob": -0.000064490144723095,
+      "start": 9.16,
+      "text": "lý",
+      "type": "word"
+    },
+    {
+      "end": 9.36,
+      "logprob": -0.00004494089080253616,
+      "start": 9.28,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 9.54,
+      "logprob": -0.00004494089080253616,
+      "start": 9.36,
+      "text": "do",
+      "type": "word"
+    },
+    {
+      "end": 9.62,
+      "logprob": -0.008252095431089401,
+      "start": 9.54,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 9.84,
+      "logprob": -0.008252095431089401,
+      "start": 9.62,
+      "text": "Math",
+      "type": "word"
+    },
+    {
+      "end": 9.88,
+      "logprob": -0.4644181728363037,
+      "start": 9.84,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 10.24,
+      "logprob": -0.4644181728363037,
+      "start": 9.88,
+      "text": "Tutor",
+      "type": "word"
+    },
+    {
+      "end": 10.34,
+      "logprob": -0.00018535325943958017,
+      "start": 10.24,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 10.44,
+      "logprob": -0.00018535325943958017,
+      "start": 10.34,
+      "text": "ra",
+      "type": "word"
+    },
+    {
+      "end": 10.52,
+      "logprob": -0.000013232143828645349,
+      "start": 10.44,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 10.74,
+      "logprob": -0.1320221423447947,
+      "start": 10.52,
+      "text": "đời,",
+      "type": "word"
+    },
+    {
+      "end": 11.1,
+      "logprob": -0.00014804698002990335,
+      "start": 10.74,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 11.28,
+      "logprob": -0.00014804698002990335,
+      "start": 11.1,
+      "text": "nền",
+      "type": "word"
+    },
+    {
+      "end": 11.32,
+      "logprob": -0.00005674201020156033,
+      "start": 11.28,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 11.46,
+      "logprob": -0.0002200614808316459,
+      "start": 11.32,
+      "text": "tảng",
+      "type": "word"
+    },
+    {
+      "end": 11.5,
+      "logprob": -0.00009405170567333698,
+      "start": 11.46,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 11.64,
+      "logprob": -0.00009405170567333698,
+      "start": 11.5,
+      "text": "học",
+      "type": "word"
+    },
+    {
+      "end": 11.68,
+      "logprob": -0.01082311850041151,
+      "start": 11.64,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 11.92,
+      "logprob": -0.01082311850041151,
+      "start": 11.68,
+      "text": "toán",
+      "type": "word"
+    },
+    {
+      "end": 12.0,
+      "logprob": -0.000058053239627042785,
+      "start": 11.92,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 12.1,
+      "logprob": -0.000058053239627042785,
+      "start": 12.0,
+      "text": "từ",
+      "type": "word"
+    },
+    {
+      "end": 12.16,
+      "logprob": -0.000055549986427649856,
+      "start": 12.1,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 12.3,
+      "logprob": -0.000055549986427649856,
+      "start": 12.16,
+      "text": "con",
+      "type": "word"
+    },
+    {
+      "end": 12.36,
+      "logprob": -0.000025748875486897305,
+      "start": 12.3,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 12.48,
+      "logprob": -0.000025748875486897305,
+      "start": 12.36,
+      "text": "số",
+      "type": "word"
+    },
+    {
+      "end": 12.52,
+      "logprob": -0.015491509810090063,
+      "start": 12.48,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 12.78,
+      "logprob": -0.01297893701606275,
+      "start": 12.52,
+      "text": "không,",
+      "type": "word"
+    },
+    {
+      "end": 13.18,
+      "logprob": -0.00008475421054754406,
+      "start": 12.78,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 13.3,
+      "logprob": -0.00008475421054754406,
+      "start": 13.18,
+      "text": "nơi",
+      "type": "word"
+    },
+    {
+      "end": 13.34,
+      "logprob": -7.033323527139146e-6,
+      "start": 13.3,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 13.5,
+      "logprob": -7.033323527139146e-6,
+      "start": 13.34,
+      "text": "bạn",
+      "type": "word"
+    },
+    {
+      "end": 13.54,
+      "logprob": -0.00001847726889536716,
+      "start": 13.5,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 13.68,
+      "logprob": -0.00001847726889536716,
+      "start": 13.54,
+      "text": "không",
+      "type": "word"
+    },
+    {
+      "end": 13.74,
+      "logprob": -0.00003194758028257638,
+      "start": 13.68,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 13.88,
+      "logprob": -0.00003194758028257638,
+      "start": 13.74,
+      "text": "chỉ",
+      "type": "word"
+    },
+    {
+      "end": 13.92,
+      "logprob": -0.00003981510963058099,
+      "start": 13.88,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 14.12,
+      "logprob": -0.00003981510963058099,
+      "start": 13.92,
+      "text": "học",
+      "type": "word"
+    },
+    {
+      "end": 14.18,
+      "logprob": -0.000013470558769768104,
+      "start": 14.12,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 14.28,
+      "logprob": -0.000013470558769768104,
+      "start": 14.18,
+      "text": "để",
+      "type": "word"
+    },
+    {
+      "end": 14.32,
+      "logprob": -0.00014053787162993103,
+      "start": 14.28,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 14.5,
+      "logprob": -0.00014053787162993103,
+      "start": 14.32,
+      "text": "giải",
+      "type": "word"
+    },
+    {
+      "end": 14.54,
+      "logprob": -0.000016689160474925302,
+      "start": 14.5,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 14.66,
+      "logprob": -0.000016689160474925302,
+      "start": 14.54,
+      "text": "một",
+      "type": "word"
+    },
+    {
+      "end": 14.68,
+      "logprob": -0.0000358813522325363,
+      "start": 14.66,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 14.8,
+      "logprob": -0.0000358813522325363,
+      "start": 14.68,
+      "text": "bài",
+      "type": "word"
+    },
+    {
+      "end": 14.88,
+      "logprob": -0.00015186110977083445,
+      "start": 14.8,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 15.14,
+      "logprob": -0.00015186110977083445,
+      "start": 14.88,
+      "text": "toán",
+      "type": "word"
+    },
+    {
+      "end": 15.52,
+      "logprob": -0.0022115076426416636,
+      "start": 15.14,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 15.6,
+      "logprob": -0.0022115076426416636,
+      "start": 15.52,
+      "text": "mà",
+      "type": "word"
+    },
+    {
+      "end": 15.64,
+      "logprob": -0.00003397406908334233,
+      "start": 15.6,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 15.84,
+      "logprob": -0.00003397406908334233,
+      "start": 15.64,
+      "text": "học",
+      "type": "word"
+    },
+    {
+      "end": 15.9,
+      "logprob": -0.000018954096958623268,
+      "start": 15.84,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 16.02,
+      "logprob": -0.000018954096958623268,
+      "start": 15.9,
+      "text": "để",
+      "type": "word"
+    },
+    {
+      "end": 16.059,
+      "logprob": -0.0001559135998832062,
+      "start": 16.02,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 16.219,
+      "logprob": -0.0001559135998832062,
+      "start": 16.059,
+      "text": "thực",
+      "type": "word"
+    },
+    {
+      "end": 16.28,
+      "logprob": -0.000010371154530730564,
+      "start": 16.219,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 16.42,
+      "logprob": -0.000010371154530730564,
+      "start": 16.28,
+      "text": "sự",
+      "type": "word"
+    },
+    {
+      "end": 16.48,
+      "logprob": -0.00008582700684200972,
+      "start": 16.42,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 16.68,
+      "logprob": -0.00008582700684200972,
+      "start": 16.48,
+      "text": "hiểu",
+      "type": "word"
+    },
+    {
+      "end": 16.72,
+      "logprob": -0.0037365397438406944,
+      "start": 16.68,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 17.02,
+      "logprob": -0.0029895417389752764,
+      "start": 16.72,
+      "text": "toán.",
+      "type": "word"
+    },
+    {
+      "end": 17.64,
+      "logprob": -0.0002618685248307884,
+      "start": 17.02,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 17.78,
+      "logprob": -0.0002618685248307884,
+      "start": 17.64,
+      "text": "Bước",
+      "type": "word"
+    },
+    {
+      "end": 17.82,
+      "logprob": -0.00002276871418871451,
+      "start": 17.78,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 17.96,
+      "logprob": -0.00002276871418871451,
+      "start": 17.82,
+      "text": "đầu",
+      "type": "word"
+    },
+    {
+      "end": 18.0,
+      "logprob": -0.00002253030106658116,
+      "start": 17.96,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 18.22,
+      "logprob": -0.0020196549419779332,
+      "start": 18.0,
+      "text": "tiên,",
+      "type": "word"
+    },
+    {
+      "end": 18.6,
+      "logprob": -0.00005757642793469131,
+      "start": 18.22,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 18.7,
+      "logprob": -0.00005757642793469131,
+      "start": 18.6,
+      "text": "vào",
+      "type": "word"
+    },
+    {
+      "end": 18.76,
+      "logprob": -0.0000710462118149735,
+      "start": 18.7,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 19.0,
+      "logprob": -0.0000710462118149735,
+      "start": 18.76,
+      "text": "mục",
+      "type": "word"
+    },
+    {
+      "end": 19.04,
+      "logprob": -0.054563697427511215,
+      "start": 19.0,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 19.18,
+      "logprob": -0.054563697427511215,
+      "start": 19.04,
+      "text": "Học",
+      "type": "word"
+    },
+    {
+      "end": 19.24,
+      "logprob": -0.0001248043408850208,
+      "start": 19.18,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 19.38,
+      "logprob": -0.0001248043408850208,
+      "start": 19.24,
+      "text": "theo",
+      "type": "word"
+    },
+    {
+      "end": 19.48,
+      "logprob": -0.0005015069036744535,
+      "start": 19.38,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 19.74,
+      "logprob": -0.0005015069036744535,
+      "start": 19.48,
+      "text": "chương",
+      "type": "word"
+    },
+    {
+      "end": 20.02,
+      "logprob": -0.0004694551753345877,
+      "start": 19.74,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 20.1,
+      "logprob": -0.0004694551753345877,
+      "start": 20.02,
+      "text": "để",
+      "type": "word"
+    },
+    {
+      "end": 20.12,
+      "logprob": -0.0000623445157543756,
+      "start": 20.1,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 20.26,
+      "logprob": -0.0000623445157543756,
+      "start": 20.12,
+      "text": "học",
+      "type": "word"
+    },
+    {
+      "end": 20.32,
+      "logprob": -0.00002455681169521995,
+      "start": 20.26,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 20.46,
+      "logprob": -0.00002455681169521995,
+      "start": 20.32,
+      "text": "lại",
+      "type": "word"
+    },
+    {
+      "end": 20.52,
+      "logprob": -0.00012838016846217215,
+      "start": 20.46,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 20.66,
+      "logprob": -0.00012838016846217215,
+      "start": 20.52,
+      "text": "bài",
+      "type": "word"
+    },
+    {
+      "end": 20.72,
+      "logprob": -0.00030048147891648114,
+      "start": 20.66,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 20.92,
+      "logprob": -0.00030048147891648114,
+      "start": 20.72,
+      "text": "bản",
+      "type": "word"
+    },
+    {
+      "end": 21.0,
+      "logprob": -0.00013004888023715466,
+      "start": 20.92,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 21.08,
+      "logprob": -0.00013004888023715466,
+      "start": 21.0,
+      "text": "từ",
+      "type": "word"
+    },
+    {
+      "end": 21.14,
+      "logprob": -0.000161038784426637,
+      "start": 21.08,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 21.32,
+      "logprob": -0.000161038784426637,
+      "start": 21.14,
+      "text": "nền",
+      "type": "word"
+    },
+    {
+      "end": 21.36,
+      "logprob": -0.00007664863369427621,
+      "start": 21.32,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 21.54,
+      "logprob": -0.0003990455516031943,
+      "start": 21.36,
+      "text": "tảng",
+      "type": "word"
+    },
+    {
+      "end": 21.58,
+      "logprob": -0.013081444427371023,
+      "start": 21.54,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 21.74,
+      "logprob": -0.013081444427371023,
+      "start": 21.58,
+      "text": "trung",
+      "type": "word"
+    },
+    {
+      "end": 21.76,
+      "logprob": -0.00003039790681214072,
+      "start": 21.74,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 21.9,
+      "logprob": -0.00003039790681214072,
+      "start": 21.76,
+      "text": "học",
+      "type": "word"
+    },
+    {
+      "end": 21.94,
+      "logprob": -0.0001408954558428377,
+      "start": 21.9,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 22.04,
+      "logprob": -0.0001408954558428377,
+      "start": 21.94,
+      "text": "cơ",
+      "type": "word"
+    },
+    {
+      "end": 22.16,
+      "logprob": -0.00008475421054754406,
+      "start": 22.04,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 22.46,
+      "logprob": -0.00008475421054754406,
+      "start": 22.16,
+      "text": "sở",
+      "type": "word"
+    },
+    {
+      "end": 22.52,
+      "logprob": -0.000025510462364763953,
+      "start": 22.46,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 22.62,
+      "logprob": -0.000025510462364763953,
+      "start": 22.52,
+      "text": "đến",
+      "type": "word"
+    },
+    {
+      "end": 22.66,
+      "logprob": -0.00011431517486926168,
+      "start": 22.62,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 22.82,
+      "logprob": -0.00011431517486926168,
+      "start": 22.66,
+      "text": "lớp",
+      "type": "word"
+    },
+    {
+      "end": 22.88,
+      "logprob": -0.00764006981626153,
+      "start": 22.82,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 23.14,
+      "logprob": -0.00002996056809934089,
+      "start": 22.88,
+      "text": "10,",
+      "type": "word"
+    },
+    {
+      "end": 23.32,
+      "logprob": -2.7418097943154862e-6,
+      "start": 23.14,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 23.72,
+      "logprob": -8.622740400217785e-6,
+      "start": 23.32,
+      "text": "11,",
+      "type": "word"
+    },
+    {
+      "end": 23.84,
+      "logprob": -4.6491513785440475e-6,
+      "start": 23.72,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 24.26,
+      "logprob": -4.708755341198412e-6,
+      "start": 23.84,
+      "text": "12",
+      "type": "word"
+    },
+    {
+      "end": 24.6,
+      "logprob": -0.007446745876222849,
+      "start": 24.26,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 24.72,
+      "logprob": -0.007446745876222849,
+      "start": 24.6,
+      "text": "với",
+      "type": "word"
+    },
+    {
+      "end": 24.8,
+      "logprob": -0.02326408214867115,
+      "start": 24.72,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 25.28,
+      "logprob": -0.000020742199922096916,
+      "start": 24.92,
+      "text": "26",
+      "type": "word"
+    },
+    {
+      "end": 25.32,
+      "logprob": -0.00009762764238985255,
+      "start": 25.28,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 25.42,
+      "logprob": -0.00009762764238985255,
+      "start": 25.32,
+      "text": "bài",
+      "type": "word"
+    },
+    {
+      "end": 25.48,
+      "logprob": -0.00003635817120084539,
+      "start": 25.42,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 25.62,
+      "logprob": -0.0034806125022441847,
+      "start": 25.48,
+      "text": "học,",
+      "type": "word"
+    },
+    {
+      "end": 26.04,
+      "logprob": -0.000074741430580616,
+      "start": 25.62,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 26.16,
+      "logprob": -0.000074741430580616,
+      "start": 26.04,
+      "text": "dễ",
+      "type": "word"
+    },
+    {
+      "end": 26.24,
+      "logprob": -0.00010334911348763852,
+      "start": 26.16,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 26.42,
+      "logprob": -0.00010334911348763852,
+      "start": 26.24,
+      "text": "dàng",
+      "type": "word"
+    },
+    {
+      "end": 26.48,
+      "logprob": -0.0004651656490750611,
+      "start": 26.42,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 26.62,
+      "logprob": -0.0004651656490750611,
+      "start": 26.48,
+      "text": "lọc",
+      "type": "word"
+    },
+    {
+      "end": 26.66,
+      "logprob": -0.00004482168878894299,
+      "start": 26.62,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 26.8,
+      "logprob": -0.00004482168878894299,
+      "start": 26.66,
+      "text": "theo",
+      "type": "word"
+    },
+    {
+      "end": 26.86,
+      "logprob": -0.00012730741582345215,
+      "start": 26.8,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 27.06,
+      "logprob": -0.00012730741582345215,
+      "start": 26.86,
+      "text": "trạng",
+      "type": "word"
+    },
+    {
+      "end": 27.1,
+      "logprob": -0.00010823617776622996,
+      "start": 27.06,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 27.38,
+      "logprob": -0.00010823617776622996,
+      "start": 27.1,
+      "text": "thái",
+      "type": "word"
+    },
+    {
+      "end": 27.48,
+      "logprob": -0.00005435795901576057,
+      "start": 27.38,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 27.56,
+      "logprob": -0.00005435795901576057,
+      "start": 27.48,
+      "text": "và",
+      "type": "word"
+    },
+    {
+      "end": 27.66,
+      "logprob": -0.00033968876232393086,
+      "start": 27.56,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 27.8,
+      "logprob": -0.00033968876232393086,
+      "start": 27.66,
+      "text": "ưu",
+      "type": "word"
+    },
+    {
+      "end": 27.82,
+      "logprob": -0.0001851148990681395,
+      "start": 27.8,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 28.02,
+      "logprob": -0.0001851148990681395,
+      "start": 27.82,
+      "text": "tiên",
+      "type": "word"
+    },
+    {
+      "end": 28.08,
+      "logprob": -9.059865078597795e-6,
+      "start": 28.02,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 28.2,
+      "logprob": -9.059865078597795e-6,
+      "start": 28.08,
+      "text": "các",
+      "type": "word"
+    },
+    {
+      "end": 28.24,
+      "logprob": -0.00005328513361746445,
+      "start": 28.2,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 28.38,
+      "logprob": -0.00005328513361746445,
+      "start": 28.24,
+      "text": "bài",
+      "type": "word"
+    },
+    {
+      "end": 28.42,
+      "logprob": -0.0001212284987559542,
+      "start": 28.38,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 28.54,
+      "logprob": -0.0001212284987559542,
+      "start": 28.42,
+      "text": "mất",
+      "type": "word"
+    },
+    {
+      "end": 28.58,
+      "logprob": -0.0003599472693167627,
+      "start": 28.54,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 28.74,
+      "logprob": -0.00027037768415993924,
+      "start": 28.58,
+      "text": "gốc.",
+      "type": "word"
+    },
+    {
+      "end": 29.32,
+      "logprob": -0.00008594620157964528,
+      "start": 28.74,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 29.44,
+      "logprob": -0.00008594620157964528,
+      "start": 29.32,
+      "text": "Tiếp",
+      "type": "word"
+    },
+    {
+      "end": 29.48,
+      "logprob": -0.000032543604902457446,
+      "start": 29.44,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 29.72,
+      "logprob": -0.00008563064620830119,
+      "start": 29.48,
+      "text": "theo,",
+      "type": "word"
+    },
+    {
+      "end": 30.1,
+      "logprob": -0.00005400034933700226,
+      "start": 29.72,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 30.24,
+      "logprob": -0.00005400034933700226,
+      "start": 30.1,
+      "text": "mở",
+      "type": "word"
+    },
+    {
+      "end": 30.3,
+      "logprob": -0.00007819823804311454,
+      "start": 30.24,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 30.58,
+      "logprob": -0.00007819823804311454,
+      "start": 30.3,
+      "text": "mục",
+      "type": "word"
+    },
+    {
+      "end": 30.64,
+      "logprob": -0.0003026265767402947,
+      "start": 30.58,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 30.82,
+      "logprob": -0.00014120209380052984,
+      "start": 30.64,
+      "text": "Luyện",
+      "type": "word"
+    },
+    {
+      "end": 30.9,
+      "logprob": -0.00008105902816168964,
+      "start": 30.82,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 31.08,
+      "logprob": -0.00008105902816168964,
+      "start": 30.9,
+      "text": "tập",
+      "type": "word"
+    },
+    {
+      "end": 31.12,
+      "logprob": -0.000039219088648678735,
+      "start": 31.08,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 31.26,
+      "logprob": -0.000039219088648678735,
+      "start": 31.12,
+      "text": "theo",
+      "type": "word"
+    },
+    {
+      "end": 31.32,
+      "logprob": -0.00006937739817658439,
+      "start": 31.26,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 31.46,
+      "logprob": -0.00006937739817658439,
+      "start": 31.32,
+      "text": "dạng",
+      "type": "word"
+    },
+    {
+      "end": 31.52,
+      "logprob": -0.0007065422250889242,
+      "start": 31.46,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 31.78,
+      "logprob": -0.0025199805852025746,
+      "start": 31.52,
+      "text": "toán,",
+      "type": "word"
+    },
+    {
+      "end": 32.24,
+      "logprob": -0.00005328513361746445,
+      "start": 31.78,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 32.4,
+      "logprob": -0.00005328513361746445,
+      "start": 32.24,
+      "text": "chọn",
+      "type": "word"
+    },
+    {
+      "end": 32.46,
+      "logprob": -0.00006711257447022945,
+      "start": 32.4,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 32.6,
+      "logprob": -0.00006711257447022945,
+      "start": 32.46,
+      "text": "đúng",
+      "type": "word"
+    },
+    {
+      "end": 32.68,
+      "logprob": -0.00005531158240046352,
+      "start": 32.6,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 32.92,
+      "logprob": -0.00007256557728396729,
+      "start": 32.68,
+      "text": "bài,",
+      "type": "word"
+    },
+    {
+      "end": 33.18,
+      "logprob": -0.00003111314072157256,
+      "start": 32.92,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 33.32,
+      "logprob": -0.00003111314072157256,
+      "start": 33.18,
+      "text": "đúng",
+      "type": "word"
+    },
+    {
+      "end": 33.4,
+      "logprob": -0.00011216964776394887,
+      "start": 33.32,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 33.7,
+      "logprob": -0.00011216964776394887,
+      "start": 33.42,
+      "text": "dạng",
+      "type": "word"
+    },
+    {
+      "end": 33.78,
+      "logprob": -0.00006389413465512916,
+      "start": 33.7,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 33.84,
+      "logprob": -0.00006389413465512916,
+      "start": 33.78,
+      "text": "và",
+      "type": "word"
+    },
+    {
+      "end": 33.9,
+      "logprob": -0.00003528532761265524,
+      "start": 33.84,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 34.0,
+      "logprob": -0.00003528532761265524,
+      "start": 33.9,
+      "text": "mức",
+      "type": "word"
+    },
+    {
+      "end": 34.06,
+      "logprob": -0.000023007127310847864,
+      "start": 34.0,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 34.18,
+      "logprob": -0.000023007127310847864,
+      "start": 34.06,
+      "text": "độ",
+      "type": "word"
+    },
+    {
+      "end": 34.24,
+      "logprob": -0.00003981510963058099,
+      "start": 34.18,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 34.38,
+      "logprob": -0.00003981510963058099,
+      "start": 34.24,
+      "text": "mong",
+      "type": "word"
+    },
+    {
+      "end": 34.42,
+      "logprob": -0.00002372236667724792,
+      "start": 34.38,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 34.66,
+      "logprob": -0.0005815689990413375,
+      "start": 34.42,
+      "text": "muốn.",
+      "type": "word"
+    },
+    {
+      "end": 35.12,
+      "logprob": -0.00022289653134066612,
+      "start": 34.66,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 35.26,
+      "logprob": -0.00022289653134066612,
+      "start": 35.12,
+      "text": "Mỗi",
+      "type": "word"
+    },
+    {
+      "end": 35.3,
+      "logprob": -0.00004732496745418757,
+      "start": 35.26,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 35.42,
+      "logprob": -0.00004732496745418757,
+      "start": 35.3,
+      "text": "câu",
+      "type": "word"
+    },
+    {
+      "end": 35.48,
+      "logprob": -0.00008701899787411094,
+      "start": 35.42,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 35.68,
+      "logprob": -0.00008701899787411094,
+      "start": 35.48,
+      "text": "hỏi",
+      "type": "word"
+    },
+    {
+      "end": 35.74,
+      "logprob": -0.000016212332411669195,
+      "start": 35.68,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 35.88,
+      "logprob": -0.000016212332411669195,
+      "start": 35.74,
+      "text": "đều",
+      "type": "word"
+    },
+    {
+      "end": 35.92,
+      "logprob": -0.00007080780778778717,
+      "start": 35.88,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 36.08,
+      "logprob": -0.00007080780778778717,
+      "start": 35.92,
+      "text": "kèm",
+      "type": "word"
+    },
+    {
+      "end": 36.14,
+      "logprob": -0.00013052565918769687,
+      "start": 36.08,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 36.26,
+      "logprob": -0.00013052565918769687,
+      "start": 36.14,
+      "text": "lời",
+      "type": "word"
+    },
+    {
+      "end": 36.32,
+      "logprob": -0.00006496695277746767,
+      "start": 36.26,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 36.52,
+      "logprob": -0.00006496695277746767,
+      "start": 36.32,
+      "text": "giải",
+      "type": "word"
+    },
+    {
+      "end": 36.56,
+      "logprob": -0.00027640812913887203,
+      "start": 36.52,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 36.7,
+      "logprob": -0.00027640812913887203,
+      "start": 36.56,
+      "text": "chi",
+      "type": "word"
+    },
+    {
+      "end": 36.76,
+      "logprob": -0.00011216964776394887,
+      "start": 36.7,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 36.98,
+      "logprob": -0.00011216964776394887,
+      "start": 36.76,
+      "text": "tiết",
+      "type": "word"
+    },
+    {
+      "end": 37.06,
+      "logprob": -0.0033426384907215834,
+      "start": 36.98,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 37.22,
+      "logprob": -0.0033426384907215834,
+      "start": 37.06,
+      "text": "bảy",
+      "type": "word"
+    },
+    {
+      "end": 37.3,
+      "logprob": -0.00008701899787411094,
+      "start": 37.22,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 37.48,
+      "logprob": -0.00008701899787411094,
+      "start": 37.3,
+      "text": "bước",
+      "type": "word"
+    },
+    {
+      "end": 37.52,
+      "logprob": -0.0002134810492862016,
+      "start": 37.48,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 37.66,
+      "logprob": -0.0002134810492862016,
+      "start": 37.52,
+      "text": "dễ",
+      "type": "word"
+    },
+    {
+      "end": 37.7,
+      "logprob": -0.00006723177648382261,
+      "start": 37.66,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 37.94,
+      "logprob": -0.000054262257799564394,
+      "start": 37.7,
+      "text": "hiểu.",
+      "type": "word"
+    },
+    {
+      "end": 38.56,
+      "logprob": -0.000041126360883936286,
+      "start": 37.94,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 38.7,
+      "logprob": -0.000041126360883936286,
+      "start": 38.56,
+      "text": "Khi",
+      "type": "word"
+    },
+    {
+      "end": 38.74,
+      "logprob": -5.722029527532868e-6,
+      "start": 38.7,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 38.84,
+      "logprob": -5.722029527532868e-6,
+      "start": 38.74,
+      "text": "đã",
+      "type": "word"
+    },
+    {
+      "end": 38.88,
+      "logprob": -0.0001137191939051263,
+      "start": 38.84,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 39.02,
+      "logprob": -0.0001137191939051263,
+      "start": 38.88,
+      "text": "vững",
+      "type": "word"
+    },
+    {
+      "end": 39.06,
+      "logprob": -0.00008046303264563903,
+      "start": 39.02,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 39.22,
+      "logprob": -0.00008046303264563903,
+      "start": 39.06,
+      "text": "kiến",
+      "type": "word"
+    },
+    {
+      "end": 39.26,
+      "logprob": -0.00014137222024146467,
+      "start": 39.22,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 39.44,
+      "logprob": -0.00011591109559958568,
+      "start": 39.26,
+      "text": "thức,",
+      "type": "word"
+    },
+    {
+      "end": 39.74,
+      "logprob": -0.000024199192921514623,
+      "start": 39.44,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 39.86,
+      "logprob": -0.000024199192921514623,
+      "start": 39.74,
+      "text": "hãy",
+      "type": "word"
+    },
+    {
+      "end": 39.92,
+      "logprob": -9.775113539944869e-6,
+      "start": 39.86,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 40.1,
+      "logprob": -9.775113539944869e-6,
+      "start": 39.92,
+      "text": "vào",
+      "type": "word"
+    },
+    {
+      "end": 40.16,
+      "logprob": -0.475080668926239,
+      "start": 40.1,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 40.32,
+      "logprob": -0.475080668926239,
+      "start": 40.16,
+      "text": "danh",
+      "type": "word"
+    },
+    {
+      "end": 40.38,
+      "logprob": -0.0003057250869460404,
+      "start": 40.32,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 40.54,
+      "logprob": -0.0003057250869460404,
+      "start": 40.38,
+      "text": "sách",
+      "type": "word"
+    },
+    {
+      "end": 40.58,
+      "logprob": -0.005386719014495611,
+      "start": 40.54,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 40.74,
+      "logprob": -0.005386719014495611,
+      "start": 40.58,
+      "text": "đề",
+      "type": "word"
+    },
+    {
+      "end": 40.78,
+      "logprob": -0.00008797258487902582,
+      "start": 40.74,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 41.0,
+      "logprob": -0.00008797258487902582,
+      "start": 40.78,
+      "text": "thi",
+      "type": "word"
+    },
+    {
+      "end": 41.22,
+      "logprob": -0.00006460934673668817,
+      "start": 41.0,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 41.3,
+      "logprob": -0.00006460934673668817,
+      "start": 41.22,
+      "text": "để",
+      "type": "word"
+    },
+    {
+      "end": 41.36,
+      "logprob": -0.000012755313036905136,
+      "start": 41.3,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 41.48,
+      "logprob": -0.000012755313036905136,
+      "start": 41.36,
+      "text": "làm",
+      "type": "word"
+    },
+    {
+      "end": 41.54,
+      "logprob": -0.00007199982064776123,
+      "start": 41.48,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 41.64,
+      "logprob": -0.00007199982064776123,
+      "start": 41.54,
+      "text": "đề",
+      "type": "word"
+    },
+    {
+      "end": 41.72,
+      "logprob": -0.00010394509445177393,
+      "start": 41.64,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 41.96,
+      "logprob": -0.00010394509445177393,
+      "start": 41.72,
+      "text": "chuẩn",
+      "type": "word"
+    },
+    {
+      "end": 42.02,
+      "logprob": -0.0005261705373413861,
+      "start": 41.96,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 42.16,
+      "logprob": -0.0005261705373413861,
+      "start": 42.02,
+      "text": "ba",
+      "type": "word"
+    },
+    {
+      "end": 42.24,
+      "logprob": -0.000045536911784438416,
+      "start": 42.16,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 42.46,
+      "logprob": -0.000045536911784438416,
+      "start": 42.24,
+      "text": "phần",
+      "type": "word"
+    },
+    {
+      "end": 42.76,
+      "logprob": -0.029890885576605797,
+      "start": 42.46,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 42.92,
+      "logprob": -0.029890885576605797,
+      "start": 42.76,
+      "text": "gồm",
+      "type": "word"
+    },
+    {
+      "end": 42.96,
+      "logprob": -0.01952757127583027,
+      "start": 42.92,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 43.34,
+      "logprob": -8.702237209945451e-6,
+      "start": 42.96,
+      "text": "12",
+      "type": "word"
+    },
+    {
+      "end": 43.4,
+      "logprob": -0.00009893881360767408,
+      "start": 43.34,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 43.5,
+      "logprob": -0.00009893881360767408,
+      "start": 43.4,
+      "text": "câu",
+      "type": "word"
+    },
+    {
+      "end": 43.56,
+      "logprob": -0.0021827223245054483,
+      "start": 43.5,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 43.7,
+      "logprob": -0.0011886860738741234,
+      "start": 43.56,
+      "text": "trắc",
+      "type": "word"
+    },
+    {
+      "end": 43.74,
+      "logprob": -0.000532842765096575,
+      "start": 43.7,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 43.96,
+      "logprob": -0.00045786336873529114,
+      "start": 43.74,
+      "text": "nghiệm,",
+      "type": "word"
+    },
+    {
+      "end": 44.34,
+      "logprob": -0.0015284058172255754,
+      "start": 43.96,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 44.5,
+      "logprob": -0.0015284058172255754,
+      "start": 44.34,
+      "text": "bốn",
+      "type": "word"
+    },
+    {
+      "end": 44.56,
+      "logprob": -0.00011693747364915907,
+      "start": 44.5,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 44.7,
+      "logprob": -0.00011693747364915907,
+      "start": 44.56,
+      "text": "câu",
+      "type": "word"
+    },
+    {
+      "end": 44.76,
+      "logprob": -0.000647692708298564,
+      "start": 44.7,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 44.9,
+      "logprob": -0.000647692708298564,
+      "start": 44.76,
+      "text": "đúng",
+      "type": "word"
+    },
+    {
+      "end": 45.0,
+      "logprob": -0.0005061537376604974,
+      "start": 44.9,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 45.22,
+      "logprob": -0.0003814034362221719,
+      "start": 45.0,
+      "text": "sai,",
+      "type": "word"
+    },
+    {
+      "end": 45.66,
+      "logprob": -0.0007702721050009131,
+      "start": 45.22,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 45.8,
+      "logprob": -0.00031453163440649706,
+      "start": 45.66,
+      "text": "sáu",
+      "type": "word"
+    },
+    {
+      "end": 45.88,
+      "logprob": -0.00007462222856702283,
+      "start": 45.8,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 46.0,
+      "logprob": -0.00007462222856702283,
+      "start": 45.88,
+      "text": "câu",
+      "type": "word"
+    },
+    {
+      "end": 46.04,
+      "logprob": -0.00004804019044968299,
+      "start": 46.0,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 46.16,
+      "logprob": -0.00004804019044968299,
+      "start": 46.04,
+      "text": "trả",
+      "type": "word"
+    },
+    {
+      "end": 46.22,
+      "logprob": -0.00007056941103655845,
+      "start": 46.16,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 46.34,
+      "logprob": -0.00007056941103655845,
+      "start": 46.22,
+      "text": "lời",
+      "type": "word"
+    },
+    {
+      "end": 46.38,
+      "logprob": -0.00008189342770492658,
+      "start": 46.34,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 46.6,
+      "logprob": -0.00008189342770492658,
+      "start": 46.38,
+      "text": "ngắn",
+      "type": "word"
+    },
+    {
+      "end": 46.68,
+      "logprob": -0.00007211902266135439,
+      "start": 46.6,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 46.88,
+      "logprob": -0.00007211902266135439,
+      "start": 46.68,
+      "text": "trong",
+      "type": "word"
+    },
+    {
+      "end": 46.92,
+      "logprob": -0.01417978573590517,
+      "start": 46.88,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 47.2,
+      "logprob": -0.00001454335529160744,
+      "start": 46.92,
+      "text": "90",
+      "type": "word"
+    },
+    {
+      "end": 47.26,
+      "logprob": -0.0003108495147898793,
+      "start": 47.2,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 47.44,
+      "logprob": -0.0003108495147898793,
+      "start": 47.26,
+      "text": "phút",
+      "type": "word"
+    },
+    {
+      "end": 47.82,
+      "logprob": -0.002139661693945527,
+      "start": 47.44,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 48.0,
+      "logprob": -0.002139661693945527,
+      "start": 47.82,
+      "text": "hoặc",
+      "type": "word"
+    },
+    {
+      "end": 48.06,
+      "logprob": -0.0008435266790911555,
+      "start": 48.0,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 48.24,
+      "logprob": -0.0008435266790911555,
+      "start": 48.06,
+      "text": "luyện",
+      "type": "word"
+    },
+    {
+      "end": 48.28,
+      "logprob": -0.0001461399078834802,
+      "start": 48.24,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 48.42,
+      "logprob": -0.0001461399078834802,
+      "start": 48.28,
+      "text": "đề",
+      "type": "word"
+    },
+    {
+      "end": 48.46,
+      "logprob": -0.0001770101225702092,
+      "start": 48.42,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 48.62,
+      "logprob": -0.0001770101225702092,
+      "start": 48.46,
+      "text": "giữa",
+      "type": "word"
+    },
+    {
+      "end": 48.7,
+      "logprob": -0.0028271013870835304,
+      "start": 48.62,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 48.9,
+      "logprob": -0.002457201985331873,
+      "start": 48.7,
+      "text": "kỳ,",
+      "type": "word"
+    },
+    {
+      "end": 49.16,
+      "logprob": -0.00004792098479811102,
+      "start": 48.9,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 49.3,
+      "logprob": -0.00004792098479811102,
+      "start": 49.16,
+      "text": "cuối",
+      "type": "word"
+    },
+    {
+      "end": 49.38,
+      "logprob": -0.000906056840904057,
+      "start": 49.3,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 49.54,
+      "logprob": -0.000906056840904057,
+      "start": 49.38,
+      "text": "kỳ",
+      "type": "word"
+    },
+    {
+      "end": 49.6,
+      "logprob": -0.00008642300235806033,
+      "start": 49.54,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 49.7,
+      "logprob": -0.00008642300235806033,
+      "start": 49.6,
+      "text": "lớp",
+      "type": "word"
+    },
+    {
+      "end": 49.74,
+      "logprob": -0.00005829164365422912,
+      "start": 49.7,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 50.14,
+      "logprob": -6.834621672169305e-6,
+      "start": 49.74,
+      "text": "12.",
+      "type": "word"
+    },
+    {
+      "end": 50.84,
+      "logprob": -0.00002276871418871451,
+      "start": 50.14,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 50.96,
+      "logprob": -0.00026606466720598593,
+      "start": 50.84,
+      "text": "Gặp",
+      "type": "word"
+    },
+    {
+      "end": 51.0,
+      "logprob": -0.00003182837463100441,
+      "start": 50.96,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 51.14,
+      "logprob": -0.00003182837463100441,
+      "start": 51.02,
+      "text": "bài",
+      "type": "word"
+    },
+    {
+      "end": 51.2,
+      "logprob": -0.000058053239627042785,
+      "start": 51.14,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 51.44,
+      "logprob": -0.006631743296566128,
+      "start": 51.2,
+      "text": "khó,",
+      "type": "word"
+    },
+    {
+      "end": 51.78,
+      "logprob": -0.00003099393507000059,
+      "start": 51.44,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 51.9,
+      "logprob": -0.00003099393507000059,
+      "start": 51.78,
+      "text": "chỉ",
+      "type": "word"
+    },
+    {
+      "end": 51.94,
+      "logprob": -0.000023364747903542593,
+      "start": 51.9,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 52.08,
+      "logprob": -0.000023364747903542593,
+      "start": 51.96,
+      "text": "cần",
+      "type": "word"
+    },
+    {
+      "end": 52.16,
+      "logprob": -0.0000623445157543756,
+      "start": 52.08,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 52.34,
+      "logprob": -0.0000623445157543756,
+      "start": 52.16,
+      "text": "mở",
+      "type": "word"
+    },
+    {
+      "end": 52.44,
+      "logprob": -0.28360220789909363,
+      "start": 52.34,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 52.58,
+      "logprob": -0.28360220789909363,
+      "start": 52.44,
+      "text": "gia",
+      "type": "word"
+    },
+    {
+      "end": 52.7,
+      "logprob": -0.00030989613151177764,
+      "start": 52.58,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 52.84,
+      "logprob": -0.00030989613151177764,
+      "start": 52.7,
+      "text": "sư",
+      "type": "word"
+    },
+    {
+      "end": 52.94,
+      "logprob": -0.00008594620157964528,
+      "start": 52.84,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 53.36,
+      "logprob": -0.0001387869221313546,
+      "start": 52.94,
+      "text": "AI,",
+      "type": "word"
+    },
+    {
+      "end": 53.72,
+      "logprob": -0.0011076750233769417,
+      "start": 53.36,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 53.9,
+      "logprob": -0.0011076750233769417,
+      "start": 53.74,
+      "text": "nhập",
+      "type": "word"
+    },
+    {
+      "end": 53.96,
+      "logprob": -0.00010787858627736568,
+      "start": 53.9,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 54.06,
+      "logprob": -0.00010787858627736568,
+      "start": 53.96,
+      "text": "đề",
+      "type": "word"
+    },
+    {
+      "end": 54.12,
+      "logprob": -0.00019107422849629072,
+      "start": 54.06,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 54.34,
+      "logprob": -0.00019107422849629072,
+      "start": 54.12,
+      "text": "bài",
+      "type": "word"
+    },
+    {
+      "end": 54.48,
+      "logprob": -0.000012636104656849056,
+      "start": 54.34,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 54.64,
+      "logprob": -0.000012636104656849056,
+      "start": 54.48,
+      "text": "hoặc",
+      "type": "word"
+    },
+    {
+      "end": 54.68,
+      "logprob": -0.00017212340026162565,
+      "start": 54.64,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 54.82,
+      "logprob": -0.00006886901883262908,
+      "start": 54.68,
+      "text": "đính",
+      "type": "word"
+    },
+    {
+      "end": 54.88,
+      "logprob": -0.00008880697714630514,
+      "start": 54.82,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 55.06,
+      "logprob": -0.00008880697714630514,
+      "start": 54.88,
+      "text": "kèm",
+      "type": "word"
+    },
+    {
+      "end": 55.14,
+      "logprob": -0.00003373566141817719,
+      "start": 55.06,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 55.4,
+      "logprob": -0.00003373566141817719,
+      "start": 55.16,
+      "text": "ảnh",
+      "type": "word"
+    },
+    {
+      "end": 55.44,
+      "logprob": -0.000017881233361549675,
+      "start": 55.4,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 55.54,
+      "logprob": -0.000017881233361549675,
+      "start": 55.46,
+      "text": "để",
+      "type": "word"
+    },
+    {
+      "end": 55.58,
+      "logprob": -0.000037788631743751466,
+      "start": 55.54,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 55.74,
+      "logprob": -0.000037788631743751466,
+      "start": 55.58,
+      "text": "nhận",
+      "type": "word"
+    },
+    {
+      "end": 55.8,
+      "logprob": -0.00003349725011503324,
+      "start": 55.74,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 55.94,
+      "logprob": -0.00003349725011503324,
+      "start": 55.8,
+      "text": "gợi",
+      "type": "word"
+    },
+    {
+      "end": 56.02,
+      "logprob": -0.00009357491217087954,
+      "start": 55.94,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 56.12,
+      "logprob": -0.00009357491217087954,
+      "start": 56.02,
+      "text": "ý",
+      "type": "word"
+    },
+    {
+      "end": 56.24,
+      "logprob": -0.000018000440832111053,
+      "start": 56.12,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 56.42,
+      "logprob": -0.000018000440832111053,
+      "start": 56.24,
+      "text": "từng",
+      "type": "word"
+    },
+    {
+      "end": 56.48,
+      "logprob": -0.00007056941103655845,
+      "start": 56.42,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 56.74,
+      "logprob": -0.00007056941103655845,
+      "start": 56.48,
+      "text": "bước",
+      "type": "word"
+    },
+    {
+      "end": 56.78,
+      "logprob": -0.000026464111215318553,
+      "start": 56.74,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 56.9,
+      "logprob": -0.000026464111215318553,
+      "start": 56.78,
+      "text": "từ",
+      "type": "word"
+    },
+    {
+      "end": 56.94,
+      "logprob": -8.106198947643861e-6,
+      "start": 56.9,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 57.06,
+      "logprob": -8.106198947643861e-6,
+      "start": 56.94,
+      "text": "con",
+      "type": "word"
+    },
+    {
+      "end": 57.12,
+      "logprob": -0.00002539125671319198,
+      "start": 57.06,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 57.26,
+      "logprob": -0.00002539125671319198,
+      "start": 57.12,
+      "text": "số",
+      "type": "word"
+    },
+    {
+      "end": 57.32,
+      "logprob": -0.0011512563796713948,
+      "start": 57.26,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 57.56,
+      "logprob": -0.0011512563796713948,
+      "start": 57.32,
+      "text": "không",
+      "type": "word"
+    },
+    {
+      "end": 57.88,
+      "logprob": -0.0000371926071238704,
+      "start": 57.56,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 57.94,
+      "logprob": -0.0000371926071238704,
+      "start": 57.88,
+      "text": "và",
+      "type": "word"
+    },
+    {
+      "end": 58.02,
+      "logprob": -0.000030874729418428615,
+      "start": 57.94,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 58.16,
+      "logprob": -0.000030874729418428615,
+      "start": 58.02,
+      "text": "phân",
+      "type": "word"
+    },
+    {
+      "end": 58.22,
+      "logprob": -0.000058410845667822286,
+      "start": 58.16,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 58.38,
+      "logprob": -0.000058410845667822286,
+      "start": 58.22,
+      "text": "tích",
+      "type": "word"
+    },
+    {
+      "end": 58.42,
+      "logprob": -0.00012611546844709665,
+      "start": 58.38,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 58.56,
+      "logprob": -0.00012611546844709665,
+      "start": 58.42,
+      "text": "lỗi",
+      "type": "word"
+    },
+    {
+      "end": 58.64,
+      "logprob": -0.00018165845540352168,
+      "start": 58.56,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 58.86,
+      "logprob": -0.00018165845540352168,
+      "start": 58.64,
+      "text": "sai",
+      "type": "word"
+    },
+    {
+      "end": 58.94,
+      "logprob": -0.00002276871418871451,
+      "start": 58.86,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 59.12,
+      "logprob": -0.00002276871418871451,
+      "start": 58.94,
+      "text": "ngay",
+      "type": "word"
+    },
+    {
+      "end": 59.16,
+      "logprob": -0.000019430925021879375,
+      "start": 59.12,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 59.28,
+      "logprob": -0.000019430925021879375,
+      "start": 59.16,
+      "text": "tại",
+      "type": "word"
+    },
+    {
+      "end": 59.34,
+      "logprob": -0.00003218599158572033,
+      "start": 59.28,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 59.58,
+      "logprob": -0.000030517109280481236,
+      "start": 59.34,
+      "text": "chỗ.",
+      "type": "word"
+    },
+    {
+      "end": 60.26,
+      "logprob": -0.00005435795901576057,
+      "start": 59.58,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 60.36,
+      "logprob": -0.00005435795901576057,
+      "start": 60.26,
+      "text": "Để",
+      "type": "word"
+    },
+    {
+      "end": 60.44,
+      "logprob": -0.000395815703086555,
+      "start": 60.36,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 60.6,
+      "logprob": -0.000395815703086555,
+      "start": 60.44,
+      "text": "tối",
+      "type": "word"
+    },
+    {
+      "end": 60.66,
+      "logprob": -0.0007490689749829471,
+      "start": 60.6,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 60.8,
+      "logprob": -0.0007490689749829471,
+      "start": 60.66,
+      "text": "ưu",
+      "type": "word"
+    },
+    {
+      "end": 60.84,
+      "logprob": -0.0005354639724828303,
+      "start": 60.8,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 60.94,
+      "logprob": -0.0005354639724828303,
+      "start": 60.84,
+      "text": "tốc",
+      "type": "word"
+    },
+    {
+      "end": 60.98,
+      "logprob": -0.0000252720492426306,
+      "start": 60.94,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 61.1,
+      "logprob": -0.0000252720492426306,
+      "start": 60.98,
+      "text": "độ",
+      "type": "word"
+    },
+    {
+      "end": 61.14,
+      "logprob": -0.00004672895011026412,
+      "start": 61.1,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 61.28,
+      "logprob": -0.00004672895011026412,
+      "start": 61.14,
+      "text": "tính",
+      "type": "word"
+    },
+    {
+      "end": 61.34,
+      "logprob": -0.000029801878554280847,
+      "start": 61.28,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 61.58,
+      "logprob": -0.00006343890854623168,
+      "start": 61.34,
+      "text": "toán,",
+      "type": "word"
+    },
+    {
+      "end": 61.96,
+      "logprob": -0.0000290866428258596,
+      "start": 61.58,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 62.06,
+      "logprob": -0.0000290866428258596,
+      "start": 61.96,
+      "text": "vào",
+      "type": "word"
+    },
+    {
+      "end": 62.12,
+      "logprob": -0.0000710462118149735,
+      "start": 62.06,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 62.34,
+      "logprob": -0.0000710462118149735,
+      "start": 62.12,
+      "text": "mục",
+      "type": "word"
+    },
+    {
+      "end": 62.4,
+      "logprob": -0.08972081542015076,
+      "start": 62.34,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 62.52,
+      "logprob": -0.08972081542015076,
+      "start": 62.4,
+      "text": "Máy",
+      "type": "word"
+    },
+    {
+      "end": 62.6,
+      "logprob": -0.0002119316632160917,
+      "start": 62.52,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 62.78,
+      "logprob": -0.0002119316632160917,
+      "start": 62.6,
+      "text": "tính",
+      "type": "word"
+    },
+    {
+      "end": 62.9,
+      "logprob": -0.009400863200426102,
+      "start": 62.78,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 63.44,
+      "logprob": -0.004779688164186761,
+      "start": 62.9,
+      "text": "Casio,",
+      "type": "word"
+    },
+    {
+      "end": 63.78,
+      "logprob": -0.00006472854875028133,
+      "start": 63.44,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 63.96,
+      "logprob": -0.00006472854875028133,
+      "start": 63.78,
+      "text": "chọn",
+      "type": "word"
+    },
+    {
+      "end": 64.019,
+      "logprob": -0.00010263393050991,
+      "start": 63.96,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 64.16,
+      "logprob": -0.00010263393050991,
+      "start": 64.019,
+      "text": "dòng",
+      "type": "word"
+    },
+    {
+      "end": 64.22,
+      "logprob": -0.00002634490556374658,
+      "start": 64.16,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 64.42,
+      "logprob": -0.00002634490556374658,
+      "start": 64.22,
+      "text": "máy",
+      "type": "word"
+    },
+    {
+      "end": 64.72,
+      "logprob": -0.002016893122345209,
+      "start": 64.42,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 66.64,
+      "logprob": -0.05919146185374302,
+      "start": 64.72,
+      "text": "FX580VNX",
+      "type": "word"
+    },
+    {
+      "end": 66.96,
+      "logprob": -0.00005507317473529838,
+      "start": 66.64,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 67.14,
+      "logprob": -0.00005507317473529838,
+      "start": 66.96,
+      "text": "hoặc",
+      "type": "word"
+    },
+    {
+      "end": 67.36,
+      "logprob": -0.0002766464895103127,
+      "start": 67.14,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 69.18,
+      "logprob": -0.0011799044347071683,
+      "start": 67.36,
+      "text": "FX880BTG",
+      "type": "word"
+    },
+    {
+      "end": 69.56,
+      "logprob": -0.00007164221460698172,
+      "start": 69.18,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 69.64,
+      "logprob": -0.00007164221460698172,
+      "start": 69.56,
+      "text": "và",
+      "type": "word"
+    },
+    {
+      "end": 69.7,
+      "logprob": -0.0006618693005293608,
+      "start": 69.64,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 69.84,
+      "logprob": -0.0006618693005293608,
+      "start": 69.7,
+      "text": "lọc",
+      "type": "word"
+    },
+    {
+      "end": 69.9,
+      "logprob": -0.00003135155202471651,
+      "start": 69.84,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 70.1,
+      "logprob": -0.00003135155202471651,
+      "start": 69.9,
+      "text": "nhanh",
+      "type": "word"
+    },
+    {
+      "end": 70.14,
+      "logprob": -0.00009679325739853084,
+      "start": 70.1,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 70.28,
+      "logprob": -0.00009679325739853084,
+      "start": 70.14,
+      "text": "hướng",
+      "type": "word"
+    },
+    {
+      "end": 70.36,
+      "logprob": -0.0000423184028477408,
+      "start": 70.28,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 70.54,
+      "logprob": -0.0000423184028477408,
+      "start": 70.36,
+      "text": "dẫn",
+      "type": "word"
+    },
+    {
+      "end": 70.66,
+      "logprob": -0.0002300474588992074,
+      "start": 70.54,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 70.8,
+      "logprob": -0.0002300474588992074,
+      "start": 70.66,
+      "text": "bấm",
+      "type": "word"
+    },
+    {
+      "end": 70.88,
+      "logprob": -0.00007366862701019272,
+      "start": 70.8,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 71.06,
+      "logprob": -0.00007366862701019272,
+      "start": 70.88,
+      "text": "máy",
+      "type": "word"
+    },
+    {
+      "end": 71.14,
+      "logprob": -0.0000641325386823155,
+      "start": 71.06,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 71.28,
+      "logprob": -0.0000641325386823155,
+      "start": 71.14,
+      "text": "theo",
+      "type": "word"
+    },
+    {
+      "end": 71.36,
+      "logprob": -0.000012278481335670222,
+      "start": 71.28,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 71.5,
+      "logprob": -0.000012278481335670222,
+      "start": 71.36,
+      "text": "từng",
+      "type": "word"
+    },
+    {
+      "end": 71.56,
+      "logprob": -0.00005638440416078083,
+      "start": 71.5,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 71.7,
+      "logprob": -0.00005638440416078083,
+      "start": 71.56,
+      "text": "dạng",
+      "type": "word"
+    },
+    {
+      "end": 71.76,
+      "logprob": -0.000044225667807040736,
+      "start": 71.7,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 72.0,
+      "logprob": -0.00007894142709119478,
+      "start": 71.76,
+      "text": "bài.",
+      "type": "word"
+    },
+    {
+      "end": 72.68,
+      "logprob": -0.00003325883881188929,
+      "start": 72.0,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 72.8,
+      "logprob": -0.00003325883881188929,
+      "start": 72.68,
+      "text": "Sau",
+      "type": "word"
+    },
+    {
+      "end": 72.86,
+      "logprob": -1.6689286894688848e-6,
+      "start": 72.8,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 73.02,
+      "logprob": -0.00368546197720813,
+      "start": 72.86,
+      "text": "đó,",
+      "type": "word"
+    },
+    {
+      "end": 73.32,
+      "logprob": -0.00011443436960689723,
+      "start": 73.02,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 73.46,
+      "logprob": -0.00011443436960689723,
+      "start": 73.32,
+      "text": "thực",
+      "type": "word"
+    },
+    {
+      "end": 73.5,
+      "logprob": -0.00009452849917579442,
+      "start": 73.46,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 73.68,
+      "logprob": -0.00009452849917579442,
+      "start": 73.5,
+      "text": "hành",
+      "type": "word"
+    },
+    {
+      "end": 73.72,
+      "logprob": -0.00004386805812828243,
+      "start": 73.68,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 73.9,
+      "logprob": -0.00004386805812828243,
+      "start": 73.72,
+      "text": "ngay",
+      "type": "word"
+    },
+    {
+      "end": 73.96,
+      "logprob": -0.0000385038583772257,
+      "start": 73.9,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 74.14,
+      "logprob": -0.0000385038583772257,
+      "start": 73.96,
+      "text": "trên",
+      "type": "word"
+    },
+    {
+      "end": 74.18,
+      "logprob": -0.0007631250191479921,
+      "start": 74.14,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 74.3,
+      "logprob": -0.0007631250191479921,
+      "start": 74.18,
+      "text": "mô",
+      "type": "word"
+    },
+    {
+      "end": 74.36,
+      "logprob": -0.0014778178883716464,
+      "start": 74.3,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 74.54,
+      "logprob": -0.0007835001102648676,
+      "start": 74.36,
+      "text": "phỏng",
+      "type": "word"
+    },
+    {
+      "end": 74.58,
+      "logprob": -0.00004017272294731811,
+      "start": 74.54,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 74.72,
+      "logprob": -0.00004017272294731811,
+      "start": 74.58,
+      "text": "máy",
+      "type": "word"
+    },
+    {
+      "end": 74.76,
+      "logprob": -0.00003790783375734463,
+      "start": 74.72,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 74.96,
+      "logprob": -0.00003790783375734463,
+      "start": 74.76,
+      "text": "tính",
+      "type": "word"
+    },
+    {
+      "end": 75.02,
+      "logprob": -0.00044371772673912346,
+      "start": 74.96,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 75.46,
+      "logprob": -0.0002689009152163635,
+      "start": 75.02,
+      "text": "Casio",
+      "type": "word"
+    },
+    {
+      "end": 75.54,
+      "logprob": -0.00022075122979003936,
+      "start": 75.46,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 75.7,
+      "logprob": -0.00022075122979003936,
+      "start": 75.54,
+      "text": "tương",
+      "type": "word"
+    },
+    {
+      "end": 75.76,
+      "logprob": -0.0000991772103589028,
+      "start": 75.7,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 76.0,
+      "logprob": -0.00110484709875891,
+      "start": 75.76,
+      "text": "tác,",
+      "type": "word"
+    },
+    {
+      "end": 76.38,
+      "logprob": -0.00013553177996072918,
+      "start": 76.0,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 76.54,
+      "logprob": -0.00013553177996072918,
+      "start": 76.38,
+      "text": "nhập",
+      "type": "word"
+    },
+    {
+      "end": 76.58,
+      "logprob": -0.00004470248313737102,
+      "start": 76.54,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 76.74,
+      "logprob": -0.00004470248313737102,
+      "start": 76.58,
+      "text": "biểu",
+      "type": "word"
+    },
+    {
+      "end": 76.76,
+      "logprob": -0.0000960780744208023,
+      "start": 76.74,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 76.9,
+      "logprob": -0.0000960780744208023,
+      "start": 76.76,
+      "text": "thức",
+      "type": "word"
+    },
+    {
+      "end": 76.96,
+      "logprob": -0.00004660974445869215,
+      "start": 76.9,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 77.16,
+      "logprob": -0.00004660974445869215,
+      "start": 76.96,
+      "text": "trực",
+      "type": "word"
+    },
+    {
+      "end": 77.2,
+      "logprob": -0.000060437283536884934,
+      "start": 77.16,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 77.42,
+      "logprob": -0.000060437283536884934,
+      "start": 77.2,
+      "text": "tiếp",
+      "type": "word"
+    },
+    {
+      "end": 77.46,
+      "logprob": -0.00008880697714630514,
+      "start": 77.42,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 77.58,
+      "logprob": -0.00008880697714630514,
+      "start": 77.46,
+      "text": "bằng",
+      "type": "word"
+    },
+    {
+      "end": 77.62,
+      "logprob": -0.00006031808152329177,
+      "start": 77.58,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 77.76,
+      "logprob": -0.00006031808152329177,
+      "start": 77.62,
+      "text": "bàn",
+      "type": "word"
+    },
+    {
+      "end": 77.82,
+      "logprob": -0.0001931004080688581,
+      "start": 77.76,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 78.06,
+      "logprob": -0.00012206034080008976,
+      "start": 77.82,
+      "text": "phím",
+      "type": "word"
+    },
+    {
+      "end": 78.34,
+      "logprob": -0.000028013790142722428,
+      "start": 78.06,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 78.42,
+      "logprob": -0.000028013790142722428,
+      "start": 78.34,
+      "text": "và",
+      "type": "word"
+    },
+    {
+      "end": 78.48,
+      "logprob": -0.00007438383181579411,
+      "start": 78.42,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 78.66,
+      "logprob": -0.00007438383181579411,
+      "start": 78.48,
+      "text": "chuyển",
+      "type": "word"
+    },
+    {
+      "end": 78.7,
+      "logprob": -0.00010168035078095272,
+      "start": 78.66,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 78.86,
+      "logprob": -0.00010168035078095272,
+      "start": 78.7,
+      "text": "đổi",
+      "type": "word"
+    },
+    {
+      "end": 78.92,
+      "logprob": -0.00010740180005086586,
+      "start": 78.86,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 79.08,
+      "logprob": -0.00010740180005086586,
+      "start": 78.92,
+      "text": "dạng",
+      "type": "word"
+    },
+    {
+      "end": 79.12,
+      "logprob": -0.00010430268594063818,
+      "start": 79.08,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 79.26,
+      "logprob": -0.00010430268594063818,
+      "start": 79.12,
+      "text": "phân",
+      "type": "word"
+    },
+    {
+      "end": 79.36,
+      "logprob": -0.000022291887944447808,
+      "start": 79.26,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 79.58,
+      "logprob": -0.0020097286020851848,
+      "start": 79.36,
+      "text": "số,",
+      "type": "word"
+    },
+    {
+      "end": 79.88,
+      "logprob": -0.0012938946019858122,
+      "start": 79.58,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 80.02,
+      "logprob": -0.0012938946019858122,
+      "start": 79.88,
+      "text": "căn",
+      "type": "word"
+    },
+    {
+      "end": 80.08,
+      "logprob": -0.0001573438785271719,
+      "start": 80.02,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 80.36,
+      "logprob": -0.0001573438785271719,
+      "start": 80.08,
+      "text": "thức",
+      "type": "word"
+    },
+    {
+      "end": 80.42,
+      "logprob": -0.00013350549852475524,
+      "start": 80.36,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 80.56,
+      "logprob": -0.00013350549852475524,
+      "start": 80.42,
+      "text": "bằng",
+      "type": "word"
+    },
+    {
+      "end": 80.6,
+      "logprob": -0.00017689094238448888,
+      "start": 80.56,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 80.78,
+      "logprob": -0.00010918745647359174,
+      "start": 80.6,
+      "text": "phím",
+      "type": "word"
+    },
+    {
+      "end": 80.98,
+      "logprob": -0.00029404606902971864,
+      "start": 80.78,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 81.14,
+      "logprob": -0.00029404606902971864,
+      "start": 80.98,
+      "text": "S",
+      "type": "word"
+    },
+    {
+      "end": 81.26,
+      "logprob": -0.013046852312982082,
+      "start": 81.14,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 81.42,
+      "logprob": -0.013046852312982082,
+      "start": 81.26,
+      "text": "đổi",
+      "type": "word"
+    },
+    {
+      "end": 81.5,
+      "logprob": -0.013506577350199224,
+      "start": 81.42,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 81.7,
+      "logprob": -0.006754957602424838,
+      "start": 81.5,
+      "text": "D.",
+      "type": "word"
+    },
+    {
+      "end": 82.42,
+      "logprob": -0.000015735502529423684,
+      "start": 81.7,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 82.56,
+      "logprob": -0.00026705682345588383,
+      "start": 82.42,
+      "text": "Mọi",
+      "type": "word"
+    },
+    {
+      "end": 82.6,
+      "logprob": -0.00003266281055402942,
+      "start": 82.56,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 82.72,
+      "logprob": -0.00003266281055402942,
+      "start": 82.6,
+      "text": "kết",
+      "type": "word"
+    },
+    {
+      "end": 82.76,
+      "logprob": -0.00007617183291586116,
+      "start": 82.72,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 82.9,
+      "logprob": -0.00007617183291586116,
+      "start": 82.76,
+      "text": "quả",
+      "type": "word"
+    },
+    {
+      "end": 82.96,
+      "logprob": -0.000015020257706055418,
+      "start": 82.9,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 83.1,
+      "logprob": -0.000015020257706055418,
+      "start": 82.96,
+      "text": "làm",
+      "type": "word"
+    },
+    {
+      "end": 83.14,
+      "logprob": -0.00004005352093372494,
+      "start": 83.1,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 83.34,
+      "logprob": -0.00004005352093372494,
+      "start": 83.14,
+      "text": "bài",
+      "type": "word"
+    },
+    {
+      "end": 83.4,
+      "logprob": -6.794906312279636e-6,
+      "start": 83.34,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 83.52,
+      "logprob": -6.794906312279636e-6,
+      "start": 83.4,
+      "text": "được",
+      "type": "word"
+    },
+    {
+      "end": 83.56,
+      "logprob": -0.00007283422019099817,
+      "start": 83.52,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 83.72,
+      "logprob": -0.00007283422019099817,
+      "start": 83.56,
+      "text": "tổng",
+      "type": "word"
+    },
+    {
+      "end": 83.78,
+      "logprob": -0.00012015574611723424,
+      "start": 83.72,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 83.98,
+      "logprob": -0.00012015574611723424,
+      "start": 83.78,
+      "text": "hợp",
+      "type": "word"
+    },
+    {
+      "end": 84.02,
+      "logprob": -0.00009262132516596466,
+      "start": 83.98,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 84.2,
+      "logprob": -0.00009262132516596466,
+      "start": 84.02,
+      "text": "tại",
+      "type": "word"
+    },
+    {
+      "end": 84.24,
+      "logprob": -0.129336878657341,
+      "start": 84.2,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 84.38,
+      "logprob": -0.05204945295117795,
+      "start": 84.24,
+      "text": "Thống",
+      "type": "word"
+    },
+    {
+      "end": 84.46,
+      "logprob": -0.00028355870745144784,
+      "start": 84.38,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 84.58,
+      "logprob": -0.00028355870745144784,
+      "start": 84.46,
+      "text": "kê",
+      "type": "word"
+    },
+    {
+      "end": 84.62,
+      "logprob": -0.00029202012228779495,
+      "start": 84.58,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 84.78,
+      "logprob": -0.00029202012228779495,
+      "start": 84.62,
+      "text": "học",
+      "type": "word"
+    },
+    {
+      "end": 84.82,
+      "logprob": -0.0000619869097135961,
+      "start": 84.78,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 84.96,
+      "logprob": -0.0013560255320044234,
+      "start": 84.82,
+      "text": "tập,",
+      "type": "word"
+    },
+    {
+      "end": 85.34,
+      "logprob": -0.00001645074735279195,
+      "start": 84.96,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 85.48,
+      "logprob": -0.00001645074735279195,
+      "start": 85.34,
+      "text": "giúp",
+      "type": "word"
+    },
+    {
+      "end": 85.52,
+      "logprob": -6.198863957251888e-6,
+      "start": 85.48,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 85.66,
+      "logprob": -6.198863957251888e-6,
+      "start": 85.52,
+      "text": "bạn",
+      "type": "word"
+    },
+    {
+      "end": 85.7,
+      "logprob": -9.894321920000948e-6,
+      "start": 85.66,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 85.9,
+      "logprob": -9.894321920000948e-6,
+      "start": 85.7,
+      "text": "nhìn",
+      "type": "word"
+    },
+    {
+      "end": 85.98,
+      "logprob": -0.00008141662692651153,
+      "start": 85.9,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 86.14,
+      "logprob": -0.00008141662692651153,
+      "start": 85.98,
+      "text": "rõ",
+      "type": "word"
+    },
+    {
+      "end": 86.2,
+      "logprob": -0.00006782778655178845,
+      "start": 86.14,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 86.32,
+      "logprob": -0.00006782778655178845,
+      "start": 86.2,
+      "text": "độ",
+      "type": "word"
+    },
+    {
+      "end": 86.38,
+      "logprob": -0.00006401333666872233,
+      "start": 86.32,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 86.56,
+      "logprob": -0.00006401333666872233,
+      "start": 86.38,
+      "text": "chính",
+      "type": "word"
+    },
+    {
+      "end": 86.66,
+      "logprob": -0.0003281293320469558,
+      "start": 86.56,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 86.84,
+      "logprob": -0.0003281293320469558,
+      "start": 86.66,
+      "text": "xác",
+      "type": "word"
+    },
+    {
+      "end": 86.88,
+      "logprob": -0.00006878139538457617,
+      "start": 86.84,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 87.02,
+      "logprob": -0.00006878139538457617,
+      "start": 86.88,
+      "text": "theo",
+      "type": "word"
+    },
+    {
+      "end": 87.08,
+      "logprob": -0.000020503786799963564,
+      "start": 87.02,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 87.24,
+      "logprob": -0.000020503786799963564,
+      "start": 87.08,
+      "text": "từng",
+      "type": "word"
+    },
+    {
+      "end": 87.3,
+      "logprob": -0.00002002696055569686,
+      "start": 87.24,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 87.52,
+      "logprob": -0.000015944090705488634,
+      "start": 87.3,
+      "text": "bài,",
+      "type": "word"
+    },
+    {
+      "end": 87.9,
+      "logprob": -0.00010680581908673048,
+      "start": 87.52,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 88.04,
+      "logprob": -0.00010680581908673048,
+      "start": 87.9,
+      "text": "lịch",
+      "type": "word"
+    },
+    {
+      "end": 88.1,
+      "logprob": -0.00020108585886191577,
+      "start": 88.04,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 88.22,
+      "logprob": -0.00020108585886191577,
+      "start": 88.1,
+      "text": "sử",
+      "type": "word"
+    },
+    {
+      "end": 88.28,
+      "logprob": -0.00008511180931236595,
+      "start": 88.22,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 88.44,
+      "logprob": -0.00008511180931236595,
+      "start": 88.28,
+      "text": "điểm",
+      "type": "word"
+    },
+    {
+      "end": 88.54,
+      "logprob": -0.00001549708758830093,
+      "start": 88.44,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 88.76,
+      "logprob": -0.00001549708758830093,
+      "start": 88.54,
+      "text": "số",
+      "type": "word"
+    },
+    {
+      "end": 89.04,
+      "logprob": -0.00007331102824537084,
+      "start": 88.76,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 89.12,
+      "logprob": -0.00007331102824537084,
+      "start": 89.04,
+      "text": "và",
+      "type": "word"
+    },
+    {
+      "end": 89.16,
+      "logprob": -0.000022411095415009186,
+      "start": 89.12,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 89.3,
+      "logprob": -0.000022411095415009186,
+      "start": 89.16,
+      "text": "những",
+      "type": "word"
+    },
+    {
+      "end": 89.36,
+      "logprob": -0.00007545663538621739,
+      "start": 89.3,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 89.54,
+      "logprob": -0.00007545663538621739,
+      "start": 89.36,
+      "text": "dạng",
+      "type": "word"
+    },
+    {
+      "end": 89.6,
+      "logprob": -0.00003909988299710676,
+      "start": 89.54,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 89.82,
+      "logprob": -0.00003909988299710676,
+      "start": 89.6,
+      "text": "bài",
+      "type": "word"
+    },
+    {
+      "end": 89.88,
+      "logprob": -0.000047444173105759546,
+      "start": 89.82,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 90.0,
+      "logprob": -0.000047444173105759546,
+      "start": 89.88,
+      "text": "hay",
+      "type": "word"
+    },
+    {
+      "end": 90.1,
+      "logprob": -0.0002383901592111215,
+      "start": 90.0,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 90.24,
+      "logprob": -0.0002383901592111215,
+      "start": 90.1,
+      "text": "sai",
+      "type": "word"
+    },
+    {
+      "end": 90.3,
+      "logprob": -0.00001990775308513548,
+      "start": 90.24,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 90.5,
+      "logprob": -0.00002369849680690095,
+      "start": 90.3,
+      "text": "nhất.",
+      "type": "word"
+    },
+    {
+      "end": 91.04,
+      "logprob": -0.00007581423415103927,
+      "start": 90.5,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 91.14,
+      "logprob": -0.00007581423415103927,
+      "start": 91.04,
+      "text": "Từ",
+      "type": "word"
+    },
+    {
+      "end": 91.2,
+      "logprob": -3.576272320060525e-6,
+      "start": 91.14,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 91.42,
+      "logprob": -0.00001724527525463297,
+      "start": 91.2,
+      "text": "đó,",
+      "type": "word"
+    },
+    {
+      "end": 91.78,
+      "logprob": -0.07107460498809814,
+      "start": 91.42,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 91.96,
+      "logprob": -0.07107460498809814,
+      "start": 91.78,
+      "text": "phòng",
+      "type": "word"
+    },
+    {
+      "end": 92.02,
+      "logprob": -0.03452727571129799,
+      "start": 91.96,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 92.2,
+      "logprob": -0.03452727571129799,
+      "start": 92.02,
+      "text": "luyện",
+      "type": "word"
+    },
+    {
+      "end": 92.24,
+      "logprob": -0.005633312277495861,
+      "start": 92.2,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 92.38,
+      "logprob": -0.005633312277495861,
+      "start": 92.24,
+      "text": "khắc",
+      "type": "word"
+    },
+    {
+      "end": 92.44,
+      "logprob": -0.00016389934171456844,
+      "start": 92.38,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 92.62,
+      "logprob": -0.00016389934171456844,
+      "start": 92.44,
+      "text": "phục",
+      "type": "word"
+    },
+    {
+      "end": 92.7,
+      "logprob": -6.198863957251888e-6,
+      "start": 92.62,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 93.18,
+      "logprob": -0.1431141296875467,
+      "start": 92.72,
+      "text": "10X",
+      "type": "word"
+    },
+    {
+      "end": 93.44,
+      "logprob": -0.0003060825983993709,
+      "start": 93.18,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 93.54,
+      "logprob": -0.0003060825983993709,
+      "start": 93.44,
+      "text": "tự",
+      "type": "word"
+    },
+    {
+      "end": 93.6,
+      "logprob": -0.00007557583012385294,
+      "start": 93.54,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 93.8,
+      "logprob": -0.00007557583012385294,
+      "start": 93.6,
+      "text": "động",
+      "type": "word"
+    },
+    {
+      "end": 93.84,
+      "logprob": -0.0001641377166379243,
+      "start": 93.8,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 94.02,
+      "logprob": -0.0001641377166379243,
+      "start": 93.84,
+      "text": "gom",
+      "type": "word"
+    },
+    {
+      "end": 94.1,
+      "logprob": -0.00005066266385256313,
+      "start": 94.02,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 94.26,
+      "logprob": -0.00005066266385256313,
+      "start": 94.1,
+      "text": "từng",
+      "type": "word"
+    },
+    {
+      "end": 94.32,
+      "logprob": -0.0002917817619163543,
+      "start": 94.26,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 94.44,
+      "logprob": -0.0002917817619163543,
+      "start": 94.32,
+      "text": "lỗ",
+      "type": "word"
+    },
+    {
+      "end": 94.48,
+      "logprob": -0.00006806619057897478,
+      "start": 94.44,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 94.62,
+      "logprob": -0.002652657280123094,
+      "start": 94.48,
+      "text": "hổng",
+      "type": "word"
+    },
+    {
+      "end": 94.68,
+      "logprob": -0.000043748852476710454,
+      "start": 94.62,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 94.86,
+      "logprob": -0.000043748852476710454,
+      "start": 94.68,
+      "text": "kiến",
+      "type": "word"
+    },
+    {
+      "end": 94.9,
+      "logprob": -0.000161038784426637,
+      "start": 94.86,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 95.06,
+      "logprob": -0.000161038784426637,
+      "start": 94.9,
+      "text": "thức",
+      "type": "word"
+    },
+    {
+      "end": 95.32,
+      "logprob": -0.0005718026659451425,
+      "start": 95.06,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 95.42,
+      "logprob": -0.0005718026659451425,
+      "start": 95.32,
+      "text": "để",
+      "type": "word"
+    },
+    {
+      "end": 95.46,
+      "logprob": -5.8412379075889476e-6,
+      "start": 95.42,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 95.58,
+      "logprob": -5.8412379075889476e-6,
+      "start": 95.46,
+      "text": "bạn",
+      "type": "word"
+    },
+    {
+      "end": 95.62,
+      "logprob": -0.0000648477507638745,
+      "start": 95.58,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 95.8,
+      "logprob": -0.0000648477507638745,
+      "start": 95.62,
+      "text": "luyện",
+      "type": "word"
+    },
+    {
+      "end": 95.86,
+      "logprob": -6.794906312279636e-6,
+      "start": 95.8,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 96.06,
+      "logprob": -6.794906312279636e-6,
+      "start": 95.86,
+      "text": "lại",
+      "type": "word"
+    },
+    {
+      "end": 96.12,
+      "logprob": -0.00005352353764465079,
+      "start": 96.06,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 96.26,
+      "logprob": -0.00005352353764465079,
+      "start": 96.12,
+      "text": "đủ",
+      "type": "word"
+    },
+    {
+      "end": 96.38,
+      "logprob": -0.009803364053368568,
+      "start": 96.26,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 96.58,
+      "logprob": -3.993499262833211e-6,
+      "start": 96.38,
+      "text": "10",
+      "type": "word"
+    },
+    {
+      "end": 96.62,
+      "logprob": -0.00009333651541965082,
+      "start": 96.58,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 96.74,
+      "logprob": -0.00009333651541965082,
+      "start": 96.62,
+      "text": "câu",
+      "type": "word"
+    },
+    {
+      "end": 96.8,
+      "logprob": -0.00007986703712958843,
+      "start": 96.74,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 96.98,
+      "logprob": -0.00007986703712958843,
+      "start": 96.82,
+      "text": "đúng",
+      "type": "word"
+    },
+    {
+      "end": 97.08,
+      "logprob": -4.768360213347478e-6,
+      "start": 96.98,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 97.18,
+      "logprob": -4.768360213347478e-6,
+      "start": 97.08,
+      "text": "cho",
+      "type": "word"
+    },
+    {
+      "end": 97.24,
+      "logprob": -0.00015424491721205413,
+      "start": 97.18,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 97.38,
+      "logprob": -0.00015424491721205413,
+      "start": 97.24,
+      "text": "mỗi",
+      "type": "word"
+    },
+    {
+      "end": 97.44,
+      "logprob": -0.00008868777513271198,
+      "start": 97.38,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 97.62,
+      "logprob": -0.00008868777513271198,
+      "start": 97.44,
+      "text": "dạng",
+      "type": "word"
+    },
+    {
+      "end": 97.68,
+      "logprob": -0.000096912459412124,
+      "start": 97.62,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 97.88,
+      "logprob": -0.000096912459412124,
+      "start": 97.68,
+      "text": "yếu",
+      "type": "word"
+    },
+    {
+      "end": 98.16,
+      "logprob": -0.001723829424008727,
+      "start": 97.88,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 98.26,
+      "logprob": -0.001723829424008727,
+      "start": 98.16,
+      "text": "cho",
+      "type": "word"
+    },
+    {
+      "end": 98.3,
+      "logprob": -0.0000123976897157263,
+      "start": 98.26,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 98.42,
+      "logprob": -0.0000123976897157263,
+      "start": 98.3,
+      "text": "đến",
+      "type": "word"
+    },
+    {
+      "end": 98.46,
+      "logprob": -0.000040411134250462055,
+      "start": 98.42,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 98.68,
+      "logprob": -0.000040411134250462055,
+      "start": 98.46,
+      "text": "khi",
+      "type": "word"
+    },
+    {
+      "end": 98.76,
+      "logprob": -0.00009464769391342998,
+      "start": 98.68,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 98.9,
+      "logprob": -0.00009464769391342998,
+      "start": 98.76,
+      "text": "xóa",
+      "type": "word"
+    },
+    {
+      "end": 98.98,
+      "logprob": -0.00013982271775603294,
+      "start": 98.9,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 99.16,
+      "logprob": -0.00013982271775603294,
+      "start": 98.98,
+      "text": "sạch",
+      "type": "word"
+    },
+    {
+      "end": 99.18,
+      "logprob": -0.0001679517881711945,
+      "start": 99.16,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 99.32,
+      "logprob": -0.0001679517881711945,
+      "start": 99.18,
+      "text": "phần",
+      "type": "word"
+    },
+    {
+      "end": 99.38,
+      "logprob": -0.0005875291535630822,
+      "start": 99.32,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 99.6,
+      "logprob": -0.41704208974242646,
+      "start": 99.38,
+      "text": "hổng.",
+      "type": "word"
+    },
+    {
+      "end": 100.16,
+      "logprob": -0.00017736769223120064,
+      "start": 99.6,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 100.28,
+      "logprob": -0.00017736769223120064,
+      "start": 100.16,
+      "text": "Hành",
+      "type": "word"
+    },
+    {
+      "end": 100.34,
+      "logprob": -0.00004684815212385729,
+      "start": 100.28,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 100.52,
+      "logprob": -0.00004684815212385729,
+      "start": 100.34,
+      "text": "trình",
+      "type": "word"
+    },
+    {
+      "end": 100.54,
+      "logprob": -5.960462772236497e-7,
+      "start": 100.52,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 100.64,
+      "logprob": -5.960462772236497e-7,
+      "start": 100.54,
+      "text": "của",
+      "type": "word"
+    },
+    {
+      "end": 100.68,
+      "logprob": -5.125986263010418e-6,
+      "start": 100.64,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 100.88,
+      "logprob": -5.125986263010418e-6,
+      "start": 100.68,
+      "text": "bạn",
+      "type": "word"
+    },
+    {
+      "end": 100.94,
+      "logprob": -0.000014662635294371285,
+      "start": 100.88,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 101.12,
+      "logprob": -0.000014662635294371285,
+      "start": 100.94,
+      "text": "luôn",
+      "type": "word"
+    },
+    {
+      "end": 101.18,
+      "logprob": -0.00004207999518257566,
+      "start": 101.12,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 101.3,
+      "logprob": -0.00004207999518257566,
+      "start": 101.18,
+      "text": "rõ",
+      "type": "word"
+    },
+    {
+      "end": 101.4,
+      "logprob": -0.0001472126314183697,
+      "start": 101.3,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 101.6,
+      "logprob": -0.0001472126314183697,
+      "start": 101.4,
+      "text": "ràng",
+      "type": "word"
+    },
+    {
+      "end": 101.68,
+      "logprob": -0.00004100715523236431,
+      "start": 101.6,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 101.8,
+      "logprob": -0.00004100715523236431,
+      "start": 101.68,
+      "text": "qua",
+      "type": "word"
+    },
+    {
+      "end": 101.88,
+      "logprob": -0.00010740180005086586,
+      "start": 101.8,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 102.04,
+      "logprob": -0.00010740180005086586,
+      "start": 101.88,
+      "text": "bốn",
+      "type": "word"
+    },
+    {
+      "end": 102.08,
+      "logprob": -0.0000811782301752828,
+      "start": 102.04,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 102.22,
+      "logprob": -0.0000811782301752828,
+      "start": 102.08,
+      "text": "bước",
+      "type": "word"
+    },
+    {
+      "end": 102.24,
+      "logprob": -0.00007533743337262422,
+      "start": 102.22,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 102.4,
+      "logprob": -0.00021496110275620597,
+      "start": 102.24,
+      "text": "khép",
+      "type": "word"
+    },
+    {
+      "end": 102.48,
+      "logprob": -0.00017987063620239496,
+      "start": 102.4,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 102.7,
+      "logprob": -0.0034458536829333752,
+      "start": 102.48,
+      "text": "kín:",
+      "type": "word"
+    },
+    {
+      "end": 103.24,
+      "logprob": -0.1805705726146698,
+      "start": 102.7,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 103.42,
+      "logprob": -0.1805705726146698,
+      "start": 103.24,
+      "text": "khám",
+      "type": "word"
+    },
+    {
+      "end": 103.48,
+      "logprob": -0.00007331102824537084,
+      "start": 103.42,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 103.62,
+      "logprob": -0.00007331102824537084,
+      "start": 103.48,
+      "text": "phá",
+      "type": "word"
+    },
+    {
+      "end": 103.7,
+      "logprob": -0.00005531158240046352,
+      "start": 103.62,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 103.84,
+      "logprob": -0.00005531158240046352,
+      "start": 103.7,
+      "text": "kiến",
+      "type": "word"
+    },
+    {
+      "end": 103.88,
+      "logprob": -0.0001756990532157943,
+      "start": 103.84,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 104.0,
+      "logprob": -0.00015238445485010743,
+      "start": 103.88,
+      "text": "thức,",
+      "type": "word"
+    },
+    {
+      "end": 104.46,
+      "logprob": -0.00014006110723130405,
+      "start": 104.0,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 104.62,
+      "logprob": -0.00014006110723130405,
+      "start": 104.46,
+      "text": "luyện",
+      "type": "word"
+    },
+    {
+      "end": 104.68,
+      "logprob": -0.00002884823152271565,
+      "start": 104.62,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 104.86,
+      "logprob": -0.00002884823152271565,
+      "start": 104.68,
+      "text": "tập",
+      "type": "word"
+    },
+    {
+      "end": 104.9,
+      "logprob": -0.00002276871418871451,
+      "start": 104.86,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 105.0,
+      "logprob": -0.00002276871418871451,
+      "start": 104.9,
+      "text": "có",
+      "type": "word"
+    },
+    {
+      "end": 105.02,
+      "logprob": -0.00015567521040793508,
+      "start": 105.0,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 105.18,
+      "logprob": -0.00015567521040793508,
+      "start": 105.04,
+      "text": "định",
+      "type": "word"
+    },
+    {
+      "end": 105.22,
+      "logprob": -0.0000770062324590981,
+      "start": 105.18,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 105.44,
+      "logprob": -0.00006534408097043827,
+      "start": 105.22,
+      "text": "hướng,",
+      "type": "word"
+    },
+    {
+      "end": 105.88,
+      "logprob": -0.00005304672595229931,
+      "start": 105.44,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 106.04,
+      "logprob": -0.00005304672595229931,
+      "start": 105.88,
+      "text": "đánh",
+      "type": "word"
+    },
+    {
+      "end": 106.08,
+      "logprob": -0.0000495898348162882,
+      "start": 106.04,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 106.2,
+      "logprob": -0.0000495898348162882,
+      "start": 106.08,
+      "text": "giá",
+      "type": "word"
+    },
+    {
+      "end": 106.26,
+      "logprob": -0.00002169585604860913,
+      "start": 106.2,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 106.42,
+      "logprob": -0.00002169585604860913,
+      "start": 106.28,
+      "text": "năng",
+      "type": "word"
+    },
+    {
+      "end": 106.46,
+      "logprob": -0.00009035655966727064,
+      "start": 106.42,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 106.64,
+      "logprob": -0.00009035655966727064,
+      "start": 106.46,
+      "text": "lực",
+      "type": "word"
+    },
+    {
+      "end": 106.68,
+      "logprob": -0.0000431528314948082,
+      "start": 106.64,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 106.8,
+      "logprob": -0.0000431528314948082,
+      "start": 106.68,
+      "text": "qua",
+      "type": "word"
+    },
+    {
+      "end": 106.84,
+      "logprob": -0.00008964136941358447,
+      "start": 106.8,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 106.96,
+      "logprob": -0.00008964136941358447,
+      "start": 106.84,
+      "text": "đề",
+      "type": "word"
+    },
+    {
+      "end": 107.0,
+      "logprob": -0.00006747018051100895,
+      "start": 106.96,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 107.12,
+      "logprob": -0.00006747018051100895,
+      "start": 107.0,
+      "text": "thi",
+      "type": "word"
+    },
+    {
+      "end": 107.18,
+      "logprob": -0.00006174850568640977,
+      "start": 107.12,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 107.4,
+      "logprob": -0.00006174850568640977,
+      "start": 107.18,
+      "text": "thật",
+      "type": "word"
+    },
+    {
+      "end": 107.66,
+      "logprob": -0.00004446407547220588,
+      "start": 107.4,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 107.74,
+      "logprob": -0.00004446407547220588,
+      "start": 107.66,
+      "text": "và",
+      "type": "word"
+    },
+    {
+      "end": 107.82,
+      "logprob": -0.00009929640509653836,
+      "start": 107.74,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 108.0,
+      "logprob": -0.00009929640509653836,
+      "start": 107.84,
+      "text": "cải",
+      "type": "word"
+    },
+    {
+      "end": 108.04,
+      "logprob": -0.000212050843401812,
+      "start": 108.0,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 108.22,
+      "logprob": -0.000212050843401812,
+      "start": 108.04,
+      "text": "thiện",
+      "type": "word"
+    },
+    {
+      "end": 108.28,
+      "logprob": -0.00009178694017464296,
+      "start": 108.22,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 108.4,
+      "logprob": -0.00009178694017464296,
+      "start": 108.28,
+      "text": "mỗi",
+      "type": "word"
+    },
+    {
+      "end": 108.44,
+      "logprob": -0.000030040289857424796,
+      "start": 108.4,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 108.68,
+      "logprob": -0.00002493822039468796,
+      "start": 108.44,
+      "text": "ngày.",
+      "type": "word"
+    },
+    {
+      "end": 109.4,
+      "logprob": -0.00018594920402392745,
+      "start": 108.68,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 109.54,
+      "logprob": -0.00018594920402392745,
+      "start": 109.4,
+      "text": "Mỗi",
+      "type": "word"
+    },
+    {
+      "end": 109.6,
+      "logprob": -0.00004279521817807108,
+      "start": 109.54,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 109.76,
+      "logprob": -0.0001139960513683036,
+      "start": 109.6,
+      "text": "mốc",
+      "type": "word"
+    },
+    {
+      "end": 109.82,
+      "logprob": -0.00006007967749610543,
+      "start": 109.76,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 110.52,
+      "logprob": -0.00002022556092621623,
+      "start": 109.96,
+      "text": "20%",
+      "type": "word"
+    },
+    {
+      "end": 110.58,
+      "logprob": -0.0900803878903389,
+      "start": 110.52,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 110.7,
+      "logprob": -0.0900803878903389,
+      "start": 110.58,
+      "text": "tỷ",
+      "type": "word"
+    },
+    {
+      "end": 110.74,
+      "logprob": -0.0001244467566721141,
+      "start": 110.7,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 110.86,
+      "logprob": -0.0001244467566721141,
+      "start": 110.74,
+      "text": "lệ",
+      "type": "word"
+    },
+    {
+      "end": 110.9,
+      "logprob": -0.000074741430580616,
+      "start": 110.86,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 111.06,
+      "logprob": -0.000074741430580616,
+      "start": 110.9,
+      "text": "hoàn",
+      "type": "word"
+    },
+    {
+      "end": 111.12,
+      "logprob": -0.0003334919747430831,
+      "start": 111.06,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 111.34,
+      "logprob": -0.0003334919747430831,
+      "start": 111.12,
+      "text": "hảo",
+      "type": "word"
+    },
+    {
+      "end": 111.62,
+      "logprob": -0.000027656173188006505,
+      "start": 111.34,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 111.72,
+      "logprob": -0.000027656173188006505,
+      "start": 111.62,
+      "text": "sẽ",
+      "type": "word"
+    },
+    {
+      "end": 111.76,
+      "logprob": -0.000014662635294371285,
+      "start": 111.72,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 111.9,
+      "logprob": -0.000014662635294371285,
+      "start": 111.76,
+      "text": "giúp",
+      "type": "word"
+    },
+    {
+      "end": 111.94,
+      "logprob": -3.933898824470816e-6,
+      "start": 111.9,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 112.12,
+      "logprob": -3.933898824470816e-6,
+      "start": 111.94,
+      "text": "bạn",
+      "type": "word"
+    },
+    {
+      "end": 112.16,
+      "logprob": -0.0005149707430973649,
+      "start": 112.12,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 112.34,
+      "logprob": -0.0002343117565033026,
+      "start": 112.16,
+      "text": "thăng",
+      "type": "word"
+    },
+    {
+      "end": 112.4,
+      "logprob": -0.00011443436960689723,
+      "start": 112.34,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 112.6,
+      "logprob": -0.00011443436960689723,
+      "start": 112.42,
+      "text": "hạng",
+      "type": "word"
+    },
+    {
+      "end": 112.66,
+      "logprob": -0.00006210611172718927,
+      "start": 112.6,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 112.8,
+      "logprob": -0.00006210611172718927,
+      "start": 112.66,
+      "text": "trên",
+      "type": "word"
+    },
+    {
+      "end": 112.84,
+      "logprob": -0.0001225396408699453,
+      "start": 112.8,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 112.96,
+      "logprob": -0.0001225396408699453,
+      "start": 112.84,
+      "text": "lộ",
+      "type": "word"
+    },
+    {
+      "end": 113.02,
+      "logprob": -0.00002169585604860913,
+      "start": 112.96,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 113.2,
+      "logprob": -0.00002169585604860913,
+      "start": 113.02,
+      "text": "trình",
+      "type": "word"
+    },
+    {
+      "end": 113.3,
+      "logprob": -0.001559709431603551,
+      "start": 113.2,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 113.44,
+      "logprob": -0.0005476385946773613,
+      "start": 113.3,
+      "text": "sáu",
+      "type": "word"
+    },
+    {
+      "end": 113.5,
+      "logprob": -0.0001896439935080707,
+      "start": 113.44,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 113.66,
+      "logprob": -0.01764968737552408,
+      "start": 113.5,
+      "text": "bậc,",
+      "type": "word"
+    },
+    {
+      "end": 114.0,
+      "logprob": -0.00001966933996300213,
+      "start": 113.66,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 114.12,
+      "logprob": -0.00001966933996300213,
+      "start": 114.0,
+      "text": "từ",
+      "type": "word"
+    },
+    {
+      "end": 114.16,
+      "logprob": -0.1003665030002594,
+      "start": 114.12,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 114.36,
+      "logprob": -0.1003665030002594,
+      "start": 114.16,
+      "text": "người",
+      "type": "word"
+    },
+    {
+      "end": 114.38,
+      "logprob": -0.007802603766322136,
+      "start": 114.36,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 114.58,
+      "logprob": -0.007802603766322136,
+      "start": 114.38,
+      "text": "khởi",
+      "type": "word"
+    },
+    {
+      "end": 114.64,
+      "logprob": -0.00016616393986623734,
+      "start": 114.58,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 114.84,
+      "logprob": -0.00016616393986623734,
+      "start": 114.64,
+      "text": "hành",
+      "type": "word"
+    },
+    {
+      "end": 115.06,
+      "logprob": -0.00002276871418871451,
+      "start": 114.84,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 115.24,
+      "logprob": -0.00002276871418871451,
+      "start": 115.06,
+      "text": "đến",
+      "type": "word"
+    },
+    {
+      "end": 115.28,
+      "logprob": -0.006648562848567963,
+      "start": 115.24,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 115.5,
+      "logprob": -0.006648562848567963,
+      "start": 115.28,
+      "text": "huyền",
+      "type": "word"
+    },
+    {
+      "end": 115.52,
+      "logprob": -0.000058887653722194955,
+      "start": 115.5,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 115.72,
+      "logprob": -0.000058887653722194955,
+      "start": 115.52,
+      "text": "thoại",
+      "type": "word"
+    },
+    {
+      "end": 115.8,
+      "logprob": -0.00002288792165927589,
+      "start": 115.72,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 115.96,
+      "logprob": -0.00002288792165927589,
+      "start": 115.8,
+      "text": "tuyệt",
+      "type": "word"
+    },
+    {
+      "end": 116.02,
+      "logprob": -0.00016282663273159417,
+      "start": 115.96,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 116.24,
+      "logprob": -0.00012244779986758658,
+      "start": 116.02,
+      "text": "đối.",
+      "type": "word"
+    },
+    {
+      "end": 116.24,
+      "logprob": -0.00025459862081333995,
+      "start": 116.24,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 117.2,
+      "logprob": -0.00025459862081333995,
+      "start": 116.98,
+      "text": "Math",
+      "type": "word"
+    },
+    {
+      "end": 117.28,
+      "logprob": -0.009127438999712467,
+      "start": 117.2,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 117.68,
+      "logprob": -0.019411472758899137,
+      "start": 117.28,
+      "text": "Tutor,",
+      "type": "word"
+    },
+    {
+      "end": 118.1,
+      "logprob": -0.0005112771177664399,
+      "start": 117.68,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 118.24,
+      "logprob": -0.0005112771177664399,
+      "start": 118.1,
+      "text": "học",
+      "type": "word"
+    },
+    {
+      "end": 118.32,
+      "logprob": -0.000722266617231071,
+      "start": 118.24,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 118.56,
+      "logprob": -0.000722266617231071,
+      "start": 118.32,
+      "text": "toán",
+      "type": "word"
+    },
+    {
+      "end": 118.66,
+      "logprob": -0.00003981510963058099,
+      "start": 118.56,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 118.76,
+      "logprob": -0.00003981510963058099,
+      "start": 118.66,
+      "text": "từ",
+      "type": "word"
+    },
+    {
+      "end": 118.82,
+      "logprob": -0.0000107287787614041,
+      "start": 118.76,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 118.96,
+      "logprob": -0.0000107287787614041,
+      "start": 118.82,
+      "text": "con",
+      "type": "word"
+    },
+    {
+      "end": 119.02,
+      "logprob": -0.000017046782886609435,
+      "start": 118.96,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 119.14,
+      "logprob": -0.000017046782886609435,
+      "start": 119.02,
+      "text": "số",
+      "type": "word"
+    },
+    {
+      "end": 119.2,
+      "logprob": -0.0018769757589325309,
+      "start": 119.14,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 119.42,
+      "logprob": -0.0065863537408101065,
+      "start": 119.2,
+      "text": "không,",
+      "type": "word"
+    },
+    {
+      "end": 119.94,
+      "logprob": -0.00009929640509653836,
+      "start": 119.42,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 120.12,
+      "logprob": -0.00009929640509653836,
+      "start": 119.94,
+      "text": "biến",
+      "type": "word"
+    },
+    {
+      "end": 120.16,
+      "logprob": -0.00003039790681214072,
+      "start": 120.12,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 120.28,
+      "logprob": -0.00003039790681214072,
+      "start": 120.16,
+      "text": "việc",
+      "type": "word"
+    },
+    {
+      "end": 120.32,
+      "logprob": -0.00003433168603805825,
+      "start": 120.28,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 120.48,
+      "logprob": -0.00003433168603805825,
+      "start": 120.32,
+      "text": "học",
+      "type": "word"
+    },
+    {
+      "end": 120.5,
+      "logprob": -0.00016115797916427255,
+      "start": 120.48,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 120.76,
+      "logprob": -0.00016115797916427255,
+      "start": 120.5,
+      "text": "toán",
+      "type": "word"
+    },
+    {
+      "end": 120.88,
+      "logprob": -0.0000431528314948082,
+      "start": 120.76,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 121.02,
+      "logprob": -0.0000431528314948082,
+      "start": 120.88,
+      "text": "thành",
+      "type": "word"
+    },
+    {
+      "end": 121.06,
+      "logprob": -0.00004827859811484814,
+      "start": 121.02,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 121.18,
+      "logprob": -0.00004827859811484814,
+      "start": 121.06,
+      "text": "hành",
+      "type": "word"
+    },
+    {
+      "end": 121.24,
+      "logprob": -0.00009178694017464296,
+      "start": 121.18,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 121.42,
+      "logprob": -0.00009178694017464296,
+      "start": 121.24,
+      "text": "trình",
+      "type": "word"
+    },
+    {
+      "end": 121.5,
+      "logprob": -0.0009846605826169252,
+      "start": 121.42,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 121.66,
+      "logprob": -0.0009846605826169252,
+      "start": 121.5,
+      "text": "chinh",
+      "type": "word"
+    },
+    {
+      "end": 121.72,
+      "logprob": -0.0007678897818550467,
+      "start": 121.66,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 121.92,
+      "logprob": -0.0006183649002196034,
+      "start": 121.72,
+      "text": "phục.",
+      "type": "word"
+    },
+    {
+      "end": 122.42,
+      "logprob": -0.00028081765049137175,
+      "start": 121.92,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 122.56,
+      "logprob": -0.00028081765049137175,
+      "start": 122.42,
+      "text": "Truy",
+      "type": "word"
+    },
+    {
+      "end": 122.64,
+      "logprob": -0.0001984637783607468,
+      "start": 122.56,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 122.84,
+      "logprob": -0.0001984637783607468,
+      "start": 122.64,
+      "text": "cập",
+      "type": "word"
+    },
+    {
+      "end": 122.96,
+      "logprob": -0.0008116050157696009,
+      "start": 122.84,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 123.16,
+      "logprob": -0.0008116050157696009,
+      "start": 122.96,
+      "text": "Math",
+      "type": "word"
+    },
+    {
+      "end": 123.24,
+      "logprob": -0.0007550249574705958,
+      "start": 123.16,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 123.64,
+      "logprob": -0.0007550249574705958,
+      "start": 123.24,
+      "text": "Tutor",
+      "type": "word"
+    },
+    {
+      "end": 123.86,
+      "logprob": -0.0000123976897157263,
+      "start": 123.64,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 123.92,
+      "logprob": -0.0000123976897157263,
+      "start": 123.86,
+      "text": "và",
+      "type": "word"
+    },
+    {
+      "end": 123.98,
+      "logprob": -0.00003564294092939235,
+      "start": 123.92,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 124.08,
+      "logprob": -0.00003564294092939235,
+      "start": 123.98,
+      "text": "bắt",
+      "type": "word"
+    },
+    {
+      "end": 124.12,
+      "logprob": -0.00002658331868587993,
+      "start": 124.08,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 124.3,
+      "logprob": -0.00002658331868587993,
+      "start": 124.12,
+      "text": "đầu",
+      "type": "word"
+    },
+    {
+      "end": 124.36,
+      "logprob": -0.00002253030106658116,
+      "start": 124.3,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 124.52,
+      "logprob": -0.00002253030106658116,
+      "start": 124.36,
+      "text": "ngay",
+      "type": "word"
+    },
+    {
+      "end": 124.56,
+      "logprob": -0.000039934315282152966,
+      "start": 124.52,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 124.68,
+      "logprob": -0.000039934315282152966,
+      "start": 124.56,
+      "text": "hôm",
+      "type": "word"
+    },
+    {
+      "end": 124.72,
+      "logprob": -0.000036477376852417365,
+      "start": 124.68,
+      "text": " ",
+      "type": "spacing"
+    },
+    {
+      "end": 124.92,
+      "logprob": -0.04497801090019493,
+      "start": 124.72,
+      "text": "nay.",
+      "type": "word"
+    }
+  ]
+}
