@@ -205,6 +205,9 @@
       var audio = window.MTWorldAudio ? window.MTWorldAudio.create(function () { return eng.rng(); }) : null;
 
       var prefs = P ? P.getInputPreferences() : (unifiedDoc && unifiedDoc.playerState.settings) || {};
+      if (window.MTUserPalette && unifiedDoc && unifiedDoc.uid && !visitingMap) {
+        MTUserPalette.syncFromProgressDoc(unifiedDoc.uid, unifiedDoc);
+      }
       eng.invertY = !!prefs.invertY;
       eng.sensitivity = Number(prefs.sensitivity) || 1.0;
       eng.autoJump = prefs.autoJump !== undefined ? !!prefs.autoJump : window.MTMobileControls.detectTouchHardware(window);
@@ -1358,6 +1361,7 @@
 
           var learner = P ? P.currentLearner() : {};
           card.appendChild(h('div', { class: 'col', style: { gap: '10px' } },
+            (window.MTUserPalette && MTUserPalette.worldSettingsSection) ? MTUserPalette.worldSettingsSection() : null,
             h('label', { class: 'col', style: { gap: '4px' } }, h('b', null, 'Cấu hình Đồ họa nhanh'), gfxSel),
             h('label', { class: 'col', style: { gap: '4px' } }, h('span', null, 'Tầm nhìn (Render Distance): ', distVal), distRange),
             h('label', { class: 'col', style: { gap: '4px' } }, h('b', null, 'Chế độ Cảm ứng Minecraft Bedrock PE'), touchSel),

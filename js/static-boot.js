@@ -116,6 +116,7 @@
   App.route('/settings', function () {
     var root = h('div'); root.appendChild(h('h1', null, 'Cài đặt (bản chạy trên trình duyệt)'));
     root.appendChild(h('div', { class: 'alert' }, 'Bản này chạy hoàn toàn trên trình duyệt của bạn: không có máy chủ, không có tài khoản. Dữ liệu học (đề, bài làm, tiến độ) lưu trong trình duyệt này, không tự đồng bộ sang thiết bị khác — hãy dùng "Xuất dữ liệu" để sao lưu.'));
+    if (window.MTUserPalette) root.appendChild(h('div', { style: { maxWidth: '680px', marginTop: '12px' } }, MTUserPalette.card({ wide: true })));
     var file = h('input', { type: 'file', accept: '.db,application/octet-stream', style: { display: 'none' } });
     file.addEventListener('change', function () {
       var f = file.files[0]; if (!f) return; var rd = new FileReader();

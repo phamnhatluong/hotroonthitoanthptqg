@@ -141,3 +141,4 @@ MathTutor mang không khí lớp học cấp 3 Việt Nam quen thuộc — trang
 2. **Phiếu Bài Tập & Tô Trắc Nghiệm (`.qwrap`, `.opt`):** Phần đầu câu hỏi đóng vai trò dòng tiêu đề phiếu bài tập; các lựa chọn A/B/C/D mô phỏng ô tô trắc nghiệm tròn rõ ràng.
 3. **Thẻ Học Sinh (`.auth .card`):** Cổng đăng nhập mang dải tiêu đề thẻ học sinh gọn gàng cùng huy hiệu tròn `avt.png`.
 4. **Không dùng hiệu ứng AI-slop:** Không dùng gradient tím/cyan neon, không dùng viền nảy quá đà (`bounce-easing`), không dùng dải `border-left` dày trên thẻ; dùng đổ bóng giấy tự nhiên ấm (`rgba(36, 30, 20, ...)`).
+5. **Cá nhân hóa màu sắc theo từng người dùng (`MTUserPalette`):** Cho phép từng tài khoản (`uid`) chọn 6 bảng màu Học Đường hoặc tự pha màu HSV/#HEX (Lucian `#479`), tự động cân chỉnh sắc độ Sáng/Tối đạt tương phản chữ WCAG AA (`>= 4.6:1`) và đồng bộ xuyên suốt Web (`--ux-accent`, `--sc-hero-bg`) lẫn HUD Thế giới 3D (`--mc-accent*`) qua `users/{uid}/progress/main`.

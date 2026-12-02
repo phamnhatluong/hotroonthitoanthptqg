@@ -218,6 +218,7 @@
     }
     var pb = h('button', { class: 'btn', onclick: function () { App.btnBusy(pb, function () { return MTAuth.reset(u.email); }).then(function () { App.toast('Đã gửi email đổi mật khẩu tới ' + u.email, 'ok'); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Gửi email đổi mật khẩu');
     if (window.MTProfile) root.insertBefore(h('div', { style: { maxWidth: '520px', marginBottom: '14px' } }, MTProfile.card()), root.children[1] || null);
+    if (window.MTUserPalette) root.insertBefore(h('div', { style: { maxWidth: '520px', marginBottom: '14px' } }, MTUserPalette.card()), root.children[1] || null);
     if (window.MTAuth) root.insertBefore(h('div', { style: { maxWidth: '520px', marginBottom: '14px' } }, MTAuth.avatarCard()), root.children[1] || null);
     if (window.MTCloudUI) root.appendChild(h('div', { style: { maxWidth: '520px', marginTop: '14px' } }, MTCloudUI.accountCard()));
     root.appendChild(h('div', { class: 'card', style: { maxWidth: '520px', marginTop: '14px' } }, h('h3', null, 'Mật khẩu'), h('p', { class: 'small muted' }, 'Tài khoản được bảo vệ bởi Firebase. Bấm nút dưới để nhận email đổi mật khẩu.'), pb));

@@ -84,7 +84,16 @@
           reducedMotion: false,
           muted: false,
           graphicsPreset: isMob ? 'medium' : 'high', // 'low' | 'medium' | 'high'
-          renderDistanceChunks: isMob ? 4 : 6
+          renderDistanceChunks: isMob ? 4 : 6,
+          userPalette: {
+            custom: false,
+            presetId: 'bang-xanh',
+            primary: '#1B5E43',
+            secondary: '#1D4ED8',
+            boardTint: true,
+            hudSync: true,
+            updatedAt: 0
+          }
         }
       },
       mathProgress: {
@@ -189,7 +198,26 @@
         reducedMotion: !!s.reducedMotion,
         muted: !!s.muted,
         graphicsPreset: ['low', 'medium', 'high'].indexOf(s.graphicsPreset) >= 0 ? s.graphicsPreset : base.playerState.settings.graphicsPreset,
-        renderDistanceChunks: Math.max(2, Math.min(8, Math.round(Number(s.renderDistanceChunks) || base.playerState.settings.renderDistanceChunks)))
+        renderDistanceChunks: Math.max(2, Math.min(8, Math.round(Number(s.renderDistanceChunks) || base.playerState.settings.renderDistanceChunks))),
+        userPalette: (function (up) {
+          if (!up || typeof up !== 'object') return base.playerState.settings.userPalette;
+          var rxHex = /^#[0-9A-Fa-f]{6}$/;
+          var pri = typeof up.primary === 'string' && rxHex.test(up.primary.trim()) ? up.primary.trim().toUpperCase() : '#1B5E43';
+          var sec = typeof up.secondary === 'string' && rxHex.test(up.secondary.trim()) ? up.secondary.trim().toUpperCase() : '#1D4ED8';
+          var bTint = up.boardTint !== false;
+          var hSync = up.hudSync !== false;
+          var isDef = pri === '#1B5E43' && sec === '#1D4ED8' && bTint && hSync;
+          var isCust = up.custom !== undefined ? (!!up.custom && !isDef) : !isDef;
+          return {
+            custom: isCust,
+            presetId: String(up.presetId || (isCust ? 'custom' : 'bang-xanh')).slice(0, 32),
+            primary: isCust ? pri : '#1B5E43',
+            secondary: isCust ? sec : '#1D4ED8',
+            boardTint: isCust ? bTint : true,
+            hudSync: isCust ? hSync : true,
+            updatedAt: Math.max(0, Math.round(Number(up.updatedAt) || 0))
+          };
+        })(s.userPalette)
       };
     }
 

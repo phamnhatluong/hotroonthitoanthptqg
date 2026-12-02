@@ -113,7 +113,7 @@ body.wd-solo .mc-stage {
 .mc-mini-bar > i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #10b981, #34d399);
+  background: var(--mc-bar-grad, linear-gradient(90deg, #10b981, #34d399));
   border-radius: inherit;
   transition: width 0.25s ease;
 }
@@ -147,13 +147,13 @@ body.wd-solo .mc-stage {
 }
 
 .mc-hbtn.pri {
-  background: #2563eb;
-  border-color: rgba(147, 197, 253, 0.45);
-  color: #ffffff;
+  background: var(--mc-accent, #2563eb);
+  border-color: var(--mc-accent-border, rgba(147, 197, 253, 0.45));
+  color: var(--mc-accent-ink, #ffffff);
 }
 
 .mc-hbtn.pri:hover {
-  background: #1d4ed8;
+  background: var(--mc-accent-hover, #1d4ed8);
 }
 
 .mc-hbtn.gold {
@@ -263,9 +263,9 @@ body.wd-solo .mc-stage {
 .mc-priv-rate {
   padding: 2px 7px;
   border-radius: 6px;
-  background: rgba(16, 185, 129, 0.2);
-  border: 1px solid rgba(52, 211, 153, 0.45);
-  color: #6ee7b7;
+  background: var(--mc-accent-soft, rgba(16, 185, 129, 0.2));
+  border: 1px solid var(--mc-accent-border, rgba(52, 211, 153, 0.45));
+  color: var(--mc-accent-bright, #6ee7b7);
   font-weight: 700;
 }
 
@@ -356,8 +356,8 @@ body.wd-solo .mc-stage {
   z-index: 14;
   padding: 8px 16px;
   border-radius: 999px;
-  background: rgba(37, 99, 235, 0.94);
-  border: 1px solid rgba(191, 219, 254, 0.65);
+  background: var(--mc-accent, rgba(37, 99, 235, 0.94));
+  border: 1px solid var(--mc-accent-border, rgba(191, 219, 254, 0.65));
   color: #ffffff;
   font-size: 0.82rem;
   font-weight: 700;
@@ -436,7 +436,7 @@ body.wd-solo .mc-stage {
 }
 
 .mc-slot.active {
-  border-color: #f8fafc;
+  border-color: var(--mc-accent-bright, #f8fafc);
   background: rgba(51, 65, 85, 0.96);
   outline: 2px solid rgba(248, 250, 252, 0.72);
   outline-offset: 1px;

@@ -86,6 +86,7 @@
     if (!fu) {
       window.MT_CUR = null;
       App.state.user = null;
+      if (window.MTUserPalette) MTUserPalette.syncActiveUser('guest');
       if (window.MTFirebaseProgress && MTFirebaseProgress.service) MTFirebaseProgress.service.resetSession();
       return Promise.resolve();
     }
@@ -98,6 +99,7 @@
     }).then(function (r) {
       var u = Object.assign({}, r.user || {}, { uid: fu.uid, email: fu.email || '', isAnonymous: !!fu.isAnonymous, emailVerified: !!fu.emailVerified, role: role, name: (r.user && r.user.name && !fu.isAnonymous) ? r.user.name : name });
       App.state.user = u;
+      if (window.MTUserPalette) MTUserPalette.syncActiveUser(fu.uid);
       if (!fu.isAnonymous && !A.getAvatar(fu.uid) && window.MTCloud && MTCloud.firebaseReady()) MTCloud.loadAvatar().then(function (d) { if (d) { putLocal(fu.uid, { t: 'img', d: d }); if (App.renderHeader) App.renderHeader(); } }).catch(function () {});
     }).then(function () {
       if (fu.isAnonymous) {
@@ -108,7 +110,9 @@
       return window.MTProfile ? MTProfile.load(App.state.user) : null;
     }).then(function () {
       if (window.MTFirebaseProgress && MTFirebaseProgress.service) {
-        return MTFirebaseProgress.service.ensureLoaded(fu.uid, App.state.user && App.state.user.name).catch(function () {});
+        return MTFirebaseProgress.service.ensureLoaded(fu.uid, App.state.user && App.state.user.name).then(function (doc) {
+          if (window.MTUserPalette) MTUserPalette.syncFromProgressDoc(fu.uid, doc);
+        }).catch(function () {});
       }
     }).catch(function (e) { A.error = e.message; });
   }
@@ -137,7 +141,7 @@
   A.linkEmail = function (name, email, pw) { return MTCloud.linkWithEmail(email, pw, name).then(function () { return apply(MTCloud.state.user); }); };
   A.linkGoogle = function () { return MTCloud.linkWithGoogle().then(function () { return apply(MTCloud.state.user); }); };
   A.reset = function (email) { return MTCloud.resetPassword(email); };
-  A.signOut = function () { return MTCloud.signOut().then(function () { window.MT_CUR = null; App.state.user = null; if (App.renderHeader) App.renderHeader(); App.go('#/login'); }); };
+  A.signOut = function () { return MTCloud.signOut().then(function () { window.MT_CUR = null; App.state.user = null; if (window.MTUserPalette) MTUserPalette.syncActiveUser('guest'); if (App.renderHeader) App.renderHeader(); App.go('#/login'); }); };
 
   // ---------------- Cổng: chưa đăng nhập thì chỉ vào được trang đăng nhập ----------------
   var PUBLIC = /^\/(login|register|forgot|terms)$/, AUTH_ONLY = /^\/(login|register|forgot)$/; // /terms mở được cả khi chưa và đã đăng nhập

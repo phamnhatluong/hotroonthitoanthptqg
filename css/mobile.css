@@ -144,8 +144,8 @@ body.wd-solo .mc-stage {
 }
 
 .pe-btn.is-pressed {
-  background: rgba(37, 99, 235, 0.86);
-  border-color: #bfdbfe;
+  background: var(--mc-accent, rgba(37, 99, 235, 0.86));
+  border-color: var(--mc-accent-bright, #bfdbfe);
   transform: scale(0.94);
 }
 
@@ -172,8 +172,8 @@ body.wd-solo .mc-stage {
   bottom: 4px;
   width: 68px;
   height: 68px;
-  background: rgba(30, 58, 138, 0.78);
-  border-color: rgba(147, 197, 253, 0.55);
+  background: var(--mc-accent, rgba(30, 58, 138, 0.78));
+  border-color: var(--mc-accent-border, rgba(147, 197, 253, 0.55));
 }
 
 .pe-btn-jump .pe-ic svg {

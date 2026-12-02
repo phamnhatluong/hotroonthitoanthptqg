@@ -213,12 +213,12 @@ h1, h2 {
 
 /* ---------- 7. Hồ Sơ Học Sinh, Bảng Vàng & Phòng Tự Học ---------- */
 .p-cover {
-  background: linear-gradient(135deg, #1B5E43 0%, #165B4A 56%, #1D4ED8 100%);
+  background: var(--sc-cover-bg, linear-gradient(135deg, #1B5E43 0%, #165B4A 56%, #1D4ED8 100%));
   border-bottom: 5px solid var(--chalk-tray);
 }
 
 :root[data-theme="dark"] .p-cover {
-  background: linear-gradient(135deg, #153E2E 0%, #123632 56%, #173068 100%);
+  background: var(--sc-cover-bg, linear-gradient(135deg, #153E2E 0%, #123632 56%, #173068 100%));
 }
 
 .lb-medal.m1 {
