@@ -53,11 +53,20 @@
         }
       }
 
+      var now = new Date();
+      var dayNames = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+      var dateLabel = dayNames[now.getDay()] + ', ' + String(now.getDate()).padStart(2, '0') + '/' + String(now.getMonth() + 1).padStart(2, '0') + '/' + now.getFullYear();
+      var boardStrip = h('div', { class: 'sc-board-strip' },
+        h('span', { class: 'sc-board-tag' }, App.icon('book'), 'Bảng lớp THPT · Sổ tay Toán học'),
+        h('span', { class: 'sc-board-date' }, App.icon('cal'), dateLabel)
+      );
+
       var arrSvg = h('span', { class: 'u425-arr', 'aria-hidden': 'true', html: '<svg viewBox="0 0 12 12" style="width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M2.5 6h7M6.5 3l3 3-3 3"/></svg>' });
       var hello = h('section', { class: 'hello ux u425-cd', 'aria-label': 'Chào mừng' },
         h('i', { class: 'b b1', 'aria-hidden': 'true' }),
         h('i', { class: 'b b2', 'aria-hidden': 'true' }),
         h('span', { class: 'u425-gl', 'aria-hidden': 'true' }),
+        boardStrip,
         h('h1', null, u ? greet(u.name) : 'Học Toán từ con số 0 · Chinh phục Cõi Tri Thức'),
         h('p', null, u
           ? (contSub || 'Làm đề thi chuẩn, khắc phục triệt để từng dạng sai gấp 10 lần để đạt 100% Hoàn hảo và mở khóa Thế giới Voxel 3D.')

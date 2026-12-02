@@ -146,7 +146,7 @@
     if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', t); App.syncThemeColor(t);
   };
-  App.syncThemeColor = function (t) { var m = document.getElementById('tc'); if (m) m.content = t === 'dark' ? '#0B0F1A' : '#F5F7FB'; };
+  App.syncThemeColor = function (t) { var m = document.getElementById('tc'); if (m) m.content = t === 'dark' ? '#0F1915' : '#F7F8F5'; };
   App.toggleTheme = function () {
     var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('theme', t); } catch (_) {}

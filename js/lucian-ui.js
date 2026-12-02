@@ -792,11 +792,16 @@
       });
     });
 
+    var idHead = h('div', { class: 'sc-student-id-head', 'aria-hidden': 'true' },
+      h('span', null, 'Thẻ Học Sinh · Khối THPT'),
+      h('span', null, 'TOÁN 10·11·12')
+    );
+
     return h('div', { class: 'auth ux u403' },
       h('div', { class: 'brand' }, h('a', { class: 'logo', href: '#/' }, h('b', { class: 'logo-avt' }, h('img', { src: 'avt.png?v=2', alt: '', width: 34, height: 34 })), h('span', { style: { display: 'inline' } }, 'MathTutor'))),
       h('h1', null, title),
       sub ? h('p', { class: 'sub' }, sub) : null,
-      h('div', { class: 'card' }, form),
+      h('div', { class: 'card' }, idHead, form),
       footer ? h('div', { class: 'links small' }, footer) : null
     );
   };

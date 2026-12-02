@@ -6,68 +6,68 @@
 /* ---------- 1. Unify app.css variables with Lucian --ux-* tokens ---------- */
 :root{
   color-scheme:light;
-  --bg:var(--ux-page,#F5F7FB);
+  --bg:var(--ux-page,#F7F8F5);
   --surface:var(--ux-surface,#FFFFFF);
-  --surface2:var(--ux-surface-2,#EEF2F8);
-  --surface3:var(--ux-surface-3,#E2E8F2);
-  --ink:var(--ux-ink,#111827);
-  --text:var(--ux-ink,#111827);
-  --muted:var(--ux-ink-2,#4B5565);
-  --line:var(--ux-line,rgba(17,24,39,.09));
-  --line-strong:var(--ux-line-2,rgba(17,24,39,.16));
-  --accent:var(--ux-accent,#2550D6);
-  --accent-hover:#1D41B8;
+  --surface2:var(--ux-surface-2,#EDF2EE);
+  --surface3:var(--ux-surface-3,#E1E9E3);
+  --ink:var(--ux-ink,#1C2421);
+  --text:var(--ux-ink,#1C2421);
+  --muted:var(--ux-ink-2,#47544E);
+  --line:var(--ux-line,rgba(28,36,33,.10));
+  --line-strong:var(--ux-line-2,rgba(28,36,33,.18));
+  --accent:var(--ux-accent,#1B5E43);
+  --accent-hover:#134631;
   --accent-ink:var(--ux-accent-ink,#FFFFFF);
-  --accent-soft:var(--ux-accent-soft,rgba(37,80,214,.11));
-  --accent2:var(--ux-accent-2,#0D8A72);
-  --accent2-soft:rgba(13,138,114,.11);
+  --accent-soft:var(--ux-accent-soft,rgba(27,94,67,.11));
+  --accent2:var(--ux-accent-2,#1D4ED8);
+  --accent2-soft:rgba(29,78,216,.10);
   --good:#0B7A59;
-  --good-soft:rgba(13,138,106,.12);
-  --warn:#9A5300;
-  --warn-soft:rgba(201,106,16,.13);
-  --bad:#B4233E;
-  --bad-soft:rgba(200,38,68,.11);
-  --shadow-sm:0 1px 2px rgba(15,23,42,.05);
-  --shadow:0 1px 2px rgba(15,23,42,.05),0 10px 26px -12px rgba(15,23,42,.15);
-  --shadow-lg:0 18px 46px -16px rgba(15,23,42,.26);
-  --focus:0 0 0 3px rgba(37,80,214,.28);
-  --r:18px;
-  --r-sm:12px;
+  --good-soft:rgba(11,122,89,.12);
+  --warn:#B45309;
+  --warn-soft:rgba(180,83,9,.13);
+  --bad:#BE123C;
+  --bad-soft:rgba(190,18,60,.11);
+  --shadow-sm:0 2px 0 rgba(28,36,33,.05),0 2px 6px rgba(28,36,33,.04);
+  --shadow:0 2px 0 rgba(28,36,33,.06),0 10px 24px -12px rgba(28,36,33,.15);
+  --shadow-lg:0 18px 44px -14px rgba(28,36,33,.24);
+  --focus:0 0 0 3px rgba(27,94,67,.28);
+  --r:16px;
+  --r-sm:10px;
   --ease:var(--ux-ease,cubic-bezier(.2,.8,.2,1));
   --ease-spring:var(--ux-spring,cubic-bezier(.22,1,.36,1));
   --sb-w:256px;
-  --aurora:radial-gradient(56% 42% at 88% -6%,rgba(37,80,214,.09),transparent 62%),
-           radial-gradient(46% 36% at -4% 28%,rgba(13,138,114,.07),transparent 62%);
+  --aurora:radial-gradient(56% 42% at 88% -6%,rgba(27,94,67,.07),transparent 62%),
+           radial-gradient(46% 36% at -4% 28%,rgba(29,78,216,.05),transparent 62%);
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --bg:var(--ux-page,#0B0F1A);
-  --surface:var(--ux-surface,#121826);
-  --surface2:var(--ux-surface-2,#1A2234);
-  --surface3:var(--ux-surface-3,#242E44);
-  --ink:var(--ux-ink,#F1F5F9);
-  --text:var(--ux-ink,#F1F5F9);
-  --muted:var(--ux-ink-2,rgba(241,245,249,.74));
-  --line:var(--ux-line,rgba(255,255,255,.09));
-  --line-strong:var(--ux-line-2,rgba(255,255,255,.17));
-  --accent:var(--ux-accent,#6D9BFF);
-  --accent-hover:#8EB2FF;
-  --accent-ink:var(--ux-accent-ink,#091020);
-  --accent-soft:var(--ux-accent-soft,rgba(109,155,255,.15));
-  --accent2:var(--ux-accent-2,#38BDF8);
-  --accent2-soft:rgba(56,189,248,.14);
+  --bg:var(--ux-page,#0F1915);
+  --surface:var(--ux-surface,#16241E);
+  --surface2:var(--ux-surface-2,#1E3028);
+  --surface3:var(--ux-surface-3,#283E34);
+  --ink:var(--ux-ink,#F4F6F0);
+  --text:var(--ux-ink,#F4F6F0);
+  --muted:var(--ux-ink-2,#B5C4BC);
+  --line:var(--ux-line,rgba(244,246,240,.10));
+  --line-strong:var(--ux-line-2,rgba(244,246,240,.19));
+  --accent:var(--ux-accent,#6EE7B7);
+  --accent-hover:#A7F3D0;
+  --accent-ink:var(--ux-accent-ink,#082016);
+  --accent-soft:var(--ux-accent-soft,rgba(110,231,183,.14));
+  --accent2:var(--ux-accent-2,#93C5FD);
+  --accent2-soft:rgba(147,197,253,.14);
   --good:#4ADE80;
   --good-soft:rgba(74,222,128,.13);
-  --warn:#FBBF24;
-  --warn-soft:rgba(251,191,36,.13);
-  --bad:#FB7185;
-  --bad-soft:rgba(251,113,133,.14);
-  --shadow-sm:0 1px 2px rgba(0,0,0,.42);
-  --shadow:0 1px 2px rgba(0,0,0,.38),0 12px 30px -12px rgba(0,0,0,.62);
-  --shadow-lg:0 20px 54px -14px rgba(0,0,0,.76);
-  --focus:0 0 0 3px rgba(109,155,255,.34);
-  --aurora:radial-gradient(56% 42% at 88% -6%,rgba(37,80,214,.11),transparent 62%),
-           radial-gradient(46% 36% at -4% 28%,rgba(13,138,114,.07),transparent 62%);
+  --warn:#FCD34D;
+  --warn-soft:rgba(252,211,77,.13);
+  --bad:#FDA4AF;
+  --bad-soft:rgba(253,164,175,.14);
+  --shadow-sm:0 2px 0 rgba(0,0,0,.36),0 2px 6px rgba(0,0,0,.32);
+  --shadow:0 2px 0 rgba(0,0,0,.38),0 12px 28px -12px rgba(0,0,0,.62);
+  --shadow-lg:0 20px 52px -14px rgba(0,0,0,.76);
+  --focus:0 0 0 3px rgba(110,231,183,.34);
+  --aurora:radial-gradient(56% 42% at 88% -6%,rgba(110,231,183,.08),transparent 62%),
+           radial-gradient(46% 36% at -4% 28%,rgba(252,211,77,.04),transparent 62%);
 }
 
 /* ---------- 2. Base, Typography & Browser Surfaces ---------- */

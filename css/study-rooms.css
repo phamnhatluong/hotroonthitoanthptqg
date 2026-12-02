@@ -305,7 +305,7 @@
   min-height: 410px;
   padding: 12px;
   border-radius: var(--r);
-  background: #0B0F1A;
+  background: #0F1915;
   border: 1px solid var(--line-strong);
   box-shadow: var(--shadow);
 }
@@ -315,8 +315,8 @@
   flex: 1;
   min-height: 340px;
   border-radius: var(--r-sm);
-  background: #121826;
-  border: 1px solid rgba(241, 245, 249, 0.14);
+  background: #16241E;
+  border: 1px solid rgba(244, 246, 240, 0.14);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -362,8 +362,8 @@
 }
 
 .sr-vid-tag.is-screen {
-  background: #0D8A72;
-  color: #FFFFFF;
+  background: #1B5E43;
+  color: #FFFEFA;
 }
 
 .sr-grid {
@@ -382,8 +382,8 @@
   position: relative;
   min-height: 175px;
   border-radius: var(--r-sm);
-  background: #1A2234;
-  border: 2px solid rgba(241, 245, 249, 0.12);
+  background: #16241E;
+  border: 2px solid rgba(244, 246, 240, 0.14);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -397,15 +397,15 @@
 }
 
 .sr-tile:hover {
-  border-color: #6D9BFF;
+  border-color: #6EE7B7;
 }
 
 .sr-tile.is-speaking {
-  border-color: #0D8A72;
+  border-color: #4ADE80;
 }
 
 .sr-tile.is-sharing {
-  border-color: #6D9BFF;
+  border-color: #6EE7B7;
 }
 
 .sr-tile video {
@@ -437,8 +437,8 @@
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  background: #2550D6;
-  color: #FFFFFF;
+  background: #1B5E43;
+  color: #FFFEFA;
   display: grid;
   place-items: center;
   font-size: 1.4rem;

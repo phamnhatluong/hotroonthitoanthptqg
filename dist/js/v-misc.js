@@ -111,8 +111,12 @@
       var vals = {}; Object.keys(inputs).forEach(function (k) { vals[k] = inputs[k].value; });
       App.btnBusy(btn, function () { return onSubmit(vals); }).catch(function (er) { err.textContent = er.message; err.hidden = false; });
     });
+    var idHead = h('div', { class: 'sc-student-id-head', 'aria-hidden': 'true' },
+      h('span', null, 'Thẻ Học Sinh · Khối THPT'),
+      h('span', null, 'TOÁN 10·11·12')
+    );
     return h('div', { class: 'auth' }, h('div', { class: 'brand' }, h('a', { class: 'logo', href: '#/' }, h('b', { class: 'logo-avt' }, h('img', { src: 'avt.png?v=2', alt: '', width: 34, height: 34 })), h('span', { style: { display: 'inline' } }, 'MathTutor'))), h('h1', null, title), sub ? h('p', { class: 'sub' }, sub) : null,
-      h('div', { class: 'card' }, form), footer ? h('div', { class: 'links small' }, footer) : null);
+      h('div', { class: 'card' }, idHead, form), footer ? h('div', { class: 'links small' }, footer) : null);
   }
   /** Đăng nhập/đăng ký xong luôn về Trang chủ (bài đang làm dở vẫn mở lại được từ Trang chủ). */
   function afterLogin() { if (location.hash === '#/' || location.hash === '') { App.render(); } else { App.go('#/'); } window.scrollTo(0, 0); }

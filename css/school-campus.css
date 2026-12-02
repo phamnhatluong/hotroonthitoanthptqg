@@ -1,0 +1,243 @@
+/* ==========================================================================
+   school-campus.css — Hệ Giao Diện Học Đường "Sổ Ô Ly & Bảng Xanh Phấn Trắng"
+   Áp dụng đồng nhất trên toàn bộ website (Trang chủ, Bài học, Phiếu thi, Kho đề,
+   Diễn đàn, Gia sư AI, Phòng học nhóm, Thẻ học sinh & Thống kê).
+   ========================================================================== */
+
+:root {
+  --font: "Be Vietnam Pro", "Segoe UI", ui-sans-serif, system-ui, -apple-system, "Noto Sans", Arial, sans-serif;
+  --font-serif: "Lora", "Times New Roman", "Noto Serif", serif;
+  --chalk-tray: #8B5E34;
+  --chalk-tray-deep: #6E4724;
+  --grid-ink: rgba(27, 94, 67, 0.045);
+}
+
+:root[data-theme="dark"] {
+  --chalk-tray: #6E4B2B;
+  --chalk-tray-deep: #4E341C;
+  --grid-ink: rgba(110, 231, 183, 0.032);
+}
+
+/* ---------- 1. Nền Vở Kẻ Ngang THPT (28px) & Typography Sách Giáo Khoa ---------- */
+body {
+  font-family: var(--font);
+  background-color: var(--bg);
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M0 27.5H28' stroke='%231B5E43' stroke-opacity='.055'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+:root[data-theme="dark"] body::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M0 27.5H28' stroke='%236EE7B7' stroke-opacity='.045'/%3E%3C/svg%3E");
+}
+
+body.wd-solo::after,
+body.focus::after {
+  opacity: 0.45;
+}
+
+h1, h2 {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  letter-spacing: -0.018em;
+}
+
+.u425-cd h1,
+.page-head h1,
+.auth h1 {
+  font-family: var(--font-serif);
+}
+
+.ftr {
+  border-top: 1px dashed var(--line-strong);
+  background: color-mix(in srgb, var(--surface2) 45%, transparent);
+}
+
+/* ---------- 2. Thanh Sổ Mục Lục Bên Trái & Thanh Đầu Trang ---------- */
+@media (min-width: 900px) {
+  .sb.u417 {
+    background: var(--surface);
+    border-right: 1px solid var(--line-strong);
+    box-shadow: 2px 0 12px -8px var(--ux-shadow);
+  }
+}
+
+.sb .sect,
+.more-sec {
+  color: var(--accent);
+  opacity: 0.88;
+}
+
+.hdr {
+  border-bottom: 1px solid var(--line-strong);
+}
+
+/* ---------- 3. Bảng Xanh Lớp Học (Trang chủ Hero #425) ---------- */
+.u425-cd.hello {
+  border: 2px solid color-mix(in srgb, var(--chalk-tray) 55%, rgba(255, 254, 250, 0.25));
+  border-bottom: 7px solid var(--chalk-tray);
+}
+
+.sc-board-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px dashed rgba(255, 254, 250, 0.28);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 254, 250, 0.92);
+}
+
+.sc-board-tag,
+.sc-board-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sc-board-tag .ico,
+.sc-board-date .ico {
+  width: 15px;
+  height: 15px;
+  color: #FCD34D;
+}
+
+.sc-board-date {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 254, 250, 0.18);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 4. Thẻ Học Sinh (.auth .card) ---------- */
+.auth .card {
+  position: relative;
+  overflow: hidden;
+  padding-top: 0;
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow);
+}
+
+.sc-student-id-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 -22px 18px;
+  padding: 10px 18px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sc-student-id-head span:last-child {
+  font-family: "Courier New", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+:root[data-theme="dark"] .sc-student-id-head span:last-child {
+  background: rgba(8, 32, 22, 0.16);
+  border-color: rgba(8, 32, 22, 0.24);
+}
+
+/* ---------- 5. Thẻ Tài Liệu, Sổ Ghi Chú & Hộp Công Thức ---------- */
+.card {
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
+.formula,
+.md .katex-display {
+  border: 1px dashed var(--line-strong);
+  background: var(--surface2);
+}
+
+.chap-h {
+  background: linear-gradient(180deg, var(--surface2), color-mix(in srgb, var(--surface2) 40%, var(--surface)));
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.lsec > h2::before {
+  width: 5px;
+  border-radius: 3px;
+  background: var(--accent2);
+}
+
+.tile .ti {
+  background: linear-gradient(135deg, var(--accent-soft), var(--accent2-soft));
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* ---------- 6. Phiếu Bài Tập & Ô Tô Đáp Án Trắc Nghiệm (.qwrap, .opt) ---------- */
+.qwrap.card {
+  border-top: 3px solid var(--accent);
+}
+
+.qhead {
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--line);
+}
+
+.opt .L {
+  font-family: "Courier New", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 800;
+  border: 1.5px solid var(--line-strong);
+}
+
+.hm-pr-big,
+.rm-rate-num,
+.lb-big-rate strong {
+  font-family: var(--font-serif);
+}
+
+/* ---------- 7. Hồ Sơ Học Sinh, Bảng Vàng & Phòng Tự Học ---------- */
+.p-cover {
+  background: linear-gradient(135deg, #1B5E43 0%, #165B4A 56%, #1D4ED8 100%);
+  border-bottom: 5px solid var(--chalk-tray);
+}
+
+:root[data-theme="dark"] .p-cover {
+  background: linear-gradient(135deg, #153E2E 0%, #123632 56%, #173068 100%);
+}
+
+.lb-medal.m1 {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 42%, transparent);
+}
+
+.sr-panel,
+.sr-room-card,
+.sr-topbar,
+.sr-dock,
+.sr-side-col {
+  border-color: var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u425-cd i.b,
+  .u425-go::before {
+    animation: none !important;
+  }
+}
