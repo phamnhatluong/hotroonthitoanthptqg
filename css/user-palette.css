@@ -29,7 +29,7 @@
 
 .u479-sv {
   position: relative;
-  height: 144px;
+  height: 124px;
   border-radius: 12px;
   background: linear-gradient(0deg, #000000, rgba(0, 0, 0, 0)),
               linear-gradient(90deg, #FFFFFF, var(--u479-hc, #1B5E43));
@@ -273,10 +273,15 @@
   z-index: 120;
 }
 
+.modal:has(.up-panel) {
+  width: min(650px, calc(100vw - 24px));
+  max-width: 650px;
+}
+
 .up-panel {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 11px;
 }
 
 .up-head-meta {
@@ -307,17 +312,23 @@
 
 .up-presets {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(146px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+
+@media (min-width: 600px) {
+  .modal .up-presets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .up-preset-btn {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   width: 100%;
-  min-height: 52px;
-  padding: 8px 11px;
+  min-height: 48px;
+  padding: 7px 10px;
   border-radius: 12px;
   background: var(--surface, #FFFFFF);
   border: 1.5px solid var(--line, rgba(28, 36, 33, 0.12));
@@ -365,12 +376,9 @@
 }
 
 .up-preset-txt strong {
-  font-size: 0.82rem;
+  font-size: 0.80rem;
   font-weight: 700;
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.22;
 }
 
 .up-preset-txt small {
