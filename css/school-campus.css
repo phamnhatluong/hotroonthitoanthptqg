@@ -82,8 +82,7 @@ h1, h2 {
 
 /* ---------- 3. Bảng Xanh Lớp Học (Trang chủ Hero #425) ---------- */
 .u425-cd.hello {
-  border: 2px solid color-mix(in srgb, var(--chalk-tray) 55%, rgba(255, 254, 250, 0.25));
-  border-bottom: 7px solid var(--chalk-tray);
+  border: 1.5px solid var(--sc-hero-border, rgba(167, 243, 208, 0.26));
 }
 
 .sc-board-strip {
@@ -215,7 +214,7 @@ h1, h2 {
 /* ---------- 7. Hồ Sơ Học Sinh, Bảng Vàng & Phòng Tự Học ---------- */
 .p-cover {
   background: var(--sc-cover-bg, linear-gradient(135deg, #1B5E43 0%, #165B4A 56%, #1D4ED8 100%));
-  border-bottom: 5px solid var(--chalk-tray);
+  border-bottom: 1px solid var(--sc-hero-border, rgba(167, 243, 208, 0.24));
 }
 
 :root[data-theme="dark"] .p-cover {

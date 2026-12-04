@@ -105,11 +105,14 @@
     '--aurora',
     '--grid-ink',
     '--sc-hero-bg',
+    '--sc-hero-border',
     '--sc-hero-btn-fg',
     '--sc-hero-glow-1',
     '--sc-hero-glow-2',
     '--sc-hero-shine',
     '--sc-cover-bg',
+    '--chalk-tray',
+    '--chalk-tray-deep',
     '--mc-accent',
     '--mc-accent-hover',
     '--mc-accent-bright',
@@ -471,12 +474,17 @@
       var shineHex = rgbToHex(hslToRgb(h, Math.min(0.78, boardSat + 0.12), 0.80));
       var cMid = rgbToHex(hslToRgb((h + sHsl[0]) / 2, Math.max(0.28, (boardSat + sHsl[1]) / 2), isDark ? 0.19 : 0.24));
       var cEnd = rgbToHex(hslToRgb(sHsl[0], Math.min(0.75, Math.max(0.28, sHsl[1])), isDark ? 0.24 : 0.32));
+      var trayHex = isDefColors ? (isDark ? '#6E4B2B' : '#8B5E34') : rgbToHex(hslToRgb(h, Math.min(0.62, boardSat), isDark ? 0.34 : 0.36));
+      var trayDeep = isDefColors ? (isDark ? '#4E341C' : '#6E4724') : rgbToHex(hslToRgb(h, Math.min(0.62, boardSat), isDark ? 0.24 : 0.26));
       vars['--sc-hero-bg'] = 'linear-gradient(145deg, ' + b1 + ' 0%, ' + b2 + ' 62%, ' + b3 + ' 100%)';
+      vars['--sc-hero-border'] = rgbaStr(glow1, isDark ? 0.28 : 0.30);
       vars['--sc-hero-btn-fg'] = btnFg;
       vars['--sc-hero-glow-1'] = rgbaStr(glow1, 0.20);
       vars['--sc-hero-glow-2'] = rgbaStr(glow2, 0.15);
       vars['--sc-hero-shine'] = 'linear-gradient(100deg, transparent, ' + rgbaStr(shineHex, 0.44) + ', transparent)';
       vars['--sc-cover-bg'] = 'linear-gradient(135deg, ' + b1 + ' 0%, ' + cMid + ' 56%, ' + cEnd + ' 100%)';
+      vars['--chalk-tray'] = trayHex;
+      vars['--chalk-tray-deep'] = trayDeep;
     }
 
     if (cfg.hudSync) {
