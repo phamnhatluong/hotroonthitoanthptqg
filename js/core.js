@@ -98,7 +98,8 @@
     thumbup: '<path d="M7 10v12M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9z"/>',
     pin: '<path d="M12 17v5M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.8l-1.8-.9a2 2 0 0 1-1.1-1.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
     mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
-    eraser: '<path d="m7 21-4.3-4.3a2 2 0 0 1 0-2.8L14.6 2a2 2 0 0 1 2.8 0l4.6 4.6a2 2 0 0 1 0 2.8L11 21M22 21H7M5 11l9 9"/>', palette: '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.04-.23-.29-.38-.63-.38-1.02 0-.83.67-1.5 1.5-1.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9z"/>'
+    eraser: '<path d="m7 21-4.3-4.3a2 2 0 0 1 0-2.8L14.6 2a2 2 0 0 1 2.8 0l4.6 4.6a2 2 0 0 1 0 2.8L11 21M22 21H7M5 11l9 9"/>', palette: '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.04-.23-.29-.38-.63-.38-1.02 0-.83.67-1.5 1.5-1.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9z"/>',
+    monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>'
   };
   App.icon = function (name, cls) { var s = document.createElement('span'); s.className = 'ico' + (cls ? ' ' + cls : ''); s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<svg viewBox="0 0 24 24" focusable="false">' + (IC[name] || '') + '</svg>'; return s; };
   App.ic = App.icon;
@@ -140,19 +141,105 @@
   App.get = function (p) { return App.api('GET', p); };
   App.post = function (p, b) { return App.api('POST', p, b === undefined ? {} : b); };
 
-  // ---------- Theme ----------
+  // ---------- Theme (Light / Dark / System + Lucian #219 Circular Reveal + Live OS & Cross-Tab Sync) ----------
+  var themeListeners = [];
+  var sysDarkMql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  var rmMql = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+  App.getThemePref = function () {
+    var pref = null;
+    try {
+      pref = localStorage.getItem('theme_pref');
+      if (!pref) pref = localStorage.getItem('theme');
+    } catch (_) {}
+    if (pref === 'light' || pref === 'dark' || pref === 'system') return pref;
+    return 'system';
+  };
+  App.resolveTheme = function (pref) {
+    if (pref === 'dark' || pref === 'light') return pref;
+    return (sysDarkMql && sysDarkMql.matches) ? 'dark' : 'light';
+  };
+  App.getEffectiveTheme = function () {
+    return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  };
+  App.onThemeChange = function (fn) {
+    if (typeof fn === 'function') themeListeners.push(fn);
+    return function () { themeListeners = themeListeners.filter(function (x) { return x !== fn; }); };
+  };
+  App.syncThemeColor = function (t) {
+    var m = document.getElementById('tc');
+    if (!m) return;
+    var pageHex = (window.MTUserPalette && MTUserPalette.currentPageHex) ? MTUserPalette.currentPageHex(t) : null;
+    m.content = pageHex || (t === 'dark' ? '#0F1915' : '#F7F8F5');
+  };
+  function applyThemeInternal(pref, persist) {
+    var normPref = (pref === 'light' || pref === 'dark' || pref === 'system') ? pref : 'system';
+    var eff = App.resolveTheme(normPref);
+    document.documentElement.setAttribute('data-theme', eff);
+    document.documentElement.setAttribute('data-theme-pref', normPref);
+    if (persist !== false) {
+      try {
+        localStorage.setItem('theme_pref', normPref);
+        localStorage.setItem('theme', eff);
+      } catch (_) {}
+    }
+    if (window.MTUserPalette && MTUserPalette.refreshTheme) MTUserPalette.refreshTheme();
+    App.syncThemeColor(eff);
+    if (window.LucianUI && LucianUI.syncThemeToggles) LucianUI.syncThemeToggles();
+    else if (window.LucianUI && LucianUI.themeToggle) LucianUI.themeToggle();
+    themeListeners.slice().forEach(function (fn) { try { fn(eff, normPref); } catch (_) {} });
+    return eff;
+  }
   App.initTheme = function () {
-    var t = null; try { t = localStorage.getItem('theme'); } catch (_) {}
-    if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    document.documentElement.setAttribute('data-theme', t); App.syncThemeColor(t);
+    var pref = null;
+    try {
+      pref = localStorage.getItem('theme_pref') || localStorage.getItem('theme');
+    } catch (_) {}
+    applyThemeInternal(pref || 'system', false);
   };
-  App.syncThemeColor = function (t) { var m = document.getElementById('tc'); if (m) m.content = t === 'dark' ? '#0F1915' : '#F7F8F5'; };
-  App.toggleTheme = function () {
-    var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('theme', t); } catch (_) {}
-    App.syncThemeColor(t); if (window.MTUserPalette && MTUserPalette.refreshTheme) MTUserPalette.refreshTheme();
-    if (window.LucianUI && LucianUI.themeToggle) LucianUI.themeToggle(); else App.renderHeader();
+  App.setThemeMode = function (mode, originEl) {
+    var prevEff = App.getEffectiveTheme();
+    var normPref = (mode === 'light' || mode === 'dark' || mode === 'system') ? mode : 'system';
+    var nextEff = App.resolveTheme(normPref);
+    var srcEl = originEl && originEl.nodeType === 1 ? originEl : (originEl && originEl.currentTarget && originEl.currentTarget.nodeType === 1 ? originEl.currentTarget : null);
+    var canReveal = !!(srcEl && prevEff !== nextEff && document.startViewTransition && !(rmMql && rmMql.matches));
+    if (canReveal) {
+      try {
+        var r = srcEl.getBoundingClientRect();
+        var cx = Math.round(r.left + r.width / 2);
+        var cy = Math.round(r.top + r.height / 2);
+        var maxR = Math.ceil(Math.hypot(Math.max(cx, window.innerWidth - cx), Math.max(cy, window.innerHeight - cy)));
+        var vt = document.startViewTransition(function () {
+          applyThemeInternal(normPref, true);
+        });
+        vt.ready.then(function () {
+          document.documentElement.animate(
+            { clipPath: ['circle(0px at ' + cx + 'px ' + cy + 'px)', 'circle(' + maxR + 'px at ' + cx + 'px ' + cy + 'px)'] },
+            { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' }
+          );
+        }).catch(function () {});
+        return nextEff;
+      } catch (_) {}
+    }
+    return applyThemeInternal(normPref, true);
   };
+  App.toggleTheme = function (originEl) {
+    var next = App.getEffectiveTheme() === 'dark' ? 'light' : 'dark';
+    App.setThemeMode(next, originEl);
+    if (!(window.LucianUI && LucianUI.themeToggle)) App.renderHeader();
+  };
+
+  if (sysDarkMql) {
+    var onSysTheme = function () {
+      if (App.getThemePref() === 'system') applyThemeInternal('system', true);
+    };
+    if (sysDarkMql.addEventListener) sysDarkMql.addEventListener('change', onSysTheme);
+    else if (sysDarkMql.addListener) sysDarkMql.addListener(onSysTheme);
+  }
+  window.addEventListener('storage', function (e) {
+    if (!e || (e.key !== 'theme' && e.key !== 'theme_pref')) return;
+    applyThemeInternal(App.getThemePref(), false);
+  });
 
   // ---------- Router ----------
   App.route = function (pattern, view, opts) {
@@ -324,6 +411,15 @@
     if (st) f.appendChild(h('span', { class: 'tag ' + (st.ai.ready ? (st.ai.mock ? 'warn' : 'ok') : 'warn') }, st.ai.ready ? (st.ai.mock ? 'AI: chế độ thử nghiệm' : 'AI: sẵn sàng') : 'AI: chưa bật'));
     f.appendChild(document.createTextNode(' '));
     f.appendChild(h('a', { href: '#/status' }, 'Trạng thái & kiểm chứng'));
+
+    // Floating Theme & Palette Pill on Auth Gate (#/login, #/register, #/setup) when main header is hidden
+    var gateBar = document.getElementById('gate-theme-bar');
+    if (!gateBar && document.body && !document.body.classList.contains('wd-solo')) {
+      gateBar = h('div', { id: 'gate-theme-bar', class: 'gate-theme-bar', role: 'toolbar', 'aria-label': 'Tùy chỉnh giao diện' });
+      if (window.MTUserPalette && MTUserPalette.headerButton) gateBar.appendChild(MTUserPalette.headerButton());
+      gateBar.appendChild((window.LucianUI && LucianUI.createThemeToggle) ? LucianUI.createThemeToggle() : themeBtn('hbtn'));
+      document.body.appendChild(gateBar);
+    }
     App._hdrHooks.forEach(function (fn) { try { fn(); } catch (_) {} });
   };
   App.moreMenu = function () {
@@ -386,11 +482,12 @@
       if (e.key === 'Escape') { close(); return; }
       if (e.key === 'Tab') { var f = bg.querySelectorAll('button:not(:disabled),input:not(:disabled),select,textarea,a[href]'); if (!f.length) return; var first = f[0], last = f[f.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
     }
-    var m = h('div', { class: 'modal' }, h('h3', null, title), body, h('div', { class: 'acts' }, (buttons || []).map(function (b) { return h('button', { class: 'btn ' + (b.cls || ''), type: 'button', onclick: function () { if (b.onclick) b.onclick(close); else close(); } }, b.label); })));
+    var closeX = h('button', { class: 'modal-x', type: 'button', 'aria-label': 'Đóng hộp thoại', onclick: close }, App.icon('x'));
+    var m = h('div', { class: 'modal' }, h('div', { class: 'modal-hd' }, h('h3', null, title), closeX), body, h('div', { class: 'acts' }, (buttons || []).map(function (b) { return h('button', { class: 'btn ' + (b.cls || ''), type: 'button', onclick: function () { if (b.onclick) b.onclick(close); else close(); } }, b.label); })));
     bg.appendChild(m); bg.addEventListener('mousedown', function (e) { if (e.target === bg) close(); });
     document.addEventListener('keydown', onKey);
     document.body.appendChild(bg);
-    var f0 = m.querySelector('input,textarea,select') || m.querySelector('.acts .btn.pri') || m.querySelector('button'); if (f0) f0.focus({ preventScroll: true });
+    var f0 = m.querySelector('input,textarea,select') || m.querySelector('.acts .btn.pri') || m.querySelector('.acts .btn') || closeX; if (f0) f0.focus({ preventScroll: true });
     return close;
   };
   var fid = 0;

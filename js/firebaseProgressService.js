@@ -92,6 +92,7 @@
             secondary: '#1D4ED8',
             boardTint: true,
             hudSync: true,
+            paperGrid: true,
             updatedAt: 0
           }
         }
@@ -206,7 +207,8 @@
           var sec = typeof up.secondary === 'string' && rxHex.test(up.secondary.trim()) ? up.secondary.trim().toUpperCase() : '#1D4ED8';
           var bTint = up.boardTint !== false;
           var hSync = up.hudSync !== false;
-          var isDef = pri === '#1B5E43' && sec === '#1D4ED8' && bTint && hSync;
+          var pGrid = up.paperGrid !== false;
+          var isDef = pri === '#1B5E43' && sec === '#1D4ED8' && bTint && hSync && pGrid;
           var isCust = up.custom !== undefined ? (!!up.custom && !isDef) : !isDef;
           return {
             custom: isCust,
@@ -215,6 +217,7 @@
             secondary: isCust ? sec : '#1D4ED8',
             boardTint: isCust ? bTint : true,
             hudSync: isCust ? hSync : true,
+            paperGrid: isCust ? pGrid : true,
             updatedAt: Math.max(0, Math.round(Number(up.updatedAt) || 0))
           };
         })(s.userPalette)

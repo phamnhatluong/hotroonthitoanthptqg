@@ -358,7 +358,7 @@ body.wd-solo .mc-stage {
   border-radius: 999px;
   background: var(--mc-accent, rgba(37, 99, 235, 0.94));
   border: 1px solid var(--mc-accent-border, rgba(191, 219, 254, 0.65));
-  color: #ffffff;
+  color: var(--mc-accent-ink, #ffffff);
   font-size: 0.82rem;
   font-weight: 700;
   font-family: inherit;
@@ -531,8 +531,8 @@ body.wd-solo .mc-stage {
 }
 
 .mc-pal-item:hover:not(:disabled) {
-  border-color: #3b82f6;
-  background: rgba(59, 130, 246, 0.12);
+  border-color: var(--mc-accent, #3b82f6);
+  background: var(--mc-accent-soft, rgba(59, 130, 246, 0.12));
 }
 
 .mc-pal-item:disabled {
@@ -583,8 +583,8 @@ body.wd-solo .mc-stage {
 }
 
 .mc-quiz-opt.selected {
-  border-color: #2563eb;
-  background: rgba(37, 99, 235, 0.16);
+  border-color: var(--mc-accent, #2563eb);
+  background: var(--mc-accent-soft, rgba(37, 99, 235, 0.16));
 }
 
 /* Mobile Touch Controls (Shown on coarse pointer / narrow screens) */
@@ -708,8 +708,9 @@ body.wd-solo .mc-stage {
   }
 
   .mc-tbtn.on {
-    background: rgba(37, 99, 235, 0.88);
-    border-color: #93c5fd;
+    background: var(--mc-accent, rgba(37, 99, 235, 0.88));
+    border-color: var(--mc-accent-border, #93c5fd);
+    color: var(--mc-accent-ink, #f8fafc);
   }
 }
 

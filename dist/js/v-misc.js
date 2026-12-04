@@ -181,12 +181,18 @@
   App.route('/reset', function (p, q) { return authForm('Đặt lại mật khẩu', [{ name: 'password', type: 'password', label: 'Mật khẩu mới', ac: 'new-password' }], 'Đặt lại', function (v) { return App.post('/api/auth/reset', { token: q.token, password: v.password }).then(function () { App.toast('Đã đổi mật khẩu, hãy đăng nhập.', 'ok'); App.go('#/login'); }); }); });
 
   App.route('/account', function () {
-    var u = App.state.user; var root = h('div'); root.appendChild(h('div', { class: 'page-head' }, h('h1', null, 'Tài khoản')));
-    var name = h('input', { type: 'text', value: u.name }); var grade = h('select', null, h('option', { value: '' }, 'Chưa chọn'), [9, 10, 11, 12].map(function (g) { return h('option', { value: g, selected: u.grade === g || null }, g === 9 ? 'Nền tảng' : 'Lớp ' + g); }));
-    var calc = h('select', null, h('option', { value: 'fx580vnx', selected: u.calculatorModel === 'fx580vnx' || null }, 'Casio fx-580VN X'), h('option', { value: 'fx880btg', selected: u.calculatorModel === 'fx880btg' || null }, 'Casio fx-880BTG'));
-    var hist = h('input', { type: 'checkbox', checked: u.saveAiHistory || null });
-    var save = h('button', { class: 'btn pri', onclick: function () { var body = { name: name.value, grade: grade.value ? Number(grade.value) : null, saveAiHistory: hist.checked }; if (calc.value) body.calculatorModel = calc.value; App.btnBusy(save, function () { return App.api('PATCH', '/api/me', body); }).then(function (r) { App.state.user = r.user; if (window.MTCloud && MTCloud.setDisplayName) MTCloud.setDisplayName(body.name).catch(function () {}); App.renderHeader(); App.toast('Đã lưu', 'ok'); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Lưu');
-    root.appendChild(h('div', { class: 'card', style: { maxWidth: '520px' } }, h('p', { class: 'muted' }, u.email, ' ', u.role === 'admin' ? h('span', { class: 'tag ok' }, 'Quản trị viên') : null), App.field('Tên hiển thị', name), App.field('Lớp', grade), App.field('Máy Casio', calc), h('label', null, hist, ' Lưu lịch sử trò chuyện với gia sư AI (đồng ý lưu)'), h('div', { style: { marginTop: '12px' } }, save)));
+    var u = App.state.user;
+    var root = h('div', { class: 'acc-layout' });
+    root.appendChild(h('div', { class: 'page-head', style: { marginBottom: 0 } }, h('h1', null, 'Tài khoản')));
+    if (window.MTUserPalette) {
+      root.appendChild(MTUserPalette.card({ wide: true }));
+    }
+
+    var leftCol = h('div', { class: 'acc-col' });
+    var rightCol = h('div', { class: 'acc-col' });
+
+    if (window.MTAuth) leftCol.appendChild(MTAuth.avatarCard());
+    if (window.MTProfile) leftCol.appendChild(MTProfile.card());
     if (u.isAnonymous && window.MTAuth && MTAuth.linkEmail) {
       var lnName = h('input', { type: 'text', placeholder: 'Họ và tên', value: u.name || '' });
       var lnEmail = h('input', { type: 'email', placeholder: 'email@vidu.com' });
@@ -209,19 +215,27 @@
             .catch(function (er) { App.toast(er.message, 'err'); });
         }
       }, 'Liên kết Google');
-      root.appendChild(h('div', { class: 'card col', style: { maxWidth: '520px', marginBottom: '14px', gap: '8px' } },
+      leftCol.appendChild(h('div', { class: 'card col', style: { gap: '8px' } },
         h('h3', { style: { margin: 0 } }, 'Liên kết tài khoản chính thức (Giữ nguyên tiến trình)'),
         h('p', { class: 'small muted', style: { margin: 0 } }, 'Bạn đang dùng Tài khoản Khách (UID: ' + u.uid.slice(0, 10) + '…). Liên kết ngay để đăng nhập trên nhiều thiết bị mà không mất dữ liệu!'),
         lnName, lnEmail, lnPw,
         h('div', { class: 'row', style: { gap: '8px' } }, lnBtn, lnGoogle)
       ));
     }
+
+    var name = h('input', { type: 'text', value: u.name });
+    var grade = h('select', null, h('option', { value: '' }, 'Chưa chọn'), [9, 10, 11, 12].map(function (g) { return h('option', { value: g, selected: u.grade === g || null }, g === 9 ? 'Nền tảng' : 'Lớp ' + g); }));
+    var calc = h('select', null, h('option', { value: 'fx580vnx', selected: u.calculatorModel === 'fx580vnx' || null }, 'Casio fx-580VN X'), h('option', { value: 'fx880btg', selected: u.calculatorModel === 'fx880btg' || null }, 'Casio fx-880BTG'));
+    var hist = h('input', { type: 'checkbox', checked: u.saveAiHistory || null });
+    var save = h('button', { class: 'btn pri', onclick: function () { var body = { name: name.value, grade: grade.value ? Number(grade.value) : null, saveAiHistory: hist.checked }; if (calc.value) body.calculatorModel = calc.value; App.btnBusy(save, function () { return App.api('PATCH', '/api/me', body); }).then(function (r) { App.state.user = r.user; if (window.MTCloud && MTCloud.setDisplayName) MTCloud.setDisplayName(body.name).catch(function () {}); App.renderHeader(); App.toast('Đã lưu', 'ok'); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Lưu');
+    rightCol.appendChild(h('div', { class: 'card' }, h('p', { class: 'muted' }, u.email, ' ', u.role === 'admin' ? h('span', { class: 'tag ok' }, 'Quản trị viên') : null), App.field('Tên hiển thị', name), App.field('Lớp', grade), App.field('Máy Casio', calc), h('label', null, hist, ' Lưu lịch sử trò chuyện với gia sư AI (đồng ý lưu)'), h('div', { style: { marginTop: '12px' } }, save)));
+
+    if (window.MTCloudUI) rightCol.appendChild(MTCloudUI.accountCard());
+
     var pb = h('button', { class: 'btn', onclick: function () { App.btnBusy(pb, function () { return MTAuth.reset(u.email); }).then(function () { App.toast('Đã gửi email đổi mật khẩu tới ' + u.email, 'ok'); }).catch(function (e) { App.toast(e.message, 'err'); }); } }, 'Gửi email đổi mật khẩu');
-    if (window.MTProfile) root.insertBefore(h('div', { style: { maxWidth: '520px', marginBottom: '14px' } }, MTProfile.card()), root.children[1] || null);
-    if (window.MTUserPalette) root.insertBefore(h('div', { style: { maxWidth: '520px', marginBottom: '14px' } }, MTUserPalette.card()), root.children[1] || null);
-    if (window.MTAuth) root.insertBefore(h('div', { style: { maxWidth: '520px', marginBottom: '14px' } }, MTAuth.avatarCard()), root.children[1] || null);
-    if (window.MTCloudUI) root.appendChild(h('div', { style: { maxWidth: '520px', marginTop: '14px' } }, MTCloudUI.accountCard()));
-    root.appendChild(h('div', { class: 'card', style: { maxWidth: '520px', marginTop: '14px' } }, h('h3', null, 'Mật khẩu'), h('p', { class: 'small muted' }, 'Tài khoản được bảo vệ bởi Firebase. Bấm nút dưới để nhận email đổi mật khẩu.'), pb));
+    rightCol.appendChild(h('div', { class: 'card' }, h('h3', null, 'Mật khẩu'), h('p', { class: 'small muted' }, 'Tài khoản được bảo vệ bởi Firebase. Bấm nút dưới để nhận email đổi mật khẩu.'), pb));
+
+    root.appendChild(h('div', { class: 'acc-grid' }, leftCol, rightCol));
     return root;
   }, { auth: true });
 

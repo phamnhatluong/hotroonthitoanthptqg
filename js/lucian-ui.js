@@ -3,6 +3,7 @@
  * MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/
  * Elements:
  *   #447 Day–night dark mode toggle  (https://lucianlabs.dev/uxui-prompt/#447)
+ *   #219 Circular-reveal dark mode   (https://lucianlabs.dev/uxui-prompt/#219)
  *   #429 Search autocomplete         (https://lucianlabs.dev/uxui-prompt/#429)
  *   #435 Toast notifications         (https://lucianlabs.dev/uxui-prompt/#435)
  *   #416 Tabs / Segmented control    (https://lucianlabs.dev/uxui-prompt/#416)
@@ -29,41 +30,62 @@
   }
 
   // =========================================================================
-  // #447 — Day–night dark mode toggle
+  // #447 — Day–night dark mode toggle (multi-instance safe + #219 origin pass)
   // =========================================================================
   var themeEl = null;
-  LU.themeToggle = function () {
-    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    if (!themeEl) {
-      themeEl = document.createElement('div');
-      themeEl.className = 'ux u447';
-      themeEl.innerHTML =
-        '<button type="button" class="u447-b" role="switch" aria-checked="false" aria-label="Chế độ tối">' +
-          '<span class="u447-sky"></span>' +
-          '<span class="u447-ngt"></span>' +
-          '<svg class="u447-sr" viewBox="0 0 90 58" aria-hidden="true">' +
-            '<path d="M14 9Q14 14 19 14Q14 14 14 19Q14 14 9 14Q14 14 14 9Z"/>' +
-            '<path d="M42 6Q42 10 46 10Q42 10 42 14Q42 10 38 10Q42 10 42 6Z"/>' +
-            '<path d="M28 31Q28 35 32 35Q28 35 28 39Q28 35 24 35Q28 35 28 31Z"/>' +
-            '<path d="M60 23Q60 26 63 26Q60 26 60 29Q60 26 57 26Q60 26 60 23Z"/>' +
-            '<circle cx="7" cy="31" r="1.3"/><circle cx="50" cy="42" r="1.1"/>' +
-            '<circle cx="68" cy="10" r="1.3"/><circle cx="36" cy="51" r="1"/><circle cx="76" cy="38" r="1"/>' +
-          '</svg>' +
-          '<span class="u447-halo"><i></i><i></i><i></i></span>' +
-          '<svg class="u447-cl" viewBox="0 0 136 68" aria-hidden="true">' +
-            '<g fill="#CFE7FF"><circle cx="34" cy="46" r="18"/><circle cx="58" cy="36" r="20"/><circle cx="86" cy="40" r="18"/><circle cx="110" cy="28" r="21"/><circle cx="132" cy="40" r="18"/></g>' +
-            '<g fill="#FFFFFF"><circle cx="22" cy="60" r="16"/><circle cx="46" cy="52" r="18"/><circle cx="74" cy="56" r="18"/><circle cx="98" cy="46" r="19"/><circle cx="124" cy="54" r="19"/></g>' +
-          '</svg>' +
-          '<span class="u447-th"><svg viewBox="0 0 62 62" aria-hidden="true"><circle cx="22" cy="24" r="6.5"/><circle cx="40" cy="38" r="8"/><circle cx="39" cy="18" r="3.6"/></svg></span>' +
-        '</button>';
-      themeEl.querySelector('.u447-b').addEventListener('click', function () {
-        if (window.App && App.toggleTheme) App.toggleTheme();
-      });
-    }
-    var btn = themeEl.querySelector('.u447-b');
+  var themeInstances = [];
+
+  function syncOneThemeEl(el, dark) {
+    if (!el) return;
+    var btn = el.querySelector('.u447-b');
+    if (!btn) return;
     btn.setAttribute('aria-checked', String(dark));
     btn.setAttribute('aria-label', dark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối');
-    themeEl.setAttribute('data-tip', dark ? 'Giao diện sáng' : 'Giao diện tối');
+    el.setAttribute('data-tip', dark ? 'Giao diện sáng' : 'Giao diện tối');
+  }
+
+  LU.syncThemeToggles = function () {
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    themeInstances = themeInstances.filter(function (el) {
+      return el === themeEl || el.isConnected;
+    });
+    themeInstances.forEach(function (el) { syncOneThemeEl(el, dark); });
+  };
+
+  LU.createThemeToggle = function () {
+    var wrap = document.createElement('div');
+    wrap.className = 'ux u447';
+    wrap.innerHTML =
+      '<button type="button" class="u447-b" role="switch" aria-checked="false" aria-label="Chế độ tối">' +
+        '<span class="u447-sky"></span>' +
+        '<span class="u447-ngt"></span>' +
+        '<svg class="u447-sr" viewBox="0 0 90 58" aria-hidden="true">' +
+          '<path d="M14 9Q14 14 19 14Q14 14 14 19Q14 14 9 14Q14 14 14 9Z"/>' +
+          '<path d="M42 6Q42 10 46 10Q42 10 42 14Q42 10 38 10Q42 10 42 6Z"/>' +
+          '<path d="M28 31Q28 35 32 35Q28 35 28 39Q28 35 24 35Q28 35 28 31Z"/>' +
+          '<path d="M60 23Q60 26 63 26Q60 26 60 29Q60 26 57 26Q60 26 60 23Z"/>' +
+          '<circle cx="7" cy="31" r="1.3"/><circle cx="50" cy="42" r="1.1"/>' +
+          '<circle cx="68" cy="10" r="1.3"/><circle cx="36" cy="51" r="1"/><circle cx="76" cy="38" r="1"/>' +
+        '</svg>' +
+        '<span class="u447-halo"><i></i><i></i><i></i></span>' +
+        '<svg class="u447-cl" viewBox="0 0 136 68" aria-hidden="true">' +
+          '<g fill="#CFE7FF"><circle cx="34" cy="46" r="18"/><circle cx="58" cy="36" r="20"/><circle cx="86" cy="40" r="18"/><circle cx="110" cy="28" r="21"/><circle cx="132" cy="40" r="18"/></g>' +
+          '<g fill="#FFFFFF"><circle cx="22" cy="60" r="16"/><circle cx="46" cy="52" r="18"/><circle cx="74" cy="56" r="18"/><circle cx="98" cy="46" r="19"/><circle cx="124" cy="54" r="19"/></g>' +
+        '</svg>' +
+        '<span class="u447-th"><svg viewBox="0 0 62 62" aria-hidden="true"><circle cx="22" cy="24" r="6.5"/><circle cx="40" cy="38" r="8"/><circle cx="39" cy="18" r="3.6"/></svg></span>' +
+      '</button>';
+    var btn = wrap.querySelector('.u447-b');
+    btn.addEventListener('click', function () {
+      if (window.App && App.toggleTheme) App.toggleTheme(btn);
+    });
+    themeInstances.push(wrap);
+    syncOneThemeEl(wrap, document.documentElement.getAttribute('data-theme') === 'dark');
+    return wrap;
+  };
+
+  LU.themeToggle = function () {
+    if (!themeEl) themeEl = LU.createThemeToggle();
+    LU.syncThemeToggles();
     return themeEl;
   };
 

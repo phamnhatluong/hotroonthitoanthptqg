@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#090f1d">
+<meta name="theme-color" content="#090f1d" id="tc">
+<script>(function(){try{var d=document.documentElement,p=localStorage.getItem("theme_pref")||localStorage.getItem("theme"),t=(p==="dark"||p==="light")?p:(p==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):"dark");d.setAttribute("data-theme",t);var raw=localStorage.getItem("mt_palette_boot");if(raw){var b=JSON.parse(raw),v=b&&b[t];if(v){d.setAttribute("data-user-palette",b.presetId||"custom");if(b.paperGrid===false)d.setAttribute("data-paper-grid","off");for(var k in v)if(Object.prototype.hasOwnProperty.call(v,k))d.style.setProperty(k,v[k])}}}catch(e){}})()</script>
 <title>MathTutor World — Hành Trình Khối Vuông & Rồng Ender</title>
 <link rel="icon" type="image/png" href="avt.png?v=2">
 <link rel="apple-touch-icon" href="avt.png?v=2">
@@ -11,12 +12,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="css/app.css?v=stu3">
-<link rel="stylesheet" href="css/eco.css?v=stu3">
-<link rel="stylesheet" href="css/world-hud.css?v=up1">
-<link rel="stylesheet" href="css/mobile.css?v=up1">
-<link rel="stylesheet" href="css/lucian.css?v=up1">
-<link rel="stylesheet" href="css/ui-upgrade.css?v=stu3">
-<link rel="stylesheet" href="css/user-palette.css?v=up1">
+<link rel="stylesheet" href="css/eco.css?v=up2">
+<link rel="stylesheet" href="css/world-hud.css?v=up2">
+<link rel="stylesheet" href="css/mobile.css?v=up2">
+<link rel="stylesheet" href="css/lucian.css?v=up2">
+<link rel="stylesheet" href="css/ui-upgrade.css?v=up2">
+<link rel="stylesheet" href="css/school-campus.css?v=up2">
+<link rel="stylesheet" href="css/user-palette.css?v=up2">
 </head>
 <body class="wd-solo">
 <main id="world-root"></main>
@@ -24,13 +26,13 @@
 <script src="vendor/three/three.bundle.js?v=stu3"></script>
 <script src="cloud-config.js?v=stu3"></script>
 <script src="js/cloud-account.js?v=stu3"></script>
-<script src="js/lucian-ui.js?v=stu3"></script>
-<script src="js/core.js?v=up1"></script>
-<script src="js/mt-user-palette.js?v=up1"></script>
+<script src="js/lucian-ui.js?v=up2"></script>
+<script src="js/core.js?v=up2"></script>
+<script src="js/mt-user-palette.js?v=up2"></script>
 <script src="js/mt-eco-core.js?v=stu3"></script>
 <script src="js/mt-study-core.js?v=stu3"></script>
 <script src="js/mt-curriculum.js?v=stu3"></script>
-<script src="js/firebaseProgressService.js?v=up1"></script>
+<script src="js/firebaseProgressService.js?v=up2"></script>
 <script src="js/mt-persistence.js?v=stu3"></script>
 <script src="js/v-block-models.js?v=stu3"></script>
 <script src="js/mt-world-data.js?v=stu3"></script>

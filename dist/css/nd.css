@@ -12,7 +12,7 @@ body.gate main { margin: 0 auto; max-width: 480px; padding-top: 6vh; }
 .avatar.has-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .av-prev { flex: none; }
 .av-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
-.av-opt { height: 46px; border-radius: 12px; border: 2px solid transparent; font-size: 1.35rem; cursor: pointer; transition: transform .15s; }
+.av-opt { height: 46px; border-radius: 12px; border: 2px solid rgba(28, 36, 33, 0.10); color: #1C2421; font-size: 1.35rem; font-weight: 700; cursor: pointer; transition: transform .15s, border-color .15s; }
 .av-opt:hover { transform: scale(1.08); border-color: var(--accent); }
 .av-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .vbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; padding: 8px 12px; background: var(--warn-soft); color: var(--warn); font-size: .9rem; border-bottom: 1px solid var(--warn); position: relative; z-index: 60; }

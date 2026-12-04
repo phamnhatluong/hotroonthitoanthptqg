@@ -1,9 +1,12 @@
 /* Lucian UX/UI Prompt #479 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#479 */
+/* Lucian UX/UI Prompt #433 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#433 */
+/* Lucian UX/UI Prompt #416 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#416 */
 /*
- * MTUserPalette — Hệ thống tùy chỉnh màu sắc cá nhân riêng biệt cho từng người dùng (`uid`).
+ * MTUserPalette — Hệ thống tùy chỉnh giao diện & màu sắc cá nhân riêng biệt cho từng người dùng (`uid`).
  *  - Cô lập theo từng tài khoản (`mt_user_palette_<uid>`, khách `mt_user_palette_guest`) + đồng bộ đám mây Firebase (`users/{uid}/progress/main`).
- *  - Tự động tính toán sắc độ thích ứng Sáng / Tối đạt chuẩn tương phản chữ WCAG AA (>= 4.6:1) & đồng bộ HUD Thế giới 3D (`--mc-accent*`).
- *  - Tích hợp bộ chọn màu HSV + #HEX từ Lucian UX/UI #479 cùng 6 bảng màu Học Đường tuyển chọn.
+ *  - Hòa sắc đồng bộ toàn diện: tự động tinh chỉnh cả bề mặt giấy/bảng đêm (`--ux-page`, `--ux-surface*`, `--ux-ink*`, `--ux-line*`, `--grid-ink`)
+ *    lẫn màu nhấn Sáng / Tối đạt chuẩn tương phản chữ WCAG AA (>= 4.6:1) & đồng bộ HUD Thế giới 3D (`--mc-accent*`).
+ *  - Tích hợp Chế độ Sáng / Tối / Tự động (#416), công tắc đàn hồi (#433), bộ chọn màu HSV + #HEX (#479) và 6 bảng màu Học Đường tuyển chọn.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
@@ -16,6 +19,7 @@
 
   var STORAGE_PREFIX = 'mt_user_palette_';
   var LAST_UID_KEY = 'mt_user_palette_last_uid';
+  var BOOT_CACHE_KEY = 'mt_palette_boot';
   var DEFAULT_PRIMARY = '#1B5E43';
   var DEFAULT_SECONDARY = '#1D4ED8';
 
@@ -31,7 +35,7 @@
     {
       id: 'but-bi-xanh',
       name: 'Bút Bi Xanh Cổ Điển',
-      sub: 'Mực bút bi trên giấy kẻ ngang',
+      sub: 'Mực bút bi trên giấy vở',
       primary: '#1D4ED8',
       secondary: '#0F766E',
       isDefault: false
@@ -39,7 +43,7 @@
     {
       id: 'phuong-do',
       name: 'Phượng Đỏ Mùa Thi',
-      sub: 'Hoa phượng vĩ & nắng tháng Sáu',
+      sub: 'Hoa phượng vĩ & nắng hè',
       primary: '#BE123C',
       secondary: '#B45309',
       isDefault: false
@@ -47,15 +51,15 @@
     {
       id: 'go-thu-vien',
       name: 'Gỗ Nâu Thư Viện',
-      sub: 'Bàn gỗ sồi & bìa sách giáo khoa',
+      sub: 'Bàn gỗ sồi & bìa sách cũ',
       primary: '#854D0E',
       secondary: '#1B5E43',
       isDefault: false
     },
     {
       id: 'lam-chuyen-toan',
-      name: 'Lam Đậm Chuyên Toán',
-      sub: 'Xanh đề Olympic & compa thép',
+      name: 'Lam Chuyên Toán',
+      sub: 'Xanh đề Olympic & compa',
       primary: '#0369A1',
       secondary: '#1E40AF',
       isDefault: false
@@ -70,9 +74,22 @@
     }
   ];
 
-  var QUICK_SWATCHES = ['1B5E43', '1D4ED8', 'BE123C', '854D0E'];
+  var QUICK_SWATCHES_PRI = ['1B5E43', '1D4ED8', 'BE123C', '6D28D9'];
+  var QUICK_SWATCHES_SEC = ['1D4ED8', '0F766E', 'B45309', '0369A1'];
 
   var CUSTOM_CSS_VARS = [
+    '--ux-page',
+    '--ux-surface',
+    '--ux-surface-2',
+    '--ux-surface-3',
+    '--ux-ink',
+    '--ux-ink-2',
+    '--ux-ink-3',
+    '--ux-line',
+    '--ux-line-2',
+    '--ux-glass',
+    '--ux-shadow',
+    '--ux-shadow-strong',
     '--ux-accent',
     '--ux-accent-2',
     '--ux-accent-soft',
@@ -86,8 +103,12 @@
     '--accent2-soft',
     '--focus',
     '--aurora',
+    '--grid-ink',
     '--sc-hero-bg',
     '--sc-hero-btn-fg',
+    '--sc-hero-glow-1',
+    '--sc-hero-glow-2',
+    '--sc-hero-shine',
     '--sc-cover-bg',
     '--mc-accent',
     '--mc-accent-hover',
@@ -99,7 +120,7 @@
   ];
 
   // =========================================================================
-  // 1. Pure Color Space & WCAG AA Contrast Mathematics
+  // 1. Pure Color Space & WCAG AA Contrast + Full Surface Harmonization Math
   // =========================================================================
   function sanitizeHex(input, fallback) {
     if (typeof input !== 'string') return fallback || null;
@@ -289,6 +310,7 @@
       secondary: DEFAULT_SECONDARY,
       boardTint: true,
       hudSync: true,
+      paperGrid: true,
       updatedAt: 0
     };
   }
@@ -301,13 +323,15 @@
     var secondary = sanitizeHex(raw.secondary, DEFAULT_SECONDARY);
     var boardTint = raw.boardTint !== false;
     var hudSync = raw.hudSync !== false;
+    var paperGrid = raw.paperGrid !== false;
     var matched = findMatchingPreset(primary, secondary);
     var presetId = matched ? matched.id : 'custom';
     var isDefaultExact = (
       primary === DEFAULT_PRIMARY &&
       secondary === DEFAULT_SECONDARY &&
       boardTint === true &&
-      hudSync === true
+      hudSync === true &&
+      paperGrid === true
     );
     var custom = raw.custom !== undefined ? (!!raw.custom && !isDefaultExact) : !isDefaultExact;
 
@@ -319,6 +343,7 @@
         secondary: DEFAULT_SECONDARY,
         boardTint: true,
         hudSync: true,
+        paperGrid: true,
         updatedAt: Math.max(0, Math.round(Number(raw.updatedAt) || 0))
       };
     }
@@ -330,19 +355,49 @@
       secondary: secondary,
       boardTint: boardTint,
       hudSync: hudSync,
+      paperGrid: paperGrid,
       updatedAt: Math.max(0, Math.round(Number(raw.updatedAt) || 0))
     };
   }
 
   /**
    * Computes a complete map of CSS custom properties for the given theme ('light' | 'dark').
-   * Guarantees >= 4.5:1 WCAG AA contrast for accent text/links on surfaces AND button labels!
+   * Harmonizes BOTH neutral surfaces (page, card, recessed, ink, lines, notebook ruling) AND
+   * accent colors, guaranteeing >= 4.5:1 WCAG AA contrast across every surface and button!
    */
   function deriveThemeTokens(rawConfig, themeMode) {
     var cfg = normalizePaletteConfig(rawConfig);
     var isDark = themeMode === 'dark';
-    var lightSurfaces = ['#F7F8F5', '#FFFFFF', '#EDF2EE'];
-    var darkSurfaces = ['#0F1915', '#16241E', '#1E3028'];
+
+    var pRgb = hexToRgb(cfg.primary);
+    var pHsl = rgbToHsl(pRgb[0], pRgb[1], pRgb[2]);
+    var sRgb = hexToRgb(cfg.secondary);
+    var sHsl = rgbToHsl(sRgb[0], sRgb[1], sRgb[2]);
+    var h = pHsl[0];
+    var isChrom = pHsl[1] > 0.06;
+
+    // 1. Derive hue-harmonized Light & Dark neutral surfaces so pink/blue/violet/amber never clash on forest-green cards!
+    var isDefColors = (cfg.primary === DEFAULT_PRIMARY && cfg.secondary === DEFAULT_SECONDARY);
+    var sL = isChrom ? Math.min(0.24, Math.max(0.10, pHsl[1] * 0.26)) : 0;
+    var pageL = isDefColors ? '#F7F8F5' : rgbToHex(hslToRgb(h, sL * 0.65, 0.973));
+    var surfL = '#FFFFFF';
+    var surf2L = isDefColors ? '#EDF2EE' : rgbToHex(hslToRgb(h, sL * 1.05, 0.942));
+    var surf3L = isDefColors ? '#E1E9E3' : rgbToHex(hslToRgb(h, sL * 1.22, 0.902));
+    var inkL = isDefColors ? '#1C2421' : rgbToHex(hslToRgb(h, Math.min(0.20, sL * 1.1), 0.125));
+    var ink2L = isDefColors ? '#47544E' : rgbToHex(hslToRgb(h, Math.min(0.16, sL), 0.305));
+    var ink3L = isDefColors ? '#5C6A63' : rgbToHex(hslToRgb(h, Math.min(0.14, sL * 0.9), 0.385));
+
+    var sD = isChrom ? Math.min(0.27, Math.max(0.12, pHsl[1] * 0.32)) : 0;
+    var pageD = isDefColors ? '#0F1915' : rgbToHex(hslToRgb(h, sD, 0.078));
+    var surfD = isDefColors ? '#16241E' : rgbToHex(hslToRgb(h, sD * 1.05, 0.116));
+    var surf2D = isDefColors ? '#1E3028' : rgbToHex(hslToRgb(h, sD * 1.10, 0.158));
+    var surf3D = isDefColors ? '#283E34' : rgbToHex(hslToRgb(h, sD * 1.12, 0.208));
+    var inkD = isDefColors ? '#F4F6F0' : rgbToHex(hslToRgb(h, Math.min(0.18, sD * 0.7), 0.955));
+    var ink2D = isDefColors ? '#B5C4BC' : rgbToHex(hslToRgb(h, Math.min(0.16, sD * 0.8), 0.760));
+    var ink3D = isDefColors ? '#98ABA1' : rgbToHex(hslToRgb(h, Math.min(0.14, sD * 0.75), 0.655));
+
+    var lightSurfaces = [pageL, surfL, surf2L];
+    var darkSurfaces = [pageD, surfD, surf2D];
 
     var lightAccent = ensureContrastAgainst(cfg.primary, lightSurfaces, 4.6, 'darken');
     var lightSecondary = ensureContrastAgainst(cfg.secondary, lightSurfaces, 4.5, 'darken');
@@ -351,21 +406,43 @@
 
     var activeAccent = isDark ? darkAccent : lightAccent;
     var activeSecondary = isDark ? darkSecondary : lightSecondary;
-    var activeInk = bestInkOn(activeAccent);
+    var activeInk = isDark ? bestInkOn(activeAccent) : bestInkOn(activeAccent);
+    if (isDark && activeInk !== '#FFFFFF') {
+      // Tint dark button ink subtly to primary hue while keeping >= 7:1 contrast
+      var candInk = rgbToHex(hslToRgb(h, isChrom ? 0.35 : 0, 0.07));
+      if (contrastRatio(activeAccent, candInk) >= contrastRatio(activeAccent, '#FFFFFF')) {
+        activeInk = candInk;
+      }
+    }
     var activeHover = isDark
       ? shiftLightness(activeAccent, 0.07, 0.35, 0.93)
       : shiftLightness(activeAccent, -0.07, 0.08, 0.65);
 
-    var pRgb = hexToRgb(cfg.primary);
-    var pHsl = rgbToHsl(pRgb[0], pRgb[1], pRgb[2]);
-    var sRgb = hexToRgb(cfg.secondary);
-    var sHsl = rgbToHsl(sRgb[0], sRgb[1], sRgb[2]);
-
-    var gradMid = rgbToHex(hslToRgb(pHsl[0], Math.min(0.85, Math.max(0.30, pHsl[1])), isDark ? 0.30 : 0.28));
+    var gradMid = rgbToHex(hslToRgb(h, Math.min(0.85, Math.max(0.30, pHsl[1])), isDark ? 0.30 : 0.28));
     var gradStart = ensureContrastAgainst(cfg.primary, ['#FFFFFF'], 4.6, 'darken');
     var gradEnd = ensureContrastAgainst(cfg.secondary, ['#FFFFFF'], 4.5, 'darken');
 
+    var activePage = isDark ? pageD : pageL;
+    var activeSurf = isDark ? surfD : surfL;
+    var activeSurf2 = isDark ? surf2D : surf2L;
+    var activeSurf3 = isDark ? surf3D : surf3L;
+    var activeInkMain = isDark ? inkD : inkL;
+    var activeInk2 = isDark ? ink2D : ink2L;
+    var activeInk3 = isDark ? ink3D : ink3L;
+
     var vars = {
+      '--ux-page': activePage,
+      '--ux-surface': activeSurf,
+      '--ux-surface-2': activeSurf2,
+      '--ux-surface-3': activeSurf3,
+      '--ux-ink': activeInkMain,
+      '--ux-ink-2': activeInk2,
+      '--ux-ink-3': activeInk3,
+      '--ux-line': rgbaStr(activeInkMain, 0.10),
+      '--ux-line-2': rgbaStr(activeInkMain, isDark ? 0.19 : 0.18),
+      '--ux-glass': rgbaStr(isDark ? activeSurf : activePage, 0.88),
+      '--ux-shadow': isDark ? 'rgba(0, 0, 0, 0.45)' : rgbaStr(inkL, 0.09),
+      '--ux-shadow-strong': isDark ? 'rgba(0, 0, 0, 0.72)' : rgbaStr(inkL, 0.20),
       '--ux-accent': activeAccent,
       '--ux-accent-2': activeSecondary,
       '--ux-accent-soft': rgbaStr(activeAccent, isDark ? 0.15 : 0.12),
@@ -379,19 +456,26 @@
       '--accent2-soft': rgbaStr(activeSecondary, isDark ? 0.14 : 0.11),
       '--focus': '0 0 0 3px ' + rgbaStr(activeAccent, isDark ? 0.34 : 0.28),
       '--aurora': 'radial-gradient(56% 42% at 88% -6%, ' + rgbaStr(activeAccent, isDark ? 0.09 : 0.07) + ', transparent 62%), ' +
-                  'radial-gradient(46% 36% at -4% 28%, ' + rgbaStr(activeSecondary, isDark ? 0.06 : 0.05) + ', transparent 62%)'
+                  'radial-gradient(46% 36% at -4% 28%, ' + rgbaStr(activeSecondary, isDark ? 0.06 : 0.05) + ', transparent 62%)',
+      '--grid-ink': rgbaStr(activeAccent, isDark ? 0.048 : 0.058)
     };
 
     if (cfg.boardTint) {
       var boardSat = pHsl[1] > 0.05 ? Math.min(0.68, Math.max(0.28, pHsl[1])) : 0.08;
-      var b1 = rgbToHex(hslToRgb(pHsl[0], boardSat, isDark ? 0.18 : 0.23));
-      var b2 = rgbToHex(hslToRgb(pHsl[0], boardSat, isDark ? 0.13 : 0.18));
-      var b3 = rgbToHex(hslToRgb(pHsl[0], boardSat, isDark ? 0.09 : 0.13));
-      var btnFg = ensureContrastAgainst(rgbToHex(hslToRgb(pHsl[0], Math.min(0.76, boardSat + 0.08), 0.20)), ['#FFFEFA', '#FAF6EC'], 7.0, 'darken');
-      var cMid = rgbToHex(hslToRgb((pHsl[0] + sHsl[0]) / 2, Math.max(0.28, (boardSat + sHsl[1]) / 2), isDark ? 0.19 : 0.24));
+      var b1 = rgbToHex(hslToRgb(h, boardSat, isDark ? 0.18 : 0.23));
+      var b2 = rgbToHex(hslToRgb(h, boardSat, isDark ? 0.13 : 0.18));
+      var b3 = rgbToHex(hslToRgb(h, boardSat, isDark ? 0.09 : 0.13));
+      var btnFg = ensureContrastAgainst(rgbToHex(hslToRgb(h, Math.min(0.76, boardSat + 0.08), 0.20)), ['#FFFEFA', '#FAF6EC'], 7.0, 'darken');
+      var glow1 = rgbToHex(hslToRgb(h, Math.min(0.85, boardSat + 0.16), 0.78));
+      var glow2 = rgbToHex(hslToRgb(sHsl[0], Math.min(0.85, Math.max(0.40, sHsl[1])), 0.76));
+      var shineHex = rgbToHex(hslToRgb(h, Math.min(0.78, boardSat + 0.12), 0.80));
+      var cMid = rgbToHex(hslToRgb((h + sHsl[0]) / 2, Math.max(0.28, (boardSat + sHsl[1]) / 2), isDark ? 0.19 : 0.24));
       var cEnd = rgbToHex(hslToRgb(sHsl[0], Math.min(0.75, Math.max(0.28, sHsl[1])), isDark ? 0.24 : 0.32));
       vars['--sc-hero-bg'] = 'linear-gradient(145deg, ' + b1 + ' 0%, ' + b2 + ' 62%, ' + b3 + ' 100%)';
       vars['--sc-hero-btn-fg'] = btnFg;
+      vars['--sc-hero-glow-1'] = rgbaStr(glow1, 0.20);
+      vars['--sc-hero-glow-2'] = rgbaStr(glow2, 0.15);
+      vars['--sc-hero-shine'] = 'linear-gradient(100deg, transparent, ' + rgbaStr(shineHex, 0.44) + ', transparent)';
       vars['--sc-cover-bg'] = 'linear-gradient(135deg, ' + b1 + ' 0%, ' + cMid + ' 56%, ' + cEnd + ' 100%)';
     }
 
@@ -409,10 +493,13 @@
       vars['--mc-bar-grad'] = 'linear-gradient(90deg, ' + mcMid + ', ' + mcBright + ')';
     }
 
-    var surfaceRef = isDark ? '#16241E' : '#F7F8F5';
+    var surfaceRef = isDark ? surfD : pageL;
     return {
       config: cfg,
       themeMode: isDark ? 'dark' : 'light',
+      pageBg: activePage,
+      lightPageBg: pageL,
+      darkPageBg: pageD,
       lightAccent: lightAccent,
       darkAccent: darkAccent,
       activeAccent: activeAccent,
@@ -425,7 +512,7 @@
   }
 
   // =========================================================================
-  // 2. Per-User Storage & Live DOM / Cloud Sync Manager
+  // 2. Per-User Storage & Live DOM / Zero-FOUC Boot / Cloud Sync Manager
   // =========================================================================
   function sanitizeUid(uid) {
     var s = String(uid || '').trim();
@@ -487,6 +574,27 @@
       }
     }
 
+    function syncBootCache(uid, norm) {
+      if (!storage) return;
+      try {
+        if (!norm || !norm.custom) {
+          if (storage.removeItem) storage.removeItem(BOOT_CACHE_KEY);
+          return;
+        }
+        var dl = deriveThemeTokens(norm, 'light');
+        var dd = deriveThemeTokens(norm, 'dark');
+        storage.setItem(BOOT_CACHE_KEY, JSON.stringify({
+          uid: sanitizeUid(uid),
+          presetId: norm.presetId || 'custom',
+          paperGrid: norm.paperGrid !== false,
+          lightBg: dl.pageBg,
+          darkBg: dd.pageBg,
+          light: dl.vars,
+          dark: dd.vars
+        }));
+      } catch (_) {}
+    }
+
     function writeLocal(uid, cfg) {
       var norm = normalizePaletteConfig(cfg);
       if (storage) {
@@ -494,6 +602,9 @@
           storage.setItem(storageKeyForUid(uid), JSON.stringify(norm));
           storage.setItem(LAST_UID_KEY, sanitizeUid(uid));
         } catch (_) {}
+      }
+      if (sanitizeUid(uid) === resolveActiveUid()) {
+        syncBootCache(uid, norm);
       }
       return norm;
     }
@@ -505,6 +616,13 @@
       return 'light';
     }
 
+    function currentPageHex(explicitTheme) {
+      var mode = explicitTheme === 'dark' || explicitTheme === 'light' ? explicitTheme : currentThemeMode();
+      var cfg = readLocal(resolveActiveUid());
+      if (!cfg.custom) return mode === 'dark' ? '#0F1915' : '#F7F8F5';
+      return deriveThemeTokens(cfg, mode).pageBg;
+    }
+
     function applyToDocument(cfgOverride) {
       if (!win || !win.document || !win.document.documentElement) return null;
       var rootEl = win.document.documentElement;
@@ -512,20 +630,31 @@
       currentUid = uid;
       var cfg = cfgOverride ? normalizePaletteConfig(cfgOverride) : readLocal(uid);
 
-      // Always clear any stale inline custom properties first so switching users or toggling options is 100% clean
+      // Always clear stale inline custom properties first so switching users or resetting is 100% clean
       for (var i = 0; i < CUSTOM_CSS_VARS.length; i++) {
         rootEl.style.removeProperty(CUSTOM_CSS_VARS[i]);
       }
 
-      var derived = deriveThemeTokens(cfg, currentThemeMode());
+      var mode = currentThemeMode();
+      var derived = deriveThemeTokens(cfg, mode);
       if (cfg.custom) {
         rootEl.setAttribute('data-user-palette', cfg.presetId || 'custom');
+        if (cfg.paperGrid === false) rootEl.setAttribute('data-paper-grid', 'off');
+        else rootEl.removeAttribute('data-paper-grid');
         var keys = Object.keys(derived.vars);
         for (var k = 0; k < keys.length; k++) {
           rootEl.style.setProperty(keys[k], derived.vars[keys[k]]);
         }
       } else {
         rootEl.removeAttribute('data-user-palette');
+        rootEl.removeAttribute('data-paper-grid');
+      }
+      syncBootCache(uid, cfg);
+
+      // Sync <meta name="theme-color" id="tc">
+      if (win.document.getElementById) {
+        var tc = win.document.getElementById('tc');
+        if (tc) tc.content = cfg.custom ? derived.pageBg : (mode === 'dark' ? '#0F1915' : '#F7F8F5');
       }
 
       // Update any live header indicator buttons
@@ -567,25 +696,16 @@
       currentUid = uid;
       var prev = readLocal(uid);
       var merged = Object.assign({}, prev, patch || {});
-      if (patch && (patch.primary || patch.secondary)) {
-        var matched = findMatchingPreset(merged.primary, merged.secondary);
-        var isExactDefault = (
-          sanitizeHex(merged.primary, DEFAULT_PRIMARY) === DEFAULT_PRIMARY &&
-          sanitizeHex(merged.secondary, DEFAULT_SECONDARY) === DEFAULT_SECONDARY &&
-          merged.boardTint !== false &&
-          merged.hudSync !== false
-        );
-        merged.custom = !isExactDefault;
-        merged.presetId = matched ? matched.id : 'custom';
-      } else if (patch && (patch.boardTint !== undefined || patch.hudSync !== undefined)) {
-        var isDef2 = (
-          sanitizeHex(merged.primary, DEFAULT_PRIMARY) === DEFAULT_PRIMARY &&
-          sanitizeHex(merged.secondary, DEFAULT_SECONDARY) === DEFAULT_SECONDARY &&
-          merged.boardTint !== false &&
-          merged.hudSync !== false
-        );
-        merged.custom = !isDef2;
-      }
+      var matched = findMatchingPreset(merged.primary, merged.secondary);
+      var isExactDefault = (
+        sanitizeHex(merged.primary, DEFAULT_PRIMARY) === DEFAULT_PRIMARY &&
+        sanitizeHex(merged.secondary, DEFAULT_SECONDARY) === DEFAULT_SECONDARY &&
+        merged.boardTint !== false &&
+        merged.hudSync !== false &&
+        merged.paperGrid !== false
+      );
+      merged.custom = !isExactDefault;
+      merged.presetId = matched ? matched.id : 'custom';
       merged.updatedAt = saveOpts.updatedAt !== undefined ? Number(saveOpts.updatedAt) : nowFn();
       var saved = writeLocal(uid, merged);
       if (uid === resolveActiveUid()) applyToDocument(saved);
@@ -605,6 +725,7 @@
         secondary: DEFAULT_SECONDARY,
         boardTint: true,
         hudSync: true,
+        paperGrid: true,
         updatedAt: saveOpts.updatedAt !== undefined ? Number(saveOpts.updatedAt) : nowFn()
       };
       var saved = writeLocal(uid, resetCfg);
@@ -662,6 +783,18 @@
       }
       currentUid = sanitizeUid(bootUid || 'guest');
       applyToDocument(readLocal(currentUid));
+
+      if (typeof win.addEventListener === 'function') {
+        win.addEventListener('storage', function (ev) {
+          if (!ev || !ev.key) return;
+          if (ev.key.indexOf(STORAGE_PREFIX) === 0 || ev.key === LAST_UID_KEY) {
+            var active = resolveActiveUid();
+            var cfg = readLocal(active);
+            applyToDocument(cfg);
+            notify(cfg, active);
+          }
+        });
+      }
     }
 
     function onChange(cb) {
@@ -672,7 +805,7 @@
     }
 
     // =======================================================================
-    // 3. Ported Lucian #479 Interactive HSV/HEX Color Picker DOM Builder
+    // 3. Ported Lucian #479 Picker + #433 Tactile Switch + #416 Mode Tabs
     // =======================================================================
     function el(tag, cls, text) {
       var doc = win.document;
@@ -720,7 +853,8 @@
 
       var swList = el('ul', 'u479-sws');
       swList.setAttribute('aria-label', 'Màu mẫu nhanh');
-      var swBtns = QUICK_SWATCHES.map(function (h6) {
+      var activeSwatches = QUICK_SWATCHES_PRI.slice();
+      var swBtns = activeSwatches.map(function (h6) {
         var li = el('li');
         var b = el('button', 'u479-sw');
         b.type = 'button';
@@ -776,6 +910,16 @@
         V = hsv[2];
         draw(fromInput, silent);
         return true;
+      }
+
+      function setSwatches(hexArr) {
+        swBtns.forEach(function (b, idx) {
+          var h6 = (hexArr[idx] || QUICK_SWATCHES_PRI[idx]).replace(/^#/, '').toUpperCase();
+          b.dataset.hex = h6;
+          b.style.setProperty('--u479-s', '#' + h6);
+          b.setAttribute('aria-label', 'Màu mẫu #' + h6);
+        });
+        draw(false, true);
       }
 
       function dragger(area, handle, updateFn) {
@@ -870,26 +1014,103 @@
 
       return {
         el: root,
-        setHexSilent: function (hexVal) { setHex(hexVal, false, true); }
+        setHexSilent: function (hexVal) { setHex(hexVal, false, true); },
+        setSwatches: setSwatches
       };
     }
 
+    /** Ported Lucian #433 stretchy switch row */
+    function createLucian433Switch(labelText, initialChecked, onToggle) {
+      var row = el('label', 'ux u433-row u433-sw-row');
+      var txt = el('span', 'u433-lbl', labelText);
+      var inp = el('input', 'u433-in');
+      inp.type = 'checkbox';
+      inp.setAttribute('role', 'switch');
+      inp.checked = !!initialChecked;
+      var sw = el('span', 'u433-sw');
+      sw.setAttribute('aria-hidden', 'true');
+      row.appendChild(txt);
+      row.appendChild(inp);
+      row.appendChild(sw);
+
+      row.addEventListener('pointerdown', function (e) {
+        if (e.button === undefined || e.button === 0) row.classList.add('is-press');
+      });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (evName) {
+        row.addEventListener(evName, function () { row.classList.remove('is-press'); });
+      });
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === ' ') row.classList.add('is-press');
+      });
+      inp.addEventListener('keyup', function () { row.classList.remove('is-press'); });
+      inp.addEventListener('change', function () {
+        if (typeof onToggle === 'function') onToggle(inp.checked);
+      });
+
+      return { el: row, input: inp };
+    }
+
     // =======================================================================
-    // 4. Full Customizer Panel (`card()`, `openModal()`, `headerButton()`, `worldSettingsSection()`)
+    // 4. Full Appearance Studio (`card()`, `openModal()`, `headerButton()`, `worldSettingsSection()`)
     // =======================================================================
     function buildCustomizerContent(uiOpts) {
       uiOpts = uiOpts || {};
       var activeChannel = 'primary'; // 'primary' | 'secondary'
       var wrap = el('div', 'up-panel');
 
+      // 4.1 Top Meta + Theme Mode Switcher (Sáng / Tối / Theo máy — Lucian #416 style)
       var metaRow = el('div', 'up-head-meta');
       var scopePill = el('span', 'up-scope-pill');
       if (win.App && win.App.icon) scopePill.appendChild(win.App.icon('user'));
-      var scopeText = el('span', '', 'Lưu riêng cho: ' + resolveActiveUserLabel());
+      var scopeText = el('span', '', 'Lưu riêng: ' + resolveActiveUserLabel());
       scopePill.appendChild(scopeText);
       metaRow.appendChild(scopePill);
+
+      var modeBar = el('div', 'ux up-mode-seg');
+      modeBar.setAttribute('role', 'group');
+      modeBar.setAttribute('aria-label', 'Chế độ sáng tối');
+      var modeThumb = el('span', 'up-mode-th');
+      modeThumb.setAttribute('aria-hidden', 'true');
+      modeBar.appendChild(modeThumb);
+
+      var MODES = [
+        { id: 'light', label: 'Sáng', icon: 'sun' },
+        { id: 'dark', label: 'Tối', icon: 'moon' },
+        { id: 'system', label: 'Tự động', icon: 'monitor' }
+      ];
+      var modeBtns = MODES.map(function (m) {
+        var b = el('button', 'up-mode-btn');
+        b.type = 'button';
+        b.dataset.mode = m.id;
+        if (win.App && win.App.icon) b.appendChild(win.App.icon(m.icon));
+        b.appendChild(el('span', '', m.label));
+        b.addEventListener('click', function () {
+          if (win.App && win.App.setThemeMode) {
+            win.App.setThemeMode(m.id, b);
+          } else if (win.App && win.App.toggleTheme && m.id !== 'system') {
+            var curDark = currentThemeMode() === 'dark';
+            if ((m.id === 'dark') !== curDark) win.App.toggleTheme(b);
+          }
+          syncModeUI();
+        });
+        modeBar.appendChild(b);
+        return b;
+      });
+      metaRow.appendChild(modeBar);
       wrap.appendChild(metaRow);
 
+      function syncModeUI() {
+        var curPref = (win.App && win.App.getThemePref) ? win.App.getThemePref() : currentThemeMode();
+        var activeIdx = 0;
+        modeBtns.forEach(function (b, idx) {
+          var on = b.dataset.mode === curPref;
+          if (on) activeIdx = idx;
+          b.setAttribute('aria-pressed', String(on));
+        });
+        modeThumb.style.transform = 'translateX(' + (activeIdx * 100) + '%)';
+      }
+
+      // 4.2 6 Curated Học Đường Presets
       var presetGrid = el('div', 'up-presets');
       presetGrid.setAttribute('role', 'group');
       presetGrid.setAttribute('aria-label', 'Bảng màu học đường gợi ý');
@@ -905,12 +1126,16 @@
         var txt = el('span', 'up-preset-txt');
         txt.appendChild(el('strong', '', pr.name));
         txt.appendChild(el('small', '', pr.sub));
+        var chk = el('span', 'up-preset-chk');
+        chk.setAttribute('aria-hidden', 'true');
+        if (win.App && win.App.icon) chk.appendChild(win.App.icon('check'));
         btn.appendChild(dots);
         btn.appendChild(txt);
+        btn.appendChild(chk);
         btn.addEventListener('click', function () {
           if (pr.isDefault) {
             var cur = getPalette();
-            if (cur.boardTint === true && cur.hudSync === true) {
+            if (cur.boardTint === true && cur.hudSync === true && cur.paperGrid !== false) {
               resetPalette();
               return;
             }
@@ -922,6 +1147,7 @@
       });
       wrap.appendChild(presetGrid);
 
+      // 4.3 Two-Column Workbench
       var workbench = el('div', 'up-workbench' + (uiOpts.wide !== false ? ' is-wide' : ''));
       var leftCol = el('div', 'col');
       leftCol.style.gap = '10px';
@@ -932,14 +1158,18 @@
       var btnPri = el('button', 'up-chan-btn');
       btnPri.type = 'button';
       var chipPri = el('span', 'up-chan-chip');
+      var codePri = el('code', 'up-chan-hex', '');
       btnPri.appendChild(chipPri);
-      btnPri.appendChild(el('span', '', 'Màu chủ đạo'));
+      btnPri.appendChild(el('span', '', 'Chủ đạo'));
+      btnPri.appendChild(codePri);
 
       var btnSec = el('button', 'up-chan-btn');
       btnSec.type = 'button';
       var chipSec = el('span', 'up-chan-chip');
+      var codeSec = el('code', 'up-chan-hex', '');
       btnSec.appendChild(chipSec);
-      btnSec.appendChild(el('span', '', 'Màu nhấn phụ'));
+      btnSec.appendChild(el('span', '', 'Nhấn phụ'));
+      btnSec.appendChild(codeSec);
 
       chanTabs.appendChild(btnPri);
       chanTabs.appendChild(btnSec);
@@ -957,74 +1187,72 @@
 
       btnPri.addEventListener('click', function () {
         activeChannel = 'primary';
+        picker.setSwatches(QUICK_SWATCHES_PRI);
         syncUI(getPalette());
-        picker.setHexSilent(getPalette().primary);
       });
       btnSec.addEventListener('click', function () {
         activeChannel = 'secondary';
+        picker.setSwatches(QUICK_SWATCHES_SEC);
         syncUI(getPalette());
-        picker.setHexSilent(getPalette().secondary);
       });
 
       var rightCol = el('div', 'col');
-      rightCol.style.gap = '12px';
+      rightCol.style.gap = '11px';
 
       var pvCard = el('div', 'up-preview-card');
       var contrastRow = el('div', 'up-contrast-row');
-      contrastRow.appendChild(el('strong', '', 'Kiểm chứng độ tương phản tự động'));
+      contrastRow.appendChild(el('strong', '', 'Hòa sắc & Tương phản chữ'));
       var contrastBadge = el('span', 'up-contrast-badge');
       contrastRow.appendChild(contrastBadge);
       pvCard.appendChild(contrastRow);
 
-      var contrastNote = el('div', 'small muted');
-      pvCard.appendChild(contrastNote);
+      var miniHero = el('div', 'up-mini-hero');
+      miniHero.appendChild(el('span', 'up-mini-hero-lbl', 'BẢNG LỚP · SỔ TAY TOÁN'));
+      miniHero.appendChild(el('span', 'up-mini-hero-cta', 'Bắt đầu →'));
+      pvCard.appendChild(miniHero);
 
       var sampleStrip = el('div', 'up-sample-strip');
       var sampleBtn = el('span', 'btn sm pri', 'Nút hành động');
       sampleBtn.style.pointerEvents = 'none';
-      var sampleTag = el('span', 'tag', 'Nhãn chuyên đề');
-      sampleTag.style.background = 'var(--accent-soft)';
-      sampleTag.style.color = 'var(--accent)';
+      var sampleTag = el('span', 'tag up-sample-sec', "Chuyên đề f'(x) = 0");
       var sampleHud = el('span', 'up-sample-hud');
       sampleHud.appendChild(el('i'));
-      sampleHud.appendChild(el('span', '', 'HUD 3D · Đặc quyền'));
+      sampleHud.appendChild(el('span', '', 'HUD 3D'));
       sampleStrip.appendChild(sampleBtn);
       sampleStrip.appendChild(sampleTag);
       sampleStrip.appendChild(sampleHud);
       pvCard.appendChild(sampleStrip);
+
+      var contrastNote = el('div', 'small muted up-contrast-note');
+      pvCard.appendChild(contrastNote);
       rightCol.appendChild(pvCard);
 
+      // Ported Lucian #433 Switches
       var toggles = el('div', 'up-toggles');
-      var lblBoard = el('label', 'up-toggle-lbl');
-      var chkBoard = el('input');
-      chkBoard.type = 'checkbox';
-      lblBoard.appendChild(chkBoard);
-      lblBoard.appendChild(el('span', '', 'Đồng bộ màu Bảng phấn Trang chủ & Bìa hồ sơ'));
-
-      var lblHud = el('label', 'up-toggle-lbl');
-      var chkHud = el('input');
-      chkHud.type = 'checkbox';
-      lblHud.appendChild(chkHud);
-      lblHud.appendChild(el('span', '', 'Đồng bộ màu nút & thanh kỹ năng trong Thế giới 3D'));
-
-      chkBoard.addEventListener('change', function () {
-        setPalette({ boardTint: chkBoard.checked });
+      var swBoard = createLucian433Switch('Đồng bộ Bảng phấn Trang chủ & Bìa hồ sơ', initCfg.boardTint !== false, function (v) {
+        setPalette({ boardTint: v });
       });
-      chkHud.addEventListener('change', function () {
-        setPalette({ hudSync: chkHud.checked });
+      var swHud = createLucian433Switch('Đồng bộ nút & thanh kỹ năng Thế giới 3D', initCfg.hudSync !== false, function (v) {
+        setPalette({ hudSync: v });
+      });
+      var swGrid = createLucian433Switch('Hiển thị dòng kẻ vở ô ly nền trang', initCfg.paperGrid !== false, function (v) {
+        setPalette({ paperGrid: v });
       });
 
-      toggles.appendChild(lblBoard);
-      toggles.appendChild(lblHud);
+      toggles.appendChild(swBoard.el);
+      toggles.appendChild(swHud.el);
+      toggles.appendChild(swGrid.el);
       rightCol.appendChild(toggles);
 
       var footRow = el('div', 'up-foot-row');
-      var resetBtn = el('button', 'btn sm', 'Khôi phục mặc định');
+      var resetBtn = el('button', 'btn sm', '');
       resetBtn.type = 'button';
+      if (win.App && win.App.icon) resetBtn.appendChild(win.App.icon('refresh'));
+      resetBtn.appendChild(el('span', '', 'Khôi phục mặc định'));
       resetBtn.addEventListener('click', function () {
         resetPalette();
         picker.setHexSilent(activeChannel === 'secondary' ? DEFAULT_SECONDARY : DEFAULT_PRIMARY);
-        if (win.App && win.App.toast) win.App.toast('Đã khôi phục màu Bảng Xanh Lớp Học mặc định', 'ok');
+        if (win.App && win.App.toast) win.App.toast('Đã khôi phục giao diện Bảng Xanh Lớp Học mặc định', 'ok');
       });
       footRow.appendChild(resetBtn);
       rightCol.appendChild(footRow);
@@ -1034,13 +1262,17 @@
       wrap.appendChild(workbench);
 
       function syncUI(cfg) {
-        scopeText.textContent = 'Lưu riêng cho: ' + resolveActiveUserLabel();
+        syncModeUI();
+        scopeText.textContent = 'Lưu riêng: ' + resolveActiveUserLabel();
         chipPri.style.background = cfg.primary;
         chipSec.style.background = cfg.secondary;
+        codePri.textContent = cfg.primary;
+        codeSec.textContent = cfg.secondary;
         btnPri.setAttribute('aria-pressed', String(activeChannel === 'primary'));
         btnSec.setAttribute('aria-pressed', String(activeChannel === 'secondary'));
-        chkBoard.checked = cfg.boardTint !== false;
-        chkHud.checked = cfg.hudSync !== false;
+        swBoard.input.checked = cfg.boardTint !== false;
+        swHud.input.checked = cfg.hudSync !== false;
+        swGrid.input.checked = cfg.paperGrid !== false;
         resetBtn.disabled = !cfg.custom;
 
         presetBtns.forEach(function (b) {
@@ -1051,9 +1283,13 @@
           b.setAttribute('aria-pressed', String(isMatch));
         });
 
-        var derived = deriveThemeTokens(cfg, currentThemeMode());
+        var effMode = currentThemeMode();
+        var derived = deriveThemeTokens(cfg, effMode);
         contrastBadge.textContent = 'WCAG AA ' + derived.surfaceContrast.toFixed(1) + ':1';
-        contrastNote.textContent = 'Sáng: ' + derived.lightAccent + ' · Tối: ' + derived.darkAccent + ' (tự động cân bằng độ đọc rõ chữ & công thức Toán).';
+        contrastNote.textContent = (effMode === 'dark' ? 'Đang bật Tối' : 'Đang bật Sáng') +
+          ' · Sáng ' + derived.lightAccent + ' · Tối ' + derived.darkAccent;
+        miniHero.classList.toggle('is-untinted', cfg.boardTint === false);
+        sampleHud.classList.toggle('is-unsynced', cfg.hudSync === false);
         picker.setHexSilent(activeChannel === 'secondary' ? cfg.secondary : cfg.primary);
       }
 
@@ -1061,32 +1297,40 @@
       var unsub = onChange(function (nextCfg) {
         if (!wrap.isConnected && uiOpts.autoCleanup !== false) {
           unsub();
+          if (unsubTheme) unsubTheme();
           return;
         }
         syncUI(nextCfg);
       });
+      var unsubTheme = (win.App && win.App.onThemeChange) ? win.App.onThemeChange(function () {
+        if (!wrap.isConnected && uiOpts.autoCleanup !== false) {
+          unsubTheme();
+          return;
+        }
+        syncUI(getPalette());
+      }) : null;
 
       return wrap;
     }
 
     function card(uiOpts) {
       if (!win || !win.document) return null;
-      var box = el('div', 'card col');
+      var box = el('div', 'card col up-card-host');
       box.style.gap = '10px';
-      var title = el('h2', '', 'Màu sắc giao diện cá nhân');
+      var title = el('h2', '', 'Giao diện & Màu sắc cá nhân');
       title.style.margin = '0';
-      var sub = el('p', 'small muted', 'Chọn bảng màu học đường yêu thích hoặc tự pha màu riêng. Cấu hình được lưu độc lập cho từng tài khoản người dùng.');
+      var sub = el('p', 'small muted', 'Chuyển đổi Sáng / Tối / Tự động, chọn bảng màu học đường hoặc tự pha màu riêng. Toàn bộ bề mặt, công thức và Thế giới 3D sẽ đồng bộ hài hòa theo tài khoản của bạn.');
       sub.style.margin = '0';
       box.appendChild(title);
       box.appendChild(sub);
-      box.appendChild(buildCustomizerContent(Object.assign({ wide: false }, uiOpts || {})));
+      box.appendChild(buildCustomizerContent(Object.assign({ wide: true }, uiOpts || {})));
       return box;
     }
 
     function openModal() {
       if (!win || !win.App || !win.App.modal) return null;
       var content = buildCustomizerContent({ wide: true });
-      return win.App.modal('Tùy chỉnh màu sắc cá nhân', content, [
+      return win.App.modal('Giao diện & Màu sắc cá nhân', content, [
         { label: 'Xong', cls: 'pri' }
       ]);
     }
@@ -1096,8 +1340,8 @@
       var cfg = getPalette();
       var btn = el('button', 'hbtn up-hdr-btn' + (cfg.custom ? ' is-custom' : ''));
       btn.type = 'button';
-      btn.setAttribute('aria-label', 'Tùy chỉnh màu sắc cá nhân');
-      btn.setAttribute('data-tip', 'Màu sắc cá nhân');
+      btn.setAttribute('aria-label', 'Tùy chỉnh giao diện & màu sắc');
+      btn.setAttribute('data-tip', 'Giao diện & màu sắc');
       if (win.App && win.App.icon) btn.appendChild(win.App.icon('palette'));
       var dot = el('span', 'up-hdr-dot');
       dot.setAttribute('aria-hidden', 'true');
@@ -1112,8 +1356,8 @@
       if (!win || !win.document) return null;
       var box = el('div', 'up-world-box');
       var top = el('div', 'row sp');
-      top.appendChild(el('b', '', 'Màu sắc HUD & Giao diện cá nhân'));
-      var fullBtn = el('button', 'btn sm', 'Pha màu (#HEX / HSV)');
+      top.appendChild(el('b', '', 'Giao diện & Màu sắc HUD cá nhân'));
+      var fullBtn = el('button', 'btn sm', 'Tùy chỉnh đầy đủ');
       fullBtn.type = 'button';
       fullBtn.addEventListener('click', function () {
         openModal();
@@ -1178,11 +1422,16 @@
       deriveThemeTokens: deriveThemeTokens,
       storageKeyForUid: storageKeyForUid,
       resolveActiveUid: resolveActiveUid,
+      currentPageHex: currentPageHex,
       getPalette: getPalette,
       setPalette: setPalette,
       reset: resetPalette,
       resetPalette: resetPalette,
-      refreshTheme: function () { return applyToDocument(); },
+      refreshTheme: function () {
+        var d = applyToDocument();
+        notify(getPalette(), resolveActiveUid());
+        return d;
+      },
       applyToDocument: applyToDocument,
       syncActiveUser: syncActiveUser,
       syncFromProgressDoc: syncFromProgressDoc,

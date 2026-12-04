@@ -233,8 +233,9 @@ body.wd-solo .mc-stage {
   font-size: 0.84rem;
   font-weight: 800;
   border-radius: 999px;
-  background: rgba(37, 99, 235, 0.95);
-  border: 2px solid rgba(219, 234, 254, 0.80);
+  background: var(--mc-accent, rgba(37, 99, 235, 0.95));
+  border: 2px solid var(--mc-accent-border, rgba(219, 234, 254, 0.80));
+  color: var(--mc-accent-ink, #ffffff);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
   max-width: min(88vw, 440px);
   white-space: nowrap;

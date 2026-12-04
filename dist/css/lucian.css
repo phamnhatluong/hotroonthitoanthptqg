@@ -79,10 +79,30 @@
 }
 
 /* ==========================================================================
+   Lucian UX/UI Prompt #219 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#219
+   Circular-reveal dark mode transition (adapted via View Transitions API)
+   ========================================================================== */
+::view-transition-old(root),
+::view-transition-new(root){
+  animation:none;
+  mix-blend-mode:normal;
+}
+::view-transition-old(root){z-index:1}
+::view-transition-new(root){z-index:9999}
+@media (prefers-reduced-motion:reduce){
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+}
+
+/* ==========================================================================
    Lucian UX/UI Prompt #447 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#447
    Day–night dark mode toggle (adapted to compact header slot with proportional scale)
    ========================================================================== */
-.u447{position:relative;display:inline-flex;align-items:center;justify-content:center;width:66px;height:44px;flex:none}
+.u447{position:relative;display:inline-flex;align-items:center;justify-content:center;width:64px;height:44px;flex:none}
+@media (max-width:430px){
+  .u447{width:52px}
+  .u447 .u447-b{transform:scale(.305)}
+  .u447 .u447-b:active{transform:scale(.285)}
+}
 .u447-b{position:relative;width:176px;height:74px;padding:0;border:0;border-radius:37px;overflow:hidden;isolation:isolate;background:#4FA8F7;box-shadow:inset 0 3px 7px rgba(0,0,0,.28),inset 0 -1px 2px rgba(255,255,255,.25),0 0 0 1px rgba(0,0,0,.06),0 10px 24px -14px rgba(0,0,0,.42);transform:scale(.365);transform-origin:center;flex:none;transition:transform .45s var(--ux-spring)}
 .u447-b::after{content:"";position:absolute;inset:-26px -12px}
 .u447-b:active{transform:scale(.345)}
@@ -312,8 +332,8 @@ body.focus .toasts.u435{bottom:calc(var(--sab,0px) + 84px)}
 :root[data-theme="dark"] .u425-cd.hello{background:var(--sc-hero-bg,linear-gradient(145deg,#153A2B 0%,#102B20 62%,#0C2018 100%));box-shadow:0 0 0 1px rgba(244,246,240,.11) inset,0 18px 40px -16px rgba(0,0,0,.74);color:#F4F6F0}
 @media (min-width:640px){.u425-cd.hello{padding:26px 28px}}
 .u425-cd i.b{position:absolute;z-index:-2;border-radius:50%;filter:blur(34px);pointer-events:none;animation:u425-drift 12s ease-in-out infinite alternate}
-.u425-cd i.b1{width:220px;height:220px;left:-50px;top:-80px;background:rgba(167,243,208,.18)}
-.u425-cd i.b2{width:200px;height:200px;right:-40px;bottom:-90px;background:rgba(252,211,77,.14);animation-duration:15s;animation-delay:-6s}
+.u425-cd i.b1{width:220px;height:220px;left:-50px;top:-80px;background:var(--sc-hero-glow-1,rgba(167,243,208,.18))}
+.u425-cd i.b2{width:200px;height:200px;right:-40px;bottom:-90px;background:var(--sc-hero-glow-2,rgba(252,211,77,.14));animation-duration:15s;animation-delay:-6s}
 @keyframes u425-drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(30px,18px) scale(1.1)}100%{transform:translate(-14px,26px) scale(.94)}}
 .u425-gl{position:absolute;inset:0;z-index:-1;background:radial-gradient(220px circle at var(--mx,50%) var(--my,40%),rgba(255,254,250,.18),transparent 70%);opacity:0;pointer-events:none;transition:opacity .4s}
 .u425-cd:hover .u425-gl{opacity:1}
@@ -322,7 +342,7 @@ body.focus .toasts.u435{bottom:calc(var(--sab,0px) + 84px)}
 .u425-cd p{color:rgba(255,254,250,.92);max-width:62ch;margin:0}
 .u425-go{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border:0;border-radius:999px;background:#FFFEFA;color:var(--sc-hero-btn-fg,#134631);font-size:15px;font-weight:800;text-decoration:none;box-shadow:0 6px 16px -6px rgba(0,0,0,.35),inset 0 -2px 0 rgba(36,30,20,.10);overflow:hidden;transition:transform .5s cubic-bezier(.22,1,.36,1),box-shadow .3s}
 :root[data-theme="dark"] .u425-go{background:#F4F6F0;color:var(--sc-hero-btn-fg,#113D2B)}
-.u425-go::before{content:"";position:absolute;top:0;bottom:0;left:-60%;width:50%;background:linear-gradient(100deg,transparent,rgba(167,243,208,.45),transparent);transform:skewX(-20deg);animation:u425-shine 3.4s ease-in-out infinite}
+.u425-go::before{content:"";position:absolute;top:0;bottom:0;left:-60%;width:50%;background:var(--sc-hero-shine,linear-gradient(100deg,transparent,rgba(167,243,208,.42),transparent));transform:skewX(-20deg);animation:u425-shine 3.4s ease-in-out infinite}
 @keyframes u425-shine{0%,62%{left:-60%}100%{left:130%}}
 .u425-go:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 12px 24px -10px rgba(0,0,0,.44);color:var(--sc-hero-btn-fg,#134631)}
 .u425-go:active{transform:scale(.95);transition-duration:.12s}

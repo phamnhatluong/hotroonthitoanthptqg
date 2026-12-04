@@ -173,3 +173,48 @@ test('Firebase progress normalization & cloud timestamp reconciliation work clea
   assert.equal(env.mgr.getPalette().custom, false);
   assert.equal(env.styleMap.get('--ux-accent'), undefined);
 });
+
+test('Full surface harmonization, paperGrid toggle, refreshTheme listener sync, and mt_palette_boot cache', () => {
+  const env = createMockEnv('dark');
+  const { localStorage, rootEl, styleMap, mgr } = env;
+  env.win.App.state.user = { uid: 'uid_harmony', name: 'Harmony' };
+  mgr.syncActiveUser('uid_harmony');
+
+  const events = [];
+  mgr.onChange((cfg) => events.push(cfg));
+
+  // Pick Phượng Đỏ (#BE123C) with paperGrid disabled
+  mgr.setPalette({ primary: '#BE123C', secondary: '#B45309', paperGrid: false });
+  assert.equal(rootEl.getAttribute('data-paper-grid'), 'off');
+
+  // Dark surfaces must harmonize with crimson hue instead of staying forest-green (#0F1915 / #16241E)
+  const darkPage = styleMap.get('--ux-page');
+  const darkSurface = styleMap.get('--ux-surface');
+  assert.ok(darkPage && darkPage !== '#0F1915', `Expected harmonized dark --ux-page, got ${darkPage}`);
+  assert.ok(darkSurface && darkSurface !== '#16241E', `Expected harmonized dark --ux-surface, got ${darkSurface}`);
+  assert.ok(MTUserPalette.contrastRatio(styleMap.get('--ux-ink'), darkPage) >= 12.0);
+  assert.ok(MTUserPalette.contrastRatio(styleMap.get('--ux-accent'), darkSurface) >= 4.7);
+
+  // Zero-FOUC boot cache must store precomputed light & dark variable maps
+  const bootRaw = localStorage.getItem('mt_palette_boot');
+  assert.ok(bootRaw, 'Expected mt_palette_boot cache in localStorage');
+  const boot = JSON.parse(bootRaw);
+  assert.equal(boot.presetId, 'phuong-do');
+  assert.equal(boot.paperGrid, false);
+  assert.equal(boot.darkBg, darkPage);
+  assert.ok(boot.light['--ux-page'] && boot.dark['--ux-page']);
+
+  // Switching to Light theme and calling refreshTheme() must update harmonized surfaces AND notify listeners
+  const countBefore = events.length;
+  rootEl.setAttribute('data-theme', 'light');
+  const lightDerived = mgr.refreshTheme();
+  assert.equal(events.length, countBefore + 1, 'refreshTheme() should notify onChange listeners');
+  assert.equal(styleMap.get('--ux-page'), boot.lightBg);
+  assert.ok(lightDerived.surfaceContrast >= 4.5);
+
+  // Reset clears data-paper-grid, harmonized surface vars, and mt_palette_boot cache
+  mgr.reset();
+  assert.equal(rootEl.getAttribute('data-paper-grid'), null);
+  assert.equal(styleMap.get('--ux-page'), undefined);
+  assert.equal(localStorage.getItem('mt_palette_boot'), null);
+});

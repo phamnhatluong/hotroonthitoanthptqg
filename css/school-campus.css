@@ -30,12 +30,13 @@ body::after {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M0 27.5H28' stroke='%231B5E43' stroke-opacity='.055'/%3E%3C/svg%3E");
-  background-repeat: repeat;
+  background-image: linear-gradient(to bottom, transparent 27px, var(--grid-ink, rgba(27, 94, 67, 0.052)) 27px);
+  background-size: 100% 28px;
+  transition: opacity 0.25s ease;
 }
 
-:root[data-theme="dark"] body::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M0 27.5H28' stroke='%236EE7B7' stroke-opacity='.045'/%3E%3C/svg%3E");
+:root[data-paper-grid="off"] body::after {
+  opacity: 0 !important;
 }
 
 body.wd-solo::after,

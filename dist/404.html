@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#F7F8F5" id="tc">
-<script>(function(){try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t);document.getElementById("tc").content=t==="dark"?"#0F1915":"#F7F8F5";if(localStorage.getItem("sbc")==="1")document.documentElement.setAttribute("data-sbc","1")}catch(e){}})()</script>
+<script>(function(){try{var d=document.documentElement,p=localStorage.getItem("theme_pref")||localStorage.getItem("theme"),t=(p==="dark"||p==="light")?p:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");d.setAttribute("data-theme",t);var tc=t==="dark"?"#0F1915":"#F7F8F5",raw=localStorage.getItem("mt_palette_boot");if(raw){var b=JSON.parse(raw),v=b&&b[t];if(v){d.setAttribute("data-user-palette",b.presetId||"custom");if(b.paperGrid===false)d.setAttribute("data-paper-grid","off");for(var k in v)if(Object.prototype.hasOwnProperty.call(v,k))d.style.setProperty(k,v[k]);tc=(t==="dark"?b.darkBg:b.lightBg)||tc}}document.getElementById("tc").content=tc;if(localStorage.getItem("sbc")==="1")d.setAttribute("data-sbc","1")}catch(e){}})()</script>
 <title>MathTutor – Học Toán từ con số 0</title>
 <meta name="description" content="Tạo đề thi thử Toán THPT, luyện theo dạng và học giải Toán từng bước.">
 <link rel="icon" type="image/png" href="avt.png?v=2">
@@ -14,16 +14,16 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lora:ital,wght@0,600;0,700;1,600&display=swap">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="css/app.css?v=lu2">
-<link rel="stylesheet" href="css/nd.css?v=ux2">
-<link rel="stylesheet" href="css/eco.css?v=w2">
-<link rel="stylesheet" href="css/world-hud.css?v=up1">
-<link rel="stylesheet" href="css/mobile.css?v=up1">
-<link rel="stylesheet" href="css/lucian.css?v=up1">
-<link rel="stylesheet" href="css/ui-upgrade.css?v=sc2">
+<link rel="stylesheet" href="css/nd.css?v=up2">
+<link rel="stylesheet" href="css/eco.css?v=up2">
+<link rel="stylesheet" href="css/world-hud.css?v=up2">
+<link rel="stylesheet" href="css/mobile.css?v=up2">
+<link rel="stylesheet" href="css/lucian.css?v=up2">
+<link rel="stylesheet" href="css/ui-upgrade.css?v=up2">
 <link rel="stylesheet" href="css/materials.css?v=ux1">
 <link rel="stylesheet" href="css/study-rooms.css?v=sc2">
-<link rel="stylesheet" href="css/school-campus.css?v=up1">
-<link rel="stylesheet" href="css/user-palette.css?v=up1">
+<link rel="stylesheet" href="css/school-campus.css?v=up2">
+<link rel="stylesheet" href="css/user-palette.css?v=up2">
 </head>
 <body>
 <noscript><p style="padding:16px">Trang web cần bật JavaScript.</p></noscript>
@@ -43,16 +43,16 @@
 <script src="js/mathexpr.js?v=ui2"></script>
 <script src="js/casio-engine.js?v=ui2"></script>
 <script src="js/render.js?v=ui2"></script>
-<script src="js/lucian-ui.js?v=sc1"></script>
-<script src="js/core.js?v=up1"></script>
-<script src="js/mt-user-palette.js?v=up1"></script>
+<script src="js/lucian-ui.js?v=up2"></script>
+<script src="js/core.js?v=up2"></script>
+<script src="js/mt-user-palette.js?v=up2"></script>
 <script src="js/figure.js?v=nd7"></script>
 <script src="js/question.js?v=ux1"></script>
 <script src="js/v-home.js?v=sc1"></script>
 <script src="js/v-learn.js?v=ux1"></script>
 <script src="js/v-exam.js?v=mat3"></script>
 <script src="js/v-tutor.js?v=ux1"></script>
-<script src="js/v-misc.js?v=up1"></script>
+<script src="js/v-misc.js?v=up2"></script>
 <script src="js/v-casio-sim.js?v=ui2"></script>
 <script src="js/v-admin.js?v=ux2"></script>
 <script src="cloud-config.js?v=nd1"></script>
@@ -77,7 +77,7 @@
 <script src="js/mt-econ.js?v=e1"></script>
 <script src="js/mt-study-core.js?v=stu3"></script>
 <script src="js/mt-curriculum.js?v=stu3"></script>
-<script src="js/firebaseProgressService.js?v=up1"></script>
+<script src="js/firebaseProgressService.js?v=up2"></script>
 <script src="js/mt-custom-materials.js?v=mat3"></script>
 <script src="js/mt-persistence.js?v=mat3"></script>
 <script src="js/v-block-models.js?v=stu3"></script>
