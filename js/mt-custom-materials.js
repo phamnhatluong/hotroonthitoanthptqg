@@ -23,7 +23,8 @@
   var FORMAT_LABELS = {
     mcq: 'Phần I · Nhiều lựa chọn',
     tf: 'Phần II · Đúng/Sai (4 ý)',
-    short: 'Phần III · Trả lời ngắn'
+    short: 'Phần III · Trả lời ngắn',
+    essay: 'Phần IV · Tự luận'
   };
 
   var LEVEL_LABELS = {
@@ -36,7 +37,8 @@
   var DEFAULT_POINTS_BY_FORMAT = {
     mcq: 0.25,
     tf: 1.0,
-    short: 0.5
+    short: 0.5,
+    essay: 1.0
   };
 
   var TOPIC_INFERENCE_RULES = [
@@ -172,59 +174,321 @@
     return { level: level, cleanedText: cleaned };
   }
 
-  function parseAnswerKeySection(fullText) {
+  function parseQuickAnswerSheet(rawKeyText) {
     var mcqAnswers = {};
     var tfAnswers = {};
     var shortAnswers = {};
+    var essayRubrics = {};
+    var essayPoints = {};
 
-    var keyMatch = /(?:^|\n)\s*(?:BẢNG ĐÁP ÁN|ĐÁP ÁN THAM KHẢO|HƯỚNG DẪN CHẤM|ĐÁP ÁN PHẦN\s*[I1V]*)([^\n]*)\n([\s\S]*)$/i.exec(fullText);
-    if (!keyMatch) return { bodyText: fullText, mcqAnswers: mcqAnswers, tfAnswers: tfAnswers, shortAnswers: shortAnswers };
+    var text = String(rawKeyText || '').replace(/\r\n/g, '\n');
+    if (!text.trim()) {
+      return { mcqAnswers: mcqAnswers, tfAnswers: tfAnswers, shortAnswers: shortAnswers, essayRubrics: essayRubrics, essayPoints: essayPoints };
+    }
 
-    var headerHint = (keyMatch[0].split('\n')[0] || '').toLowerCase();
-    var bodyText = fullText.slice(0, keyMatch.index).trim();
-    var keyBlock = keyMatch[2] || '';
+    var activeSection = 'mcq';
+    if (/^\s*phần\s*(?:ii|2)\b/i.test(text)) activeSection = 'tf';
+    else if (/^\s*phần\s*(?:iii|3)\b/i.test(text)) activeSection = 'short';
+    else if (/^\s*phần\s*(?:iv|4)\b|tự luận/i.test(text)) activeSection = 'essay';
 
-    var activeSection = /phần\s*ii\b/i.test(headerHint) ? 'tf' : /phần\s*iii\b/i.test(headerHint) ? 'short' : 'mcq';
-    var lines = keyBlock.split(/\r?\n/);
-    lines.forEach(function (ln) {
-      if (/phần\s*i\b(?!i)/i.test(ln)) activeSection = 'mcq';
-      else if (/phần\s*ii\b(?!i)/i.test(ln)) activeSection = 'tf';
-      else if (/phần\s*iii\b/i.test(ln)) activeSection = 'short';
+    var currentEssayQ = 0;
+    var lines = text.split('\n');
 
-      // Match e.g. 1.B, 2-C, Câu 3: A
-      var reMcq = /(?:Câu\s*)?(\d{1,3})\s*[.:\-)\s]\s*([ABCD])\b/gi;
-      var m;
-      if (activeSection === 'mcq') {
-        while ((m = reMcq.exec(ln))) {
-          mcqAnswers[Number(m[1])] = 'ABCD'.indexOf(m[2].toUpperCase());
-        }
+    for (var li = 0; li < lines.length; li++) {
+      var ln = lines[li].trim();
+      if (!ln) continue;
+
+      var secHdrMatch = /^(?:bảng\s*đáp\s*án\s*)?(?:phần\s*(iv|iii|ii|i|[1-4])\b|(?:câu\s*)?(tự luận|trả lời ngắn|đúng\s*[\/,\-]?\s*sai))/i.exec(ln);
+      if (secHdrMatch) {
+        var tagTok = (secHdrMatch[1] || secHdrMatch[2] || '').toLowerCase();
+        if (/^(?:iv|4)|tự luận/.test(tagTok)) activeSection = 'essay';
+        else if (/^(?:iii|3)|trả lời ngắn/.test(tagTok)) activeSection = 'short';
+        else if (/^(?:ii|2)|đúng/.test(tagTok)) activeSection = 'tf';
+        else activeSection = 'mcq';
+        currentEssayQ = 0;
+        var inlineTail = /(?:Câu\s*\d|\b\d{1,2}\s*[.:\-)ABCD])/i.exec(ln.slice(secHdrMatch[0].length));
+        if (!inlineTail) continue;
+        ln = ln.slice(secHdrMatch[0].length + inlineTail.index).trim();
       }
-      // Match TF e.g. 1: Đ-S-Đ-S or 1. TFFT
-      var reTf = /(?:Câu\s*)?(\d{1,3})\s*[.:\-]\s*([ĐDSSTF](?:\s*[-,;]\s*[ĐDSSTF]){3}|[TFĐS]{4})/gi;
-      while ((m = reTf.exec(ln))) {
-        var rawTf = m[2].replace(/[\s\-,;]/g, '').toUpperCase();
-        if (rawTf.length === 4) {
-          tfAnswers[Number(m[1])] = rawTf.split('').map(function (ch) { return ch === 'Đ' || ch === 'D' || ch === 'T'; });
+
+      if (activeSection === 'essay') {
+        var mEq = /^Câu\s*(\d{1,2})\s*(?:\(\s*([\d.,]+)\s*điểm\s*\))?/i.exec(ln);
+        if (mEq) {
+          currentEssayQ = Number(mEq[1]);
+          if (mEq[2]) {
+            var pVal = Number(String(mEq[2]).replace(',', '.'));
+            if (pVal > 0) essayPoints[currentEssayQ] = pVal;
+          }
+          if (!essayRubrics[currentEssayQ]) essayRubrics[currentEssayQ] = [];
+          var restEq = ln.slice(mEq[0].length).replace(/^[:.\-\s]+/, '').trim();
+          if (restEq) essayRubrics[currentEssayQ].push(restEq);
+        } else if (currentEssayQ > 0 && !/^tổng\s*điểm|^nội dung cần đạt/i.test(ln)) {
+          essayRubrics[currentEssayQ].push(ln);
         }
+        continue;
       }
+
+      // 1. TF multi-question line e.g. "Câu 1. a S b Đ c Đ d S   Câu 2. a Đ b Đ c S d S"
+      var hasTfABCD = /[aA]\s*[).:\-]?\s*(?:Đúng|Sai|[ĐDSTF])\s*[,;|]?\s*[bB]\s*[).:\-]?\s*(?:Đúng|Sai|[ĐDSTF])/i.test(ln);
+      if (activeSection === 'tf' || hasTfABCD) {
+        var reTfVerbose = /(?:Câu\s*)?(\d{1,3})\s*[.:\-)]?\s*[aA]\s*[).:\-]?\s*(Đúng|Sai|[ĐDSTF])[\s,;|]*[bB]\s*[).:\-]?\s*(Đúng|Sai|[ĐDSTF])[\s,;|]*[cC]\s*[).:\-]?\s*(Đúng|Sai|[ĐDSTF])[\s,;|]*[dD]\s*[).:\-]?\s*(Đúng|Sai|[ĐDSTF])/gi;
+        var mv;
+        var matchedVerbose = false;
+        while ((mv = reTfVerbose.exec(ln))) {
+          matchedVerbose = true;
+          tfAnswers[Number(mv[1])] = [mv[2], mv[3], mv[4], mv[5]].map(function (tk) {
+            var u = tk.toUpperCase();
+            return u === 'Đ' || u === 'D' || u === 'T' || u === 'ĐÚNG';
+          });
+        }
+        if (!matchedVerbose) {
+          var reTfCompact = /(?:Câu\s*)?(\d{1,3})\s*[.:\-)]\s*([ĐDSSTF](?:\s*[-,;/]\s*[ĐDSSTF]){3}|[TFĐDS]{4})\b/gi;
+          var mc;
+          while ((mc = reTfCompact.exec(ln))) {
+            var rawTf = mc[2].replace(/[\s\-,;/]/g, '').toUpperCase();
+            if (rawTf.length === 4) {
+              tfAnswers[Number(mc[1])] = rawTf.split('').map(function (ch) { return ch === 'Đ' || ch === 'D' || ch === 'T'; });
+            }
+          }
+        }
+        if (activeSection === 'tf') continue;
+      }
+
+      // 2. Short answer line e.g. "Câu 1. 750   Câu 2. 7,46" or spaced answer-grid boxes "Câu 2: 7 , 4 6"
       if (activeSection === 'short') {
-        var reSh = /(?:Câu\s*)?(\d{1,3})\s*[.:\-]\s*([-+]?\d+(?:[.,]\d+)?(?:\/\d+)?)/gi;
-        while ((m = reSh.exec(ln))) {
-          shortAnswers[Number(m[1])] = m[2].replace(',', '.');
+        var reSh = /(?:Câu\s*)?(\d{1,3})\s*(?:[.:\-)]|\s+)\s*([-+]?\d(?:[\d.,\/]|\s(?=\s*[\d.,\/](?!\s*[.:\-)])))*)(?=\s+Câu\b|\s+\d{1,3}\s*[.:\-)]|\s*$)/gi;
+        var ms;
+        while ((ms = reSh.exec(ln))) {
+          var normSh = ms[2].replace(/\s+/g, '').replace(/\.+$/, '').replace(',', '.');
+          if (/^[-+]?\d+(?:\.\d+)?(?:\/\d+)?$/.test(normSh)) {
+            shortAnswers[Number(ms[1])] = normSh;
+          }
+        }
+        continue;
+      }
+
+      // 3. MCQ compact & table formats: "1.A 2.C", "1A 2C 3D", or 2-row table ("1 | 2 | 3" + "A | C | D")
+      if (activeSection === 'mcq') {
+        var numRow = ln.replace(/\|/g, ' ').trim().split(/\s+/);
+        if (numRow.length >= 3 && numRow.every(function (t) { return /^\d{1,3}$/.test(t); }) && li + 1 < lines.length) {
+          var nextRow = lines[li + 1].replace(/\|/g, ' ').trim().split(/\s+/);
+          if (nextRow.length === numRow.length && nextRow.every(function (t) { return /^[ABCD]$/i.test(t); })) {
+            numRow.forEach(function (nStr, idx) {
+              mcqAnswers[Number(nStr)] = 'ABCD'.indexOf(nextRow[idx].toUpperCase());
+            });
+            li++;
+            continue;
+          }
+        }
+        var reMcq = /(?:Câu\s*)?(\d{1,3})\s*(?:[.:\-)\s]\s*([ABCD])|([ABCD]))(?=\b|\s|$|[,;|])/gi;
+        var mm;
+        while ((mm = reMcq.exec(ln))) {
+          var letChar = (mm[2] || mm[3] || '').toUpperCase();
+          if (letChar) mcqAnswers[Number(mm[1])] = 'ABCD'.indexOf(letChar);
         }
       }
-    });
+    }
 
-    return { bodyText: bodyText, mcqAnswers: mcqAnswers, tfAnswers: tfAnswers, shortAnswers: shortAnswers };
+    return {
+      mcqAnswers: mcqAnswers,
+      tfAnswers: tfAnswers,
+      shortAnswers: shortAnswers,
+      essayRubrics: essayRubrics,
+      essayPoints: essayPoints
+    };
   }
 
-  function parseSingleQuestionBlock(blockText, qNo, sectionFormat, answerMaps, defaultGrade) {
+  function splitByExamSections(text) {
+    var chunks = [];
+    var secRe = /(?:^|\n)\s*(PHẦN\s+(?:I{1,3}|IV|[1-4])\b[^\n]*)/gi;
+    var secMatches = [];
+    var sm;
+    while ((sm = secRe.exec(text))) {
+      secMatches.push({ index: sm.index, header: sm[1], bodyStart: secRe.lastIndex });
+    }
+    if (secMatches.length) {
+      secMatches.forEach(function (sec, idx) {
+        var end = idx + 1 < secMatches.length ? secMatches[idx + 1].index : text.length;
+        var h = sec.header.toLowerCase();
+        var fmt = /tự luận|phần\s+(?:iv|4)\b/i.test(h)
+          ? 'essay'
+          : /đúng\s*[\/,\-]?\s*sai|phần\s+(?:ii|2)\b/i.test(h)
+            ? 'tf'
+            : /trả lời ngắn|phần\s+(?:iii|3)\b/i.test(h)
+              ? 'short'
+              : 'mcq';
+        chunks.push({ format: fmt, header: sec.header, text: text.slice(sec.bodyStart, end) });
+      });
+    } else {
+      chunks.push({ format: null, header: '', text: text });
+    }
+    return chunks;
+  }
+
+  function extractDetailedSolutionsBlock(solText) {
+    var details = { mcq: {}, tf: {}, short: {}, essay: {} };
+    if (!solText || !solText.trim()) return details;
+
+    var chunks = splitByExamSections(solText);
+    chunks.forEach(function (chunk) {
+      var qRe = /(?:^|\n)\s*(?:Câu|Bài)\s*(\d{1,3})\s*(?:\([^)]*điểm\))?\s*[.:)\-]?\s*/gi;
+      var qMatches = [];
+      var qm;
+      while ((qm = qRe.exec(chunk.text))) {
+        qMatches.push({ qNo: Number(qm[1]), start: qm.index, contentStart: qRe.lastIndex });
+      }
+      qMatches.forEach(function (qItem, i) {
+        var endPos = i + 1 < qMatches.length ? qMatches[i + 1].start : chunk.text.length;
+        var rawBlock = chunk.text.slice(qItem.contentStart, endPos).trim();
+        if (!rawBlock) return;
+        var fmt = chunk.format || 'mcq';
+        var solMd = '';
+        var solM = /(?:^|\n)\s*(?:Lời giải|Hướng dẫn(?:\s*giải|\s*chấm)?)\s*[:.]?\s*([\s\S]*)$/i.exec(rawBlock);
+        if (solM) {
+          solMd = solM[1].replace(/\s*\.{4,}\s*□?\s*$/gm, '').trim();
+        } else {
+          solMd = rawBlock.replace(/\s*\.{4,}\s*□?\s*$/gm, '').trim();
+        }
+        var entry = { solutionMd: solMd };
+
+        // Extract MCQ answer e.g. "Chọn đáp án A" or "Chọn A"
+        var mChoose = /Chọn(?:\s+đáp\s+án)?\s+([ABCD])\b/i.exec(rawBlock);
+        if (mChoose) entry.mcqCorrect = 'ABCD'.indexOf(mChoose[1].toUpperCase());
+
+        // Extract TF answer e.g. "Chọn đáp án a sai | b đúng | c đúng | d sai" or per-line "a) S ... b) Đ ..."
+        var mTfChoose = /Chọn\s+đáp\s+án\s+[aA]\s*(đúng|sai|[ĐDS])[\s|\f,;-]+[bB]\s*(đúng|sai|[ĐDS])[\s|\f,;-]+[cC]\s*(đúng|sai|[ĐDS])[\s|\f,;-]+[dD]\s*(đúng|sai|[ĐDS])/i.exec(rawBlock);
+        if (mTfChoose) {
+          entry.tfTruth = [mTfChoose[1], mTfChoose[2], mTfChoose[3], mTfChoose[4]].map(function (v) {
+            return /^(đúng|đ|d)$/i.test(v.trim());
+          });
+        } else if (fmt === 'tf' && solMd) {
+          var tfLines = [null, null, null, null];
+          ['a', 'b', 'c', 'd'].forEach(function (lt, li) {
+            var reLine = new RegExp('(?:^|\\n)\\s*' + lt + '\\)\\s*(Đúng|Sai|[ĐS])\\b', 'i');
+            var ml = reLine.exec(solMd);
+            if (ml) tfLines[li] = /^(đúng|đ)$/i.test(ml[1]);
+          });
+          if (tfLines.every(function (x) { return typeof x === 'boolean'; })) {
+            entry.tfTruth = tfLines;
+          }
+        }
+
+        // Extract Short answer e.g. "Đáp án: 7 , 4 6" or "Đáp án: 7,46"
+        var mShAll = rawBlock.match(/Đáp\s*(?:án|số)\s*[:.]?\s*([-+]?\d[\d\s,.\/]*)/gi);
+        if (mShAll && mShAll.length) {
+          var lastSh = mShAll[mShAll.length - 1].replace(/^Đáp\s*(?:án|số)\s*[:.]?\s*/i, '');
+          var collapsed = lastSh.replace(/\s+/g, '').replace(/\.+$/, '').replace(',', '.');
+          if (/^[-+]?\d+(?:\.\d+)?(?:\/\d+)?$/.test(collapsed)) {
+            entry.shortAnswer = collapsed;
+          }
+        }
+
+        if (!details[fmt]) details[fmt] = {};
+        details[fmt][qItem.qNo] = entry;
+      });
+    });
+    return details;
+  }
+
+  function parseAnswerKeySection(fullText) {
+    var working = String(fullText || '');
+    var detailedSolutions = { mcq: {}, tf: {}, short: {}, essay: {} };
+
+    // 1. Detect trailing "LỜI GIẢI CHI TIẾT (VÀ HƯỚNG DẪN CHẤM)" section when Exam Questions exist above it
+    var detMatch = /(?:^|\n)\s*(?:LỜI GIẢI CHI TIẾT(?:\s+VÀ\s+HƯỚNG\s+DẪN\s+CHẤM)?|HƯỚNG DẪN GIẢI CHI TIẾT)([^\n]*)\n([\s\S]*)$/i.exec(working);
+    if (detMatch) {
+      var beforeDet = working.slice(0, detMatch.index).trim();
+      if (/(?:^|\n)\s*(?:Câu|Bài)\s*\d+\s*[.:)\-]/i.test(beforeDet)) {
+        detailedSolutions = extractDetailedSolutionsBlock(detMatch[2] || '');
+        working = beforeDet;
+      }
+    }
+
+    // 2. Detect "BẢNG ĐÁP ÁN (VÀ THANG ĐIỂM)" section
+    var keyMatch = /(?:^|\n)\s*(?:BẢNG ĐÁP ÁN|ĐÁP ÁN VÀ THANG ĐIỂM|ĐÁP ÁN THAM KHẢO|HƯỚNG DẪN CHẤM|ĐÁP ÁN PHẦN\s*[I1V]*)([^\n]*)\n([\s\S]*)$/i.exec(working);
+    if (!keyMatch) {
+      return {
+        bodyText: working,
+        mcqAnswers: {},
+        tfAnswers: {},
+        shortAnswers: {},
+        essayRubrics: {},
+        essayPoints: {},
+        detailedSolutions: detailedSolutions
+      };
+    }
+
+    var bodyText = working.slice(0, keyMatch.index).trim();
+    var fullKeyBlock = (keyMatch[0].split('\n')[0] || '') + '\n' + (keyMatch[2] || '');
+    var parsedSheet = parseQuickAnswerSheet(fullKeyBlock);
+    parsedSheet.bodyText = bodyText;
+    parsedSheet.detailedSolutions = detailedSolutions;
+    return parsedSheet;
+  }
+
+  function cleanExtractedExamText(rawText) {
+    var s = String(rawText || '')
+      .replace(/\r\n/g, '\n')
+      .replace(/\u00a0/g, ' ')
+      .replace(/\f/g, ' ');
+
+    // Remove standalone page numbers & trailing dotted square lines from LaTeX/PDF exams
+    s = s
+      .replace(/^\s*(?:Trang\s+\d+(?:\s*\/\s*\d+)?|\d{1,2})\s*$/gm, '')
+      .replace(/\s*(?:\.\s*){6,}□?\s*$/gm, '')
+      .replace(/^\s*[-—–]*\s*HẾT\s*[-—–]*\s*$/gim, '');
+
+    // Repair Word/MathType exported PDF vector arrow glyphs (e.g. "uuu\nAB" or "−−→AB")
+    s = s
+      .replace(/(?:^|\s)(?:u{3,5}|−{1,3}→|⎯+→)\s*\n?\s*([A-Z][A-Z0-9'′]{1,5})/g, ' $\\overrightarrow{$1}$')
+      .replace(/−\s*∞/g, '-\\infty')
+      .replace(/\+\s*∞/g, '+\\infty');
+
+    // Repair 2-column PDF baseline shift where option content sits on the line immediately above bare "A.   B." or "C.   D."
+    var lines = s.split('\n');
+    var fixedLines = [];
+    for (var i = 0; i < lines.length; i++) {
+      var cur = lines[i];
+      var mPair = /^\s*([ABCD])\s*[.)]\s{2,}([ABCD])\s*[.)]\s*$/.exec(cur);
+      if (mPair && fixedLines.length > 0) {
+        var prev = fixedLines[fixedLines.length - 1].trim();
+        var parts = prev.split(/\s{2,}/);
+        if (parts.length === 2 && !/^(?:Câu|Bài|PHẦN)\b/i.test(prev) && !/^[ABCD]\s*[.)]/.test(prev)) {
+          fixedLines[fixedLines.length - 1] = mPair[1] + '. ' + parts[0].trim() + '   ' + mPair[2] + '. ' + parts[1].trim();
+          continue;
+        }
+      }
+      var mSingle = /^\s*([ABCD])\s*[.)]\s*$/.exec(cur);
+      if (mSingle && fixedLines.length > 0) {
+        var prevS = fixedLines[fixedLines.length - 1].trim();
+        if (prevS && prevS.length < 90 && !/^(?:Câu|Bài|PHẦN)\b/i.test(prevS) && !/^[ABCD]\s*[.)]/.test(prevS)) {
+          fixedLines[fixedLines.length - 1] = mSingle[1] + '. ' + prevS;
+          continue;
+        }
+      }
+      fixedLines.push(cur);
+    }
+    return fixedLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  function parseSingleQuestionBlock(blockText, qNo, sectionFormat, answerMaps, defaultGrade, extraOpts) {
+    extraOpts = extraOpts || {};
     var raw = normalizeMathDelimiters(blockText).trim();
     if (!raw) return null;
 
+    // Extract embedded DOCX image marker if present e.g. [[DOCX_IMG_1]]
+    var attachedFig = null;
+    var imgMap = extraOpts.extractedImagesMap || {};
+    raw = raw.replace(/\[\[DOCX_IMG_(\d+)\]\]/g, function (_, idxStr) {
+      if (!attachedFig && imgMap[idxStr]) {
+        attachedFig = { kind: 'image', src: imgMap[idxStr], alt: 'Hình minh họa câu ' + qNo };
+      }
+      return '';
+    }).trim();
+
     // Extract Lời giải / Hướng dẫn giải if present
     var solutionMd = '';
-    var solMatch = /(?:^|\n)\s*(?:Lời giải|Hướng dẫn(?:\s*giải)?|Giải)\s*[:.]?\s*([\s\S]*)$/i.exec(raw);
+    var solMatch = /(?:^|\n)\s*(?:Lời giải|Hướng dẫn(?:\s*giải|\s*chấm)?|Giải)\s*[:.]?\s*([\s\S]*)$/i.exec(raw);
     if (solMatch) {
       solutionMd = solMatch[1].trim();
       raw = raw.slice(0, solMatch.index).trim();
@@ -238,25 +502,56 @@
       raw = raw.slice(0, ansMatch.index).trim();
     }
 
-    // Detect if block has a) b) c) d) statements -> TF, or A. B. C. D. -> MCQ, else Short Answer
+    // Detect if block has a) b) c) d) statements -> TF, or A. B. C. D. -> MCQ, or Essay, else Short Answer
     var hasAbcdStatements = /(?:^|\n)\s*\*?[aA]\)\s+/.test(raw) && /(?:^|\n)\s*\*?[bB]\)\s+/.test(raw) && /(?:^|\n)\s*\*?[cC]\)\s+/.test(raw) && /(?:^|\n)\s*\*?[dD]\)\s+/.test(raw);
     var hasMcqChoices = /(?:^|\s|\n)\*{0,2}[A]\s*[.)]\s+/.test(raw) && /(?:^|\s|\n)\*{0,2}[B]\s*[.)]\s+/.test(raw) && /(?:^|\s|\n)\*{0,2}[C]\s*[.)]\s+/.test(raw) && /(?:^|\s|\n)\*{0,2}[D]\s*[.)]\s+/.test(raw);
 
     var type = sectionFormat || (hasAbcdStatements ? 'tf' : hasMcqChoices ? 'mcq' : 'short');
-    if (hasAbcdStatements) type = 'tf';
-    else if (hasMcqChoices && sectionFormat !== 'tf') type = 'mcq';
+    if (sectionFormat === 'essay') {
+      type = 'essay';
+    } else if (hasAbcdStatements) {
+      type = 'tf';
+    } else if (hasMcqChoices && sectionFormat !== 'tf') {
+      type = 'mcq';
+    }
+
+    // Merge detailed solution entry from trailing LỜI GIẢI CHI TIẾT section if available
+    var detMap = (answerMaps && answerMaps.detailedSolutions && answerMaps.detailedSolutions[type]) || {};
+    var detEntry = detMap[qNo] || null;
+    if (!solutionMd && detEntry && detEntry.solutionMd) {
+      solutionMd = detEntry.solutionMd;
+    }
+    if (!solutionMd && type === 'essay' && answerMaps && answerMaps.essayRubrics && answerMaps.essayRubrics[qNo]) {
+      solutionMd = answerMaps.essayRubrics[qNo].join('\n');
+    }
 
     var lvParsed = parseCognitiveLevelTag(raw, type);
     var workText = lvParsed.cleanedText;
     var level = lvParsed.level;
 
     var solutionSteps = solutionMd
-      ? [{ no: 1, title: 'Lời giải chi tiết', md: solutionMd }]
+      ? [{ no: 1, title: type === 'essay' ? 'Hướng dẫn chấm & Lời giải' : 'Lời giải chi tiết', md: solutionMd }]
       : [{ no: 1, title: 'Hướng dẫn giải', md: 'Xem lại kiến thức trọng tâm và kiểm tra đáp án của câu hỏi.' }];
+
+    if (type === 'essay') {
+      var infEs = inferTopicAndLesson(workText, defaultGrade);
+      var esPts = (answerMaps && answerMaps.essayPoints && answerMaps.essayPoints[qNo]) || DEFAULT_POINTS_BY_FORMAT.essay;
+      return {
+        id: 'q_es_' + qNo + '_' + hashId(workText),
+        type: 'essay',
+        level: level || 3,
+        lessonCode: infEs.lessonCode,
+        topic: infEs.topic,
+        points: esPts,
+        stem: workText,
+        figure: attachedFig,
+        solution: solutionSteps
+      };
+    }
 
     if (type === 'mcq') {
       // Split stem vs options A, B, C, D (supports inline or multi-line, with optional leading * for correct answer)
-      var optRegex = /(?:^|\n|\s{2,})(\*{1,2})?([ABCD])\s*[.)]\s+/g;
+      var optRegex = /(?:^|\n|\s{2,}|\s(?=[BCD]\s*[.)]\s))(\*{1,2})?([ABCD])\s*[.)]\s+/g;
       var matches = [];
       var m;
       while ((m = optRegex.exec(workText))) {
@@ -280,6 +575,13 @@
           var mLet = /\b([ABCD])\b/i.exec(inlineAns);
           if (mLet) correct = 'ABCD'.indexOf(mLet[1].toUpperCase());
         }
+        if (correct < 0 && solutionMd) {
+          var mSolChoose = /Chọn(?:\s+đáp\s+án)?\s+([ABCD])\b/i.exec(solutionMd);
+          if (mSolChoose) correct = 'ABCD'.indexOf(mSolChoose[1].toUpperCase());
+        }
+        if (correct < 0 && detEntry && detEntry.mcqCorrect !== undefined) {
+          correct = detEntry.mcqCorrect;
+        }
         if (correct < 0 && answerMaps.mcqAnswers[qNo] !== undefined) {
           correct = answerMaps.mcqAnswers[qNo];
         }
@@ -294,6 +596,7 @@
           topic: inf.topic,
           points: DEFAULT_POINTS_BY_FORMAT.mcq,
           stem: stem,
+          figure: attachedFig,
           options: options,
           correct: correct,
           solution: solutionSteps
@@ -302,7 +605,7 @@
     }
 
     if (type === 'tf') {
-      var stRegex = /(?:^|\n)\s*(\*)?([abcd])\)\s+/gi;
+      var stRegex = /(?:^|\n|\s{2,})\s*(\*)?([abcd])\)\s+/gi;
       var stMatches = [];
       var sm;
       while ((sm = stRegex.exec(workText))) {
@@ -325,6 +628,15 @@
           } else if (cleanTf.length >= 4) {
             truthArr = cleanTf.slice(0, 4).split('').map(function (ch) { return ch === 'Đ' || ch === 'D' || ch === 'T'; });
           }
+        }
+        if (!truthArr && solutionMd) {
+          var mTfSol = /Chọn\s+đáp\s+án\s+[aA]\s*(đúng|sai|[ĐDS])[\s|\f,;-]+[bB]\s*(đúng|sai|[ĐDS])[\s|\f,;-]+[cC]\s*(đúng|sai|[ĐDS])[\s|\f,;-]+[dD]\s*(đúng|sai|[ĐDS])/i.exec(solutionMd);
+          if (mTfSol) {
+            truthArr = [mTfSol[1], mTfSol[2], mTfSol[3], mTfSol[4]].map(function (v) { return /^(đúng|đ|d)$/i.test(v.trim()); });
+          }
+        }
+        if (!truthArr && detEntry && detEntry.tfTruth) {
+          truthArr = detEntry.tfTruth;
         }
         if (!truthArr && answerMaps.tfAnswers[qNo]) {
           truthArr = answerMaps.tfAnswers[qNo];
@@ -354,14 +666,26 @@
           topic: infTf.topic,
           points: DEFAULT_POINTS_BY_FORMAT.tf,
           stem: tfStem,
+          figure: attachedFig,
           statements: statements,
           solution: solutionSteps
         };
       }
     }
 
-    // Short Answer (`short`)
-    var ansStr = inlineAns || (answerMaps.shortAnswers[qNo] !== undefined ? String(answerMaps.shortAnswers[qNo]) : '');
+    // Short Answer (`short`) — also recognize spaced answer boxes "7 , 4 6" or inline solution "Đáp án: 7,46"
+    var solShortAns = '';
+    if (solutionMd) {
+      var mSolSh = solutionMd.match(/Đáp\s*(?:án|số)\s*[:.]?\s*([-+]?\d[\d\s,.\/]*)/gi);
+      if (mSolSh && mSolSh.length) {
+        solShortAns = mSolSh[mSolSh.length - 1].replace(/^Đáp\s*(?:án|số)\s*[:.]?\s*/i, '').replace(/\s+/g, '').replace(/\.+$/, '');
+      }
+    }
+    var ansStr = inlineAns
+      ? inlineAns.replace(/\s+/g, '').replace(/\.+$/, '')
+      : (solShortAns ||
+         (detEntry && detEntry.shortAnswer !== undefined ? String(detEntry.shortAnswer) : '') ||
+         (answerMaps.shortAnswers[qNo] !== undefined ? String(answerMaps.shortAnswers[qNo]) : ''));
     ansStr = String(ansStr || '').replace(/^\$+/, '').replace(/\$+$/, '').trim();
     var numMatch = /^[-+]?\d+(?:[.,]\d+)?(?:\/\d+)?/.exec(ansStr);
     var canonAns = numMatch ? numMatch[0].replace(',', '.') : (ansStr || '0');
@@ -370,6 +694,24 @@
       var numVal = Number(parts[0]) / Number(parts[1]);
       if (Number.isFinite(numVal)) canonAns = String(Math.round(numVal * 1e6) / 1e6);
     }
+
+    // If no numeric answer exists and the block has sub-parts a) b) or explicit essay wording, classify as essay!
+    var hasNoAns = !inlineAns && !solShortAns && !(detEntry && detEntry.shortAnswer !== undefined) && answerMaps.shortAnswers[qNo] === undefined;
+    if (hasNoAns && !sectionFormat && (/(?:^|\n)\s*[aA]\)\s+[\s\S]+(?:^|\n)\s*[bB]\)\s+/.test(workText) || /\bchứng minh\b|\btrình bày lời giải\b|\blập bảng biến thiên\b/i.test(workText))) {
+      var infAutoEs = inferTopicAndLesson(workText, defaultGrade);
+      return {
+        id: 'q_es_' + qNo + '_' + hashId(workText),
+        type: 'essay',
+        level: Math.max(2, level),
+        lessonCode: infAutoEs.lessonCode,
+        topic: infAutoEs.topic,
+        points: DEFAULT_POINTS_BY_FORMAT.essay,
+        stem: workText,
+        figure: attachedFig,
+        solution: solutionSteps
+      };
+    }
+
     var infSh = inferTopicAndLesson(workText, defaultGrade);
     return {
       id: 'q_sh_' + qNo + '_' + hashId(workText),
@@ -379,10 +721,11 @@
       topic: infSh.topic,
       points: DEFAULT_POINTS_BY_FORMAT.short,
       stem: workText,
+      figure: attachedFig,
       answer: canonAns,
       answerDisplay: ansStr || canonAns,
       tolerance: 1e-3,
-      needsAnswerReview: !inlineAns && answerMaps.shortAnswers[qNo] === undefined,
+      needsAnswerReview: hasNoAns,
       solution: solutionSteps
     };
   }
@@ -415,39 +758,35 @@
     }
 
     // 2. Natural Vietnamese + LaTeX Exam / Study Guide Parser
-    var normText = str.replace(/\r\n/g, '\n');
+    var normText = opts.skipClean ? str.replace(/\r\n/g, '\n') : cleanExtractedExamText(str);
     var durMatch = /thời gian(?:\s*làm bài)?\s*[:\-]?\s*(\d{1,3})\s*phút/i.exec(normText);
     var durationMin = durMatch ? Math.max(5, Math.min(240, Number(durMatch[1]))) : 90;
 
-    var firstLine = (normText.split('\n').find(function (l) { return l.trim().length > 3 && !/^phần\s+[iv1-4]/i.test(l.trim()) && !/^câu\s+\d/i.test(l.trim()); }) || '').trim();
-    var inferredTitle = opts.fallbackTitle || (firstLine && firstLine.length <= 120 ? firstLine : 'Tài liệu Toán tải lên');
+    var gradeMatch = /môn(?:\s*thi)?\s*[:\-]?\s*toán\s*(9|10|11|12)\b|\btoán\s*(?:lớp\s*)?(9|10|11|12)\b/i.exec(normText.slice(0, 600));
+    var detectedGrade = gradeMatch ? Number(gradeMatch[1] || gradeMatch[2]) : defaultGrade;
+
+    var headerLines = normText.split('\n').slice(0, 10).map(function (l) { return l.trim(); }).filter(function (l) {
+      return l.length > 3 &&
+        !/^phần\s+[iv1-4]/i.test(l) &&
+        !/^câu\s+\d/i.test(l) &&
+        !/^họ[, ]+tên|^số báo danh|^thời gian|^đề thi có/i.test(l);
+    });
+    var examHeading = headerLines.find(function (l) { return /đề kiểm tra|đề thi|đề cương|đề ôn|khảo sát chất lượng/i.test(l); }) || headerLines[0] || '';
+    var inferredTitle = opts.fallbackTitle || (examHeading && examHeading.length <= 120 ? examHeading : 'Tài liệu Toán tải lên');
 
     var extractedKeys = parseAnswerKeySection(normText);
+    if (opts.extraAnswerKeyText) {
+      var extraSheet = parseQuickAnswerSheet(opts.extraAnswerKeyText);
+      Object.assign(extractedKeys.mcqAnswers, extraSheet.mcqAnswers);
+      Object.assign(extractedKeys.tfAnswers, extraSheet.tfAnswers);
+      Object.assign(extractedKeys.shortAnswers, extraSheet.shortAnswers);
+      Object.assign(extractedKeys.essayRubrics, extraSheet.essayRubrics);
+      Object.assign(extractedKeys.essayPoints, extraSheet.essayPoints);
+    }
     var body = extractedKeys.bodyText;
 
-    // Split by Phần I / Phần II / Phần III if present
-    var sectionChunks = [];
-    var secRe = /(?:^|\n)\s*(PHẦN\s+(?:I{1,3}|IV|[1-4])\b[^\n]*)/gi;
-    var secMatches = [];
-    var sm;
-    while ((sm = secRe.exec(body))) {
-      secMatches.push({ index: sm.index, header: sm[1], bodyStart: secRe.lastIndex });
-    }
-
-    if (secMatches.length) {
-      secMatches.forEach(function (sec, idx) {
-        var end = idx + 1 < secMatches.length ? secMatches[idx + 1].index : body.length;
-        var h = sec.header.toLowerCase();
-        var fmt = /đúng\s*[\/,\-]?\s*sai|phần\s+(?:ii|2)\b/i.test(h)
-          ? 'tf'
-          : /trả lời ngắn|tự luận|phần\s+(?:iii|iv|3|4)\b/i.test(h)
-            ? 'short'
-            : 'mcq';
-        sectionChunks.push({ format: fmt, text: body.slice(sec.bodyStart, end) });
-      });
-    } else {
-      sectionChunks.push({ format: null, text: body });
-    }
+    // Split by Phần I / Phần II / Phần III / Phần IV if present
+    var sectionChunks = splitByExamSections(body);
 
     var questions = [];
     sectionChunks.forEach(function (chunk) {
@@ -460,22 +799,189 @@
       qMatches.forEach(function (qItem, i) {
         var endPos = i + 1 < qMatches.length ? qMatches[i + 1].start : chunk.text.length;
         var block = chunk.text.slice(qItem.contentStart, endPos).trim();
-        var parsedQ = parseSingleQuestionBlock(block, qItem.qNo, chunk.format, extractedKeys, defaultGrade);
+        var parsedQ = parseSingleQuestionBlock(block, qItem.qNo, chunk.format, extractedKeys, detectedGrade, {
+          extractedImagesMap: opts.extractedImagesMap
+        });
         if (parsedQ) questions.push(parsedQ);
       });
     });
 
     if (!questions.length) {
-      throw new Error('Chưa nhận diện được câu hỏi nào. Hãy bắt đầu mỗi câu bằng "Câu 1.", "Câu 2." (kèm A. B. C. D. hoặc a) b) c) d) hoặc Đáp án: ...).');
+      throw new Error('Chưa nhận diện được câu hỏi nào. Hãy bắt đầu mỗi câu bằng "Câu 1.", "Câu 2." (kèm A. B. C. D., a) b) c) d), Đáp án: ... hoặc dùng nút AI Chuẩn hóa đề).');
     }
 
     return {
       title: inferredTitle,
       durationMin: durationMin,
-      grade: defaultGrade,
+      grade: detectedGrade,
       matrix: deriveMatrixFromQuestions(questions, inferredTitle, durationMin),
       questions: questions
     };
+  }
+
+  function questionNeedsFigure(q) {
+    if (!q || q.figure) return false;
+    return /như hình vẽ|hình vẽ bên|đồ thị bên|đồ thị như hình|bảng biến thiên như hình|\(hình vẽ\)|minh họa như hình/i.test(String(q.stem || ''));
+  }
+
+  function autoBalanceLatex(text) {
+    var s = normalizeMathDelimiters(String(text || ''));
+    var check0 = checkLatexBalance(s);
+    if (check0.ok) return s;
+
+    // Fix odd count of unescaped $ by closing at end of line or removing stray single $
+    var noEsc = s.replace(/\\\$/g, '__ESC_D__').replace(/\$\$[\s\S]*?\$\$/g, '__BLK__');
+    if (noEsc.indexOf('$$') >= 0) {
+      s = s + '$$';
+    }
+    var cnt = 0;
+    var tmp = s.replace(/\\\$/g, '__ESC_D__').replace(/\$\$[\s\S]*?\$\$/g, '__BLK__');
+    for (var i = 0; i < tmp.length; i++) if (tmp[i] === '$') cnt++;
+    if (cnt % 2 !== 0) {
+      s = s + '$';
+    }
+
+    // Balance curly braces inside $...$ blocks
+    s = s.replace(/\$([^$]+)\$/g, function (_, inner) {
+      var depth = 0;
+      var out = '';
+      for (var k = 0; k < inner.length; k++) {
+        var ch = inner[k];
+        var prev = k > 0 ? inner[k - 1] : '';
+        if (ch === '{' && prev !== '\\') {
+          depth++;
+          out += ch;
+        } else if (ch === '}' && prev !== '\\') {
+          if (depth > 0) {
+            depth--;
+            out += ch;
+          }
+        } else {
+          out += ch;
+        }
+      }
+      while (depth > 0) { out += '}'; depth--; }
+      return '$' + out + '$';
+    });
+    return s;
+  }
+
+  function autoFixQuestionPool(questions, defaultGrade) {
+    var fixedCount = 0;
+    var out = (questions || []).map(function (orig, idx) {
+      var q = normalizeQuestion(JSON.parse(JSON.stringify(orig)), idx + 1, defaultGrade || 12);
+      var beforeCheck = validateUserQuestion(q, idx + 1);
+      if (beforeCheck.ok && !q.needsAnswerReview) return q;
+
+      q.stem = autoBalanceLatex(q.stem);
+      if (!q.stem || q.stem.trim().length < 4) {
+        q.stem = (q.stem ? q.stem.trim() + ' ' : '') + '(Câu hỏi ' + (idx + 1) + ')';
+      }
+
+      if (q.type === 'mcq') {
+        if (!Array.isArray(q.options) || q.options.length !== 4) {
+          var base = Array.isArray(q.options) ? q.options.slice(0, 4) : [];
+          while (base.length < 4) base.push('Phương án ' + 'ABCD'[base.length]);
+          q.options = base;
+        }
+        var seen = new Set();
+        q.options = q.options.map(function (op, oi) {
+          var cleanOp = autoBalanceLatex(String(op || '').trim()) || ('Phương án ' + 'ABCD'[oi]);
+          if (seen.has(cleanOp)) cleanOp = cleanOp + ' (' + 'ABCD'[oi] + ')';
+          seen.add(cleanOp);
+          return cleanOp;
+        });
+        if (!Number.isInteger(q.correct) || q.correct < 0 || q.correct > 3) q.correct = 0;
+      } else if (q.type === 'tf') {
+        if (!Array.isArray(q.statements) || q.statements.length !== 4) {
+          var stBase = Array.isArray(q.statements) ? q.statements.slice(0, 4) : [];
+          while (stBase.length < 4) stBase.push({ text: 'Mệnh đề ' + 'abcd'[stBase.length], truth: stBase.length % 2 === 0, explain: '' });
+          q.statements = stBase;
+        }
+        q.statements = q.statements.map(function (st, si) {
+          return {
+            text: autoBalanceLatex(String((st && st.text) || '').trim()) || ('Mệnh đề ' + 'abcd'[si]),
+            truth: typeof (st && st.truth) === 'boolean' ? st.truth : (si % 2 === 0),
+            explain: autoBalanceLatex(String((st && st.explain) || ''))
+          };
+        });
+      } else if (q.type === 'short') {
+        var ans = String(q.answer !== undefined ? q.answer : '').trim().replace(',', '.');
+        var validNum = ans !== '' && (Number.isFinite(Number(ans)) || /^[-+]?\d+\/[-+]?[1-9]\d*$/.test(ans));
+        if (!validNum) {
+          if (/\bchứng minh\b|\btrình bày\b|(?:^|\n)\s*[aA]\)\s+/i.test(q.stem)) {
+            q.type = 'essay';
+            q.points = DEFAULT_POINTS_BY_FORMAT.essay;
+            delete q.answer;
+            delete q.answerDisplay;
+          } else {
+            q.answer = '0';
+            q.answerDisplay = '0';
+          }
+        }
+        delete q.needsAnswerReview;
+      }
+
+      if (Array.isArray(q.solution)) {
+        q.solution = q.solution.map(function (s, si) {
+          return {
+            no: Number(s && s.no) || (si + 1),
+            title: String((s && s.title) || ('Bước ' + (si + 1))),
+            md: autoBalanceLatex(String((s && s.md) || ''))
+          };
+        });
+      }
+      fixedCount++;
+      return q;
+    });
+    return { questions: out, fixedCount: fixedCount };
+  }
+
+  function applyQuickAnswerSheetToQuestions(questions, rawAnswerText) {
+    var sheet = parseQuickAnswerSheet(rawAnswerText);
+    var updated = 0;
+    var mcqIdx = 0, tfIdx = 0, shIdx = 0, esIdx = 0;
+
+    var nextQs = (questions || []).map(function (orig, idx) {
+      var q = JSON.parse(JSON.stringify(orig));
+      if (q.type === 'mcq') {
+        mcqIdx++;
+        var cVal = sheet.mcqAnswers[mcqIdx] !== undefined ? sheet.mcqAnswers[mcqIdx] : sheet.mcqAnswers[idx + 1];
+        if (cVal !== undefined && cVal >= 0 && cVal <= 3) {
+          q.correct = cVal;
+          updated++;
+        }
+      } else if (q.type === 'tf') {
+        tfIdx++;
+        var tVal = sheet.tfAnswers[tfIdx] || sheet.tfAnswers[idx + 1];
+        if (Array.isArray(tVal) && tVal.length === 4 && Array.isArray(q.statements) && q.statements.length === 4) {
+          q.statements.forEach(function (st, si) { st.truth = !!tVal[si]; });
+          updated++;
+        }
+      } else if (q.type === 'short') {
+        shIdx++;
+        var sVal = sheet.shortAnswers[shIdx] !== undefined ? sheet.shortAnswers[shIdx] : sheet.shortAnswers[idx + 1];
+        if (sVal !== undefined) {
+          q.answer = String(sVal).replace(',', '.');
+          q.answerDisplay = q.answer;
+          delete q.needsAnswerReview;
+          updated++;
+        }
+      } else if (q.type === 'essay') {
+        esIdx++;
+        if (sheet.essayPoints[esIdx]) {
+          q.points = sheet.essayPoints[esIdx];
+          updated++;
+        }
+        if (sheet.essayRubrics[esIdx] && sheet.essayRubrics[esIdx].length) {
+          q.solution = [{ no: 1, title: 'Hướng dẫn chấm & Thang điểm', md: sheet.essayRubrics[esIdx].join('\n') }];
+          updated++;
+        }
+      }
+      return q;
+    });
+
+    return { questions: nextQs, updatedCount: updated, parsedSheet: sheet };
   }
 
   // =========================================================================
@@ -483,7 +989,7 @@
   // =========================================================================
   function normalizeQuestion(raw, idx, defaultGrade) {
     raw = raw || {};
-    var type = ['mcq', 'tf', 'short'].indexOf(raw.type) >= 0 ? raw.type : 'mcq';
+    var type = ['mcq', 'tf', 'short', 'essay'].indexOf(raw.type) >= 0 ? raw.type : 'mcq';
     var stem = normalizeMathDelimiters(String(raw.stem || '').trim());
     var inf = inferTopicAndLesson(stem, defaultGrade || 12);
     var level = Math.max(1, Math.min(4, Math.round(Number(raw.level) || 2)));
@@ -500,7 +1006,7 @@
             md: normalizeMathDelimiters(String(s.md || s.text || ''))
           };
         })
-      : [{ no: 1, title: 'Lời giải', md: normalizeMathDelimiters(String(raw.solutionMd || raw.explain || 'Đối chiếu đáp án và công thức trọng tâm.')) }];
+      : [{ no: 1, title: type === 'essay' ? 'Hướng dẫn chấm' : 'Lời giải', md: normalizeMathDelimiters(String(raw.solutionMd || raw.explain || 'Đối chiếu đáp án và công thức trọng tâm.')) }];
 
     var out = {
       id: String(raw.id || ('q_' + (idx || 1) + '_' + hashId(stem))),
@@ -515,6 +1021,7 @@
       finalMd: String(raw.finalMd || raw.final || ''),
       solution: sol
     };
+    if (raw.needsAnswerReview) out.needsAnswerReview = true;
 
     if (type === 'mcq') {
       var opts = Array.isArray(raw.options) ? raw.options.map(function (o) {
@@ -531,7 +1038,7 @@
         };
       }) : [];
       out.statements = sts;
-    } else {
+    } else if (type === 'short') {
       var rawAns = String(raw.answer !== undefined && raw.answer !== null ? raw.answer : '').trim();
       out.answer = rawAns.replace(',', '.');
       out.answerDisplay = String(raw.answerDisplay || rawAns || out.answer);
@@ -545,7 +1052,7 @@
     var prefix = idxLabel ? ('Câu ' + idxLabel + ': ') : '';
     var errors = [];
     if (!q || typeof q !== 'object') return { ok: false, errors: [prefix + 'Dữ liệu câu hỏi không hợp lệ'] };
-    if (['mcq', 'tf', 'short'].indexOf(q.type) < 0) errors.push(prefix + 'Loại câu phải là mcq, tf hoặc short');
+    if (['mcq', 'tf', 'short', 'essay'].indexOf(q.type) < 0) errors.push(prefix + 'Loại câu phải là mcq, tf, short hoặc essay');
     if (!q.stem || String(q.stem).trim().length < 4) errors.push(prefix + 'Đề bài quá ngắn hoặc đang trống');
 
     var stemCheck = checkLatexBalance(q.stem || '');
@@ -653,7 +1160,7 @@
     raw = raw || {};
     var rows = Array.isArray(raw.rows) ? raw.rows : [];
     var cleanRows = rows.map(function (r, idx) {
-      var fmt = ['mcq', 'tf', 'short'].indexOf(r.format) >= 0 ? r.format : 'mcq';
+      var fmt = ['mcq', 'tf', 'short', 'essay'].indexOf(r.format) >= 0 ? r.format : 'mcq';
       var c = r.counts || {};
       var inf = inferTopicAndLesson(r.topic || '', 12);
       return {
@@ -689,7 +1196,7 @@
     var byKey = {};
     var order = [];
     (questions || []).forEach(function (q) {
-      var fmt = ['mcq', 'tf', 'short'].indexOf(q.type) >= 0 ? q.type : 'mcq';
+      var fmt = ['mcq', 'tf', 'short', 'essay'].indexOf(q.type) >= 0 ? q.type : 'mcq';
       var lc = q.lessonCode || 'g12-ung-dung-dao-ham';
       var k = lc + '::' + fmt;
       if (!byKey[k]) {
@@ -719,7 +1226,7 @@
       } catch (_) {}
     }
 
-    // Parse Markdown / TSV / CSV or natural lines: `Chuyên đề | Phần I/II/III | NB | TH | VD | VDC | Điểm/câu`
+    // Parse Markdown / TSV / CSV, Ministry CV-7991 12-column grids, or natural lines
     var lines = s.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
     var rows = [];
     var currentFormat = 'mcq';
@@ -728,9 +1235,10 @@
 
     lines.forEach(function (ln) {
       if (/^[-|:+\s]+$/.test(ln)) return;
-      if (/^phần\s*i\b(?!i)/i.test(ln)) { currentFormat = 'mcq'; return; }
+      if (/^phần\s*i\b(?!\s*[iv])/i.test(ln)) { currentFormat = 'mcq'; return; }
       if (/^phần\s*ii\b(?!i)/i.test(ln)) { currentFormat = 'tf'; return; }
       if (/^phần\s*iii\b/i.test(ln)) { currentFormat = 'short'; return; }
+      if (/^phần\s*iv\b|tự luận/i.test(ln) && ln.length < 60) { currentFormat = 'essay'; return; }
 
       var cols = ln.indexOf('|') >= 0
         ? ln.split('|').map(function (c) { return c.trim(); }).filter(Boolean)
@@ -738,19 +1246,21 @@
           ? ln.split('\t').map(function (c) { return c.trim(); }).filter(Boolean)
           : null;
 
-      if (cols && cols.length >= 3 && !/chuyên đề|nội dung|nhận biết/i.test(cols[0])) {
+      if (cols && cols.length >= 3 && !/chuyên đề|nội dung|nhận biết|tổng số|tỉ lệ/i.test(cols[0])) {
         var topic = cols[0];
         var fmtCol = cols[1].toLowerCase();
-        var fmt = /đúng|sai|tf|\biii\b/.test(fmtCol)
-          ? (/\biii\b/.test(fmtCol) ? 'short' : 'tf')
-          : /ngắn|short/.test(fmtCol)
-            ? 'short'
-            : /\bii\b/.test(fmtCol)
-              ? 'tf'
-              : /tn|mcq|lựa chọn|\bi\b/.test(fmtCol)
-                ? 'mcq'
-                : currentFormat;
-        var numStart = /phần|\bi{1,3}\b|mcq|tf|short|đúng|sai|ngắn|lựa chọn|tn/i.test(fmtCol) ? 2 : 1;
+        var fmt = /tự luận|essay|\biv\b/.test(fmtCol)
+          ? 'essay'
+          : /đúng|sai|tf|\biii\b/.test(fmtCol)
+            ? (/\biii\b/.test(fmtCol) ? 'short' : 'tf')
+            : /ngắn|short/.test(fmtCol)
+              ? 'short'
+              : /\bii\b/.test(fmtCol)
+                ? 'tf'
+                : /tn|mcq|lựa chọn|\bi\b/.test(fmtCol)
+                  ? 'mcq'
+                  : currentFormat;
+        var numStart = /phần|\b(?:i{1,3}|iv)\b|mcq|tf|short|essay|tự luận|đúng|sai|ngắn|lựa chọn|tn/i.test(fmtCol) ? 2 : 1;
         var n1 = Number(cols[numStart]) || 0;
         var n2 = Number(cols[numStart + 1]) || 0;
         var n3 = Number(cols[numStart + 2]) || 0;
@@ -765,6 +1275,23 @@
             counts: { 1: n1, 2: n2, 3: n3, 4: n4 },
             pointsEach: pts
           });
+        }
+      } else if (/^Bài\s*\d+\s*[.:]/i.test(ln)) {
+        // Ministry Công văn 7991 PDF row e.g. "Bài 1. Tính đơn điệu và cực trị của hàm số 2 2 0,50 5,0%"
+        var mBai = /^(Bài\s*\d+\s*[.:]\s*[^\d]+?)\s+((?:\d+(?:[.,]\d+)?%?\s*)+)$/i.exec(ln);
+        if (mBai) {
+          var bTopic = mBai[1].trim();
+          var nums = mBai[2].trim().split(/\s+/).filter(function (tok) { return /^\d+$/.test(tok); }).map(Number);
+          if (nums.length >= 1 && nums[0] > 0) {
+            var bInf = inferTopicAndLesson(bTopic, 12);
+            rows.push({
+              topic: bTopic.slice(0, 140),
+              lessonCode: bInf.lessonCode,
+              format: currentFormat,
+              counts: { 1: nums[0], 2: 0, 3: 0, 4: 0 },
+              pointsEach: DEFAULT_POINTS_BY_FORMAT[currentFormat]
+            });
+          }
         }
       } else if (/^câu\s*\d+/i.test(ln)) {
         var cleanTopic = ln.replace(/^câu\s*\d+\s*[:.\-]?\s*/i, '').trim();
@@ -783,7 +1310,7 @@
     });
 
     if (!rows.length) {
-      throw new Error('Chưa nhận diện được dòng ma trận. Hãy dùng định dạng bảng "Chuyên đề | Dạng (TN/ĐS/TLN) | NB | TH | VD | VDC" hoặc tự chỉnh trực tiếp trên bảng Ma trận.');
+      throw new Error('Chưa nhận diện được dòng ma trận. Hãy dùng định dạng bảng "Chuyên đề | Dạng (TN/ĐS/TLN/Tự luận) | NB | TH | VD | VDC" hoặc tự chỉnh trực tiếp trên bảng Ma trận.');
     }
     return normalizeMatrix({ title: 'Ma trận tải lên', durationMin: durationMin, rows: rows });
   }
@@ -791,17 +1318,20 @@
   function computeMatrixSummary(matrix) {
     var m = normalizeMatrix(matrix);
     var byFormat = { mcq: 0, tf: 0, short: 0 };
+    var essayCount = 0;
     var byLevel = { 1: 0, 2: 0, 3: 0, 4: 0 };
     var totalQuestions = 0;
     var totalPoints = 0;
 
     m.rows.forEach(function (r) {
       var rowCount = (r.counts[1] || 0) + (r.counts[2] || 0) + (r.counts[3] || 0) + (r.counts[4] || 0);
-      byFormat[r.format] = (byFormat[r.format] || 0) + rowCount;
+      if (r.format === 'essay') essayCount += rowCount;
+      else byFormat[r.format] = (byFormat[r.format] || 0) + rowCount;
       [1, 2, 3, 4].forEach(function (lv) { byLevel[lv] += (r.counts[lv] || 0); });
       totalQuestions += rowCount;
       totalPoints += rowCount * (Number(r.pointsEach) || DEFAULT_POINTS_BY_FORMAT[r.format]);
     });
+    if (essayCount > 0) byFormat.essay = essayCount;
 
     var denom = Math.max(1, totalQuestions);
     return {
@@ -865,8 +1395,8 @@
       return chosen;
     }
 
-    // Order rows in canonical THPT 2025 Part I -> Part II -> Part III order
-    var formatOrder = { mcq: 0, tf: 1, short: 2 };
+    // Order rows in canonical THPT 2025 Part I -> Part II -> Part III -> Part IV order
+    var formatOrder = { mcq: 0, tf: 1, short: 2, essay: 3 };
     var orderedRows = mat.rows.slice().sort(function (a, b) {
       return (formatOrder[a.format] || 0) - (formatOrder[b.format] || 0);
     });
@@ -1394,7 +1924,9 @@
           ? ('Đáp án đúng: **' + 'ABCD'[nq.correct] + '**')
           : nq.type === 'short'
             ? ('$' + (nq.answerDisplay || nq.answer) + '$')
-            : nq.statements.map(function (s, si) { return 'abcd'[si] + ') ' + (s.truth ? 'Đúng' : 'Sai'); }).join('; ')
+            : nq.type === 'tf'
+              ? nq.statements.map(function (s, si) { return 'abcd'[si] + ') ' + (s.truth ? 'Đúng' : 'Sai'); }).join('; ')
+              : 'Câu tự luận — đối chiếu thang điểm & lời giải chi tiết'
       );
 
       var qid = db.tx(function () {
@@ -1455,7 +1987,7 @@
         mcq: questionIds.filter(function (x) { return x.type === 'mcq'; }).length,
         tf: questionIds.filter(function (x) { return x.type === 'tf'; }).length,
         short: questionIds.filter(function (x) { return x.type === 'short'; }).length,
-        essay: 0
+        essay: questionIds.filter(function (x) { return x.type === 'essay'; }).length
       },
       levelMix: { 1: 0.35, 2: 0.35, 3: 0.2, 4: 0.1 },
       durationMin: normExam.durationMin,
@@ -1771,14 +2303,36 @@
             }
             var imgs = Array.isArray(body.images) ? body.images.slice(0, 2) : [];
             if (!imgs.length) return { status: 400, json: { error: 'Chưa có ảnh đính kèm.' } };
-            var ocrSys = 'Bạn là bộ nhận diện đề Toán THPT Việt Nam chính xác cao. Hãy chép nguyên văn toàn bộ câu hỏi, phương án A/B/C/D, mệnh đề a/b/c/d và đáp án trong ảnh sang văn bản thuần kèm công thức LaTeX trong $...$. Giữ đúng nhãn "Câu 1.", "Câu 2."...';
+            var ocrSys = 'Bạn là bộ nhận diện đề Toán THPT Việt Nam chính xác cao. Hãy chép nguyên văn toàn bộ câu hỏi, phương án A/B/C/D, mệnh đề a/b/c/d, câu tự luận, bảng đáp án và lời giải trong ảnh sang văn bản thuần kèm công thức LaTeX chuẩn trong cặp dấu $...$ (đủ ngoặc nhọn { }). Giữ đúng nhãn "PHẦN I..IV" và "Câu 1.", "Câu 2."...';
             var ocrRes = await I.ai.chat({
               system: ocrSys,
-              messages: [{ role: 'user', content: 'Chép chính xác toàn bộ nội dung đề Toán trong ảnh sau:', images: imgs }],
-              maxTokens: 3500,
+              messages: [{ role: 'user', content: 'Chép chính xác toàn bộ nội dung đề Toán trong ảnh sau sang văn bản kèm LaTeX $...$:', images: imgs }],
+              maxTokens: 6000,
               env: I.env
             });
             return { status: 200, json: { text: ocrRes.text, model: ocrRes.model } };
+          }
+          if (method === 'POST' && u.pathname === '/api/materials/ai-parse-exam') {
+            var stParse = I.ai.status(I.env);
+            if (!stParse.ready) {
+              return { status: 503, json: { error: 'AI chưa được kết nối: ' + (stParse.reason || 'Chưa cấu hình cổng /ai.'), code: 'AI_NOT_CONFIGURED' } };
+            }
+            var aiParsed = await parseExamWithAI({
+              rawText: body && body.rawText,
+              extraAnswerKeyText: body && body.extraAnswerKeyText,
+              images: body && body.images,
+              defaultGrade: (body && body.grade) || 12,
+              fallbackTitle: body && body.title,
+              aiCaller: function (callOpts) {
+                return I.ai.chat({
+                  system: callOpts.system,
+                  messages: callOpts.messages,
+                  maxTokens: callOpts.maxTokens || 8192,
+                  env: I.env
+                });
+              }
+            });
+            return { status: 200, json: aiParsed };
           }
           return { status: 404, json: { error: 'Không tìm thấy đường dẫn tài liệu.' } };
         } catch (err) {
@@ -1795,8 +2349,75 @@
     return backend;
   }
 
+  async function parseExamWithAI(opts) {
+    opts = opts || {};
+    var aiCaller = opts.aiCaller;
+    if (typeof aiCaller !== 'function') {
+      throw new Error('Chưa kết nối cổng AI máy chủ (/ai).');
+    }
+    var rawText = String(opts.rawText || '').trim();
+    var extraKey = String(opts.extraAnswerKeyText || '').trim();
+    var images = Array.isArray(opts.images) ? opts.images.slice(0, 6) : [];
+    var grade = Number(opts.defaultGrade) || 12;
+
+    if (!rawText && !images.length) {
+      throw new Error('Hãy tải tệp/ảnh đề thi hoặc dán nội dung câu hỏi trước khi chuẩn hóa bằng AI.');
+    }
+
+    // If multiple page images were provided and rawText is short/empty, transcribe pairs of pages first (respecting <=2 images/msg)
+    if (images.length && rawText.length < 120) {
+      var pageTexts = [];
+      for (var pi = 0; pi < images.length; pi += 2) {
+        var pair = images.slice(pi, pi + 2);
+        var ocrOut = await aiCaller({
+          system: 'Bạn là bộ nhận diện đề Toán THPT Việt Nam chính xác tuyệt đối. Hãy chép nguyên văn câu hỏi, phương án A/B/C/D, mệnh đề a/b/c/d, tự luận, bảng số liệu và đáp án trong ảnh sang văn bản kèm công thức LaTeX $...$. Nếu câu có bảng biến thiên hoặc đồ thị, mô tả ngắn dữ kiện số trên hình trong ngoặc vuông [Hình: ...].',
+          messages: [{ role: 'user', content: 'Trích xuất đầy đủ trang ' + (pi + 1) + (pair.length > 1 ? '-' + (pi + 2) : '') + ':', images: pair }],
+          maxTokens: 6000
+        });
+        if (ocrOut && ocrOut.text) pageTexts.push(ocrOut.text);
+      }
+      rawText = (rawText ? rawText + '\n\n' : '') + pageTexts.join('\n\n');
+    }
+
+    var sysPrompt = [
+      'Bạn là chuyên gia số hóa đề thi Toán THPT Việt Nam theo chuẩn cấu trúc mới (Phần I trắc nghiệm 4 lựa chọn, Phần II đúng/sai 4 ý, Phần III trả lời ngắn, Phần IV tự luận).',
+      'NHIỆM VỤ: Chuyển văn bản đề thi (có thể bị lỗi xuống dòng/ký hiệu Toán khi copy từ PDF/Word) thành JSON chuẩn xác 100%, giữ NGUYÊN VẸN nội dung từng câu hỏi của người dùng (KHÔNG tự bịa đề khác, chỉ khôi phục công thức LaTeX chuẩn $...$ bị vỡ).',
+      'QUY TẮC BẮT BUỘC:',
+      '1. CHỈ trả về DUY NHẤT một đối tượng JSON hợp lệ: {"title":"...","durationMin":90,"grade":12,"questions":[...]}',
+      '2. Mỗi câu thuộc 1 trong 4 loại: "mcq" (4 options không kèm tiền tố A./B., correct 0..3), "tf" (4 statements {"text":"...","truth":true|false,"explain":"..."}), "short" (answer là số hoặc phân số tối giản dạng "7.46" dùng dấu chấm), hoặc "essay" (câu tự luận trình bày).',
+      '3. Công thức Toán bọc trong $...$ với ngoặc nhọn { } cân bằng tuyệt đối. Nếu đề chưa có đáp án/lời giải, hãy tự giải chính xác để điền đáp án đúng và lời giải ngắn gọn vào "solution": [{"title":"Lời giải chi tiết","md":"..."}].'
+    ].join('\n');
+
+    var combinedInput = rawText.slice(0, 24000) + (extraKey ? ('\n\nBẢNG ĐÁP ÁN BỔ SUNG:\n' + extraKey.slice(0, 4000)) : '');
+    var resp = await aiCaller({
+      system: sysPrompt,
+      messages: [{ role: 'user', content: 'Hãy chuẩn hóa đề thi sau sang JSON hợp lệ:\n\n' + combinedInput }],
+      maxTokens: 8192
+    });
+
+    var parsedObj = extractJsonObject(resp && resp.text);
+    if (!parsedObj || !Array.isArray(parsedObj.questions) || !parsedObj.questions.length) {
+      throw new Error('AI chưa trích xuất được cấu trúc JSON câu hỏi từ nội dung này. Bạn có thể bấm "Phân tích đề" thường hoặc chia nhỏ nội dung.');
+    }
+
+    var fixed = autoFixQuestionPool(parsedObj.questions, Number(parsedObj.grade) || grade);
+    var title = String(parsedObj.title || opts.fallbackTitle || 'Đề thi đã chuẩn hóa AI').slice(0, 140);
+    var dur = Math.max(5, Math.min(240, Number(parsedObj.durationMin) || 90));
+    var outGrade = [9, 10, 11, 12].indexOf(Number(parsedObj.grade)) >= 0 ? Number(parsedObj.grade) : grade;
+
+    return {
+      title: title,
+      durationMin: dur,
+      grade: outGrade,
+      aiModel: (resp && resp.model) || 'gemini',
+      rawTranscribedText: rawText,
+      matrix: deriveMatrixFromQuestions(fixed.questions, title, dur),
+      questions: fixed.questions
+    };
+  }
+
   // =========================================================================
-  // Browser File Reader (.txt, .md, .json, .csv, .docx, .pdf, images)
+  // Browser File Reader (.txt, .md, .json, .csv, .docx with OMML+Images, .pdf with Page Cropper, images)
   // =========================================================================
   function inflateRawBrowser(u8) {
     if (typeof DecompressionStream === 'undefined') {
@@ -1809,55 +2430,169 @@
     return new Response(ds.readable).arrayBuffer().then(function (b) { return new Uint8Array(b); });
   }
 
-  function extractDocxText(arrayBuffer) {
+  function uint8ToBase64(u8) {
+    var bin = '';
+    var chunk = 0x8000;
+    for (var i = 0; i < u8.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+    }
+    return typeof btoa === 'function' ? btoa(bin) : Buffer.from(u8).toString('base64');
+  }
+
+  function convertOmmlNodeToLatex(xmlFragment) {
+    var x = String(xmlFragment || '');
+    for (var pass = 0; pass < 6; pass++) {
+      var prev = x;
+      x = x.replace(/<m:sSubSup\b[^>]*>[\s\S]*?<m:e>([\s\S]*?)<\/m:e>[\s\S]*?<m:sub>([\s\S]*?)<\/m:sub>[\s\S]*?<m:sup>([\s\S]*?)<\/m:sup>[\s\S]*?<\/m:sSubSup>/g, '{$1}_{$2}^{$3}');
+      x = x.replace(/<m:sSup\b[^>]*>(?:(?!<m:sSup)[\s\S])*?<m:e>([\s\S]*?)<\/m:e>[\s\S]*?<m:sup>([\s\S]*?)<\/m:sup>[\s\S]*?<\/m:sSup>/g, '{$1}^{$2}');
+      x = x.replace(/<m:sSub\b[^>]*>(?:(?!<m:sSub)[\s\S])*?<m:e>([\s\S]*?)<\/m:e>[\s\S]*?<m:sub>([\s\S]*?)<\/m:sub>[\s\S]*?<\/m:sSub>/g, '{$1}_{$2}');
+      x = x.replace(/<m:f\b[^>]*>(?:(?!<m:f\b)[\s\S])*?<m:num>([\s\S]*?)<\/m:num>[\s\S]*?<m:den>([\s\S]*?)<\/m:den>[\s\S]*?<\/m:f>/g, '\\dfrac{$1}{$2}');
+      x = x.replace(/<m:rad\b[^>]*>(?:(?!<m:rad\b)[\s\S])*?<m:deg>([\s\S]*?)<\/m:deg>[\s\S]*?<m:e>([\s\S]*?)<\/m:e>[\s\S]*?<\/m:rad>/g, function (_, deg, body) {
+        var dClean = deg.replace(/<[^>]+>/g, '').trim();
+        return dClean ? ('\\sqrt[' + dClean + ']{' + body + '}') : ('\\sqrt{' + body + '}');
+      });
+      x = x.replace(/<m:acc\b[^>]*>(?:(?!<m:acc\b)[\s\S])*?<m:e>([\s\S]*?)<\/m:e>[\s\S]*?<\/m:acc>/g, '\\overrightarrow{$1}');
+      x = x.replace(/<m:d\b[^>]*>(?:(?!<m:d\b)[\s\S])*?<m:e>([\s\S]*?)<\/m:e>[\s\S]*?<\/m:d>/g, '\\left($1\\right)');
+      if (x === prev) break;
+    }
+    var plain = x
+      .replace(/<m:t[^>]*>([^<]*)<\/m:t>/g, '$1')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&')
+      .replace(/−/g, '-')
+      .replace(/∞/g, '\\infty ')
+      .replace(/≠/g, '\\ne ')
+      .replace(/≤/g, '\\le ')
+      .replace(/≥/g, '\\ge ')
+      .replace(/∈/g, '\\in ')
+      .replace(/ℝ/g, '\\mathbb{R}')
+      .replace(/\{([A-Za-z0-9])\}([_^])/g, '$1$2')
+      .trim();
+    return plain ? ('$' + plain + '$') : '';
+  }
+
+  function listZipEntries(arrayBuffer) {
     var u8 = new Uint8Array(arrayBuffer);
     var dv = new DataView(arrayBuffer);
     var i = u8.length - 22;
     while (i >= 0 && dv.getUint32(i, true) !== 0x06054b50) i--;
-    if (i < 0) return Promise.reject(new Error('Tệp .docx không đúng cấu trúc ZIP.'));
+    if (i < 0) throw new Error('Tệp .docx không đúng cấu trúc ZIP.');
     var n = dv.getUint16(i + 10, true);
     var off = dv.getUint32(i + 16, true);
-    var found = null;
+    var entries = {};
     for (var k = 0; k < n; k++) {
       var nl = dv.getUint16(off + 28, true);
       var el = dv.getUint16(off + 30, true);
       var cl = dv.getUint16(off + 32, true);
       var name = new TextDecoder().decode(u8.subarray(off + 46, off + 46 + nl));
-      if (name === 'word/document.xml') {
-        found = { m: dv.getUint16(off + 10, true), cs: dv.getUint32(off + 20, true), lo: dv.getUint32(off + 42, true) };
-      }
+      entries[name] = {
+        method: dv.getUint16(off + 10, true),
+        compSize: dv.getUint32(off + 20, true),
+        localOff: dv.getUint32(off + 42, true)
+      };
       off += 46 + nl + el + cl;
     }
-    if (!found) return Promise.reject(new Error('Không tìm thấy word/document.xml trong tệp .docx.'));
-    var lnl = dv.getUint16(found.lo + 26, true);
-    var lel = dv.getUint16(found.lo + 28, true);
-    var ds = found.lo + 30 + lnl + lel;
-    var data = u8.subarray(ds, ds + found.cs);
-    var p = found.m === 0 ? Promise.resolve(data) : inflateRawBrowser(data);
-    return p.then(function (xmlBytes) {
-      var s = new TextDecoder().decode(xmlBytes);
-      s = s
-        .replace(/<w:tab\/>/g, '\t')
+    return { u8: u8, dv: dv, entries: entries };
+  }
+
+  function readZipEntryBytes(zipObj, entryName) {
+    var ent = zipObj.entries[entryName];
+    if (!ent) return Promise.resolve(null);
+    var lnl = zipObj.dv.getUint16(ent.localOff + 26, true);
+    var lel = zipObj.dv.getUint16(ent.localOff + 28, true);
+    var ds = ent.localOff + 30 + lnl + lel;
+    var data = zipObj.u8.subarray(ds, ds + ent.compSize);
+    return ent.method === 0 ? Promise.resolve(data) : inflateRawBrowser(data);
+  }
+
+  function extractDocxData(arrayBuffer) {
+    var zipObj;
+    try {
+      zipObj = listZipEntries(arrayBuffer);
+    } catch (e) {
+      return Promise.reject(e);
+    }
+    if (!zipObj.entries['word/document.xml']) {
+      return Promise.reject(new Error('Không tìm thấy word/document.xml trong tệp .docx.'));
+    }
+
+    return Promise.all([
+      readZipEntryBytes(zipObj, 'word/document.xml'),
+      readZipEntryBytes(zipObj, 'word/_rels/document.xml.rels')
+    ]).then(async function (resPair) {
+      var docXml = new TextDecoder().decode(resPair[0]);
+      var relsXml = resPair[1] ? new TextDecoder().decode(resPair[1]) : '';
+
+      var relMedia = {};
+      var relRe = /<Relationship\b[^>]*?\bId="([^"]+)"[^>]*?\bTarget="([^"]+)"/gi;
+      var rm;
+      while ((rm = relRe.exec(relsXml))) {
+        var target = rm[2].replace(/^\/+/, '');
+        if (target.indexOf('word/') !== 0) target = 'word/' + target.replace(/^\.\.\//, '');
+        if (/\.(png|jpe?g|webp|gif)$/i.test(target) && zipObj.entries[target]) {
+          relMedia[rm[1]] = target;
+        }
+      }
+
+      var extractedImagesMap = {};
+      var extractedImagesList = [];
+      var imgCounter = 0;
+      var relIds = Object.keys(relMedia);
+      for (var ri = 0; ri < relIds.length && imgCounter < 30; ri++) {
+        var rId = relIds[ri];
+        var mPath = relMedia[rId];
+        try {
+          var imgBytes = await readZipEntryBytes(zipObj, mPath);
+          if (imgBytes && imgBytes.length > 0 && imgBytes.length < 2500000) {
+            var ext = (mPath.split('.').pop() || 'png').toLowerCase();
+            var mime = ext === 'jpg' ? 'image/jpeg' : ('image/' + ext);
+            imgCounter++;
+            var dataUrl = 'data:' + mime + ';base64,' + uint8ToBase64(imgBytes);
+            extractedImagesMap[String(imgCounter)] = dataUrl;
+            extractedImagesList.push({ index: imgCounter, rId: rId, name: mPath.split('/').pop(), dataUrl: dataUrl });
+            var blipRe = new RegExp('<a:blip\\b[^>]*?r:embed="' + rId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"[^>]*?\\/?>', 'g');
+            docXml = docXml.replace(blipRe, ' [[DOCX_IMG_' + imgCounter + ']] ');
+          }
+        } catch (_) {}
+      }
+
+      var withMath = docXml.replace(/<m:oMath\b[^>]*>([\s\S]*?)<\/m:oMath>/g, function (_, inner) {
+        return ' ' + convertOmmlNodeToLatex(inner) + ' ';
+      });
+
+      var text = withMath
+        .replace(/<w:tab[^>]*\/>/g, '   ')
         .replace(/<\/w:p>/g, '\n')
         .replace(/<\/w:tr>/g, '\n')
         .replace(/<\/w:tc>/g, ' | ')
         .replace(/<w:br[^>]*\/>/g, '\n')
         .replace(/<m:t[^>]*>([^<]*)<\/m:t>/g, '$1')
-        .replace(/<[^>]+>/g, '');
-      return s
+        .replace(/<[^>]+>/g, '')
         .replace(/&lt;/g, '<')
         .replace(/&gt;/g, '>')
         .replace(/&quot;/g, '"')
         .replace(/&apos;/g, "'")
         .replace(/&amp;/g, '&')
-        .replace(/[ ]+/g, ' ')
+        .replace(/[ ]{4,}/g, '   ')
         .replace(/ ?\n ?/g, '\n')
         .trim();
+
+      return {
+        text: text,
+        extractedImagesMap: extractedImagesMap,
+        extractedImages: extractedImagesList
+      };
     });
   }
 
+  function extractDocxText(arrayBuffer) {
+    return extractDocxData(arrayBuffer).then(function (d) { return d.text; });
+  }
+
   var pdfLoaderPromise = null;
-  function extractPdfText(arrayBuffer) {
+  function ensurePdfJsLoaded() {
     if (typeof window === 'undefined') return Promise.reject(new Error('Đọc PDF chỉ chạy trên trình duyệt.'));
     if (!pdfLoaderPromise) {
       pdfLoaderPromise = window.pdfjsLib
@@ -1876,8 +2611,12 @@
             document.head.appendChild(s);
           });
     }
-    return pdfLoaderPromise
-      .then(function (lib) { return lib.getDocument({ data: arrayBuffer }).promise; })
+    return pdfLoaderPromise;
+  }
+
+  function extractPdfText(arrayBuffer) {
+    return ensurePdfJsLoaded()
+      .then(function (lib) { return lib.getDocument({ data: arrayBuffer.slice(0) }).promise; })
       .then(function (doc) {
         var pages = [];
         var chain = Promise.resolve();
@@ -1887,19 +2626,40 @@
               .then(function () { return doc.getPage(pageNo); })
               .then(function (pg) { return pg.getTextContent(); })
               .then(function (tc) {
-                var lines = [];
-                var lastY = null;
-                var cur = '';
-                tc.items.forEach(function (it) {
-                  var yy = Math.round(it.transform[5]);
-                  if (lastY !== null && Math.abs(yy - lastY) > 3) {
-                    lines.push(cur);
-                    cur = '';
+                var rawItems = (tc.items || []).filter(function (it) { return it && typeof it.str === 'string' && it.str.length > 0; });
+                var buckets = [];
+                rawItems.forEach(function (it) {
+                  var x = Number(it.transform[4]) || 0;
+                  var y = Number(it.transform[5]) || 0;
+                  var w = Number(it.width) || (it.str.length * 4.5);
+                  var hit = null;
+                  for (var b = 0; b < buckets.length; b++) {
+                    if (Math.abs(buckets[b].y - y) <= 6.5) {
+                      hit = buckets[b];
+                      break;
+                    }
                   }
-                  lastY = yy;
-                  cur += (cur ? ' ' : '') + it.str;
+                  if (!hit) {
+                    hit = { y: y, items: [] };
+                    buckets.push(hit);
+                  }
+                  hit.items.push({ x: x, endX: x + w, str: it.str });
                 });
-                if (cur) lines.push(cur);
+                buckets.sort(function (a, b) { return b.y - a.y; });
+                var lines = buckets.map(function (bk) {
+                  bk.items.sort(function (a, b) { return a.x - b.x; });
+                  var lineStr = '';
+                  var prevEnd = null;
+                  bk.items.forEach(function (tok) {
+                    if (prevEnd !== null) {
+                      var gap = tok.x - prevEnd;
+                      lineStr += gap > 26 ? '   ' : (gap > 2.2 ? ' ' : '');
+                    }
+                    lineStr += tok.str;
+                    prevEnd = tok.endX;
+                  });
+                  return lineStr.trim();
+                }).filter(Boolean);
                 pages.push(lines.join('\n'));
               });
           })(pn);
@@ -1908,38 +2668,142 @@
       });
   }
 
+  function renderPdfPagesInBrowser(arrayBuffer, opts) {
+    opts = opts || {};
+    var maxPages = Math.max(1, Math.min(16, Number(opts.maxPages) || 8));
+    var scale = Number(opts.scale) || 1.45;
+    return ensurePdfJsLoaded()
+      .then(function (lib) { return lib.getDocument({ data: arrayBuffer.slice(0) }).promise; })
+      .then(async function (doc) {
+        var total = Math.min(doc.numPages, maxPages);
+        var rendered = [];
+        for (var p = 1; p <= total; p++) {
+          var page = await doc.getPage(p);
+          var vp = page.getViewport({ scale: scale });
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.round(vp.width);
+          canvas.height = Math.round(vp.height);
+          var ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          var dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          rendered.push({
+            pageNumber: p,
+            totalPages: doc.numPages,
+            width: canvas.width,
+            height: canvas.height,
+            mime: 'image/jpeg',
+            dataUrl: dataUrl,
+            base64: dataUrl.split(',')[1] || ''
+          });
+        }
+        return rendered;
+      });
+  }
+
+  function compressImageInBrowser(fileOrBlob, opts) {
+    opts = opts || {};
+    var maxDim = Math.max(240, Number(opts.maxDim) || 1400);
+    var quality = Number(opts.quality) || 0.84;
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () {
+        var rawUrl = String(fr.result || '');
+        if (typeof Image === 'undefined' || typeof document === 'undefined') {
+          resolve({ dataUrl: rawUrl, mime: fileOrBlob.type || 'image/jpeg', base64: rawUrl.split(',')[1] || '' });
+          return;
+        }
+        var img = new Image();
+        img.onload = function () {
+          var w = img.naturalWidth || img.width || 800;
+          var h = img.naturalHeight || img.height || 600;
+          if (w > maxDim || h > maxDim) {
+            var ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          var cv = document.createElement('canvas');
+          cv.width = w;
+          cv.height = h;
+          var ctx = cv.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          var outUrl = cv.toDataURL('image/jpeg', quality);
+          resolve({
+            dataUrl: outUrl,
+            mime: 'image/jpeg',
+            width: w,
+            height: h,
+            base64: outUrl.split(',')[1] || ''
+          });
+        };
+        img.onerror = function () { reject(new Error('Không đọc được kích thước ảnh.')); };
+        img.src = rawUrl;
+      };
+      fr.onerror = function () { reject(new Error('Không đọc được tệp ảnh.')); };
+      fr.readAsDataURL(fileOrBlob);
+    });
+  }
+
   function readUploadedFileInBrowser(file, appApi) {
     if (!file) return Promise.reject(new Error('Chưa chọn tệp.'));
-    if (file.size > 15 * 1024 * 1024) return Promise.reject(new Error('Tệp vượt quá giới hạn 15 MB.'));
+    if (file.size > 20 * 1024 * 1024) return Promise.reject(new Error('Tệp vượt quá giới hạn 20 MB.'));
     var ext = (file.name.split('.').pop() || '').toLowerCase();
     if (['txt', 'md', 'json', 'csv', 'tsv', 'tex'].indexOf(ext) >= 0) {
       return file.text().then(function (t) { return { text: t, filename: file.name, kind: 'text' }; });
     }
     if (ext === 'docx') {
-      return file.arrayBuffer().then(extractDocxText).then(function (t) { return { text: t, filename: file.name, kind: 'docx' }; });
+      return file.arrayBuffer().then(extractDocxData).then(function (d) {
+        return {
+          text: d.text,
+          filename: file.name,
+          kind: 'docx',
+          extractedImagesMap: d.extractedImagesMap,
+          extractedImages: d.extractedImages
+        };
+      });
     }
     if (ext === 'pdf') {
-      return file.arrayBuffer().then(extractPdfText).then(function (t) { return { text: t, filename: file.name, kind: 'pdf' }; });
-    }
-    if (['png', 'jpg', 'jpeg', 'webp'].indexOf(ext) >= 0) {
-      return new Promise(function (resolve, reject) {
-        var fr = new FileReader();
-        fr.onload = function () {
-          var dataUrl = String(fr.result || '');
-          var base64 = dataUrl.split(',')[1] || '';
-          var mime = file.type || ('image/' + (ext === 'jpg' ? 'jpeg' : ext));
-          if (appApi && appApi.post) {
-            appApi.post('/api/materials/ocr-image', { images: [{ mime: mime, base64: base64 }] })
-              .then(function (r) { resolve({ text: r.text || '', filename: file.name, kind: 'image_ocr' }); })
-              .catch(function (err) {
-                reject(new Error((err && err.message) || 'Không nhận diện được ảnh (hãy dán văn bản hoặc bật cổng /ai).'));
-              });
-          } else {
-            reject(new Error('Chưa sẵn sàng cổng OCR cho ảnh; hãy dán văn bản/LaTeX hoặc tải tệp .docx/.txt.'));
+      return file.arrayBuffer().then(function (buf) {
+        return extractPdfText(buf).then(async function (t) {
+          if (t.replace(/\s+/g, '').length < 40 && appApi && appApi.post) {
+            try {
+              var pages = await renderPdfPagesInBrowser(buf, { maxPages: 4, scale: 1.4 });
+              var chunks = [];
+              for (var i = 0; i < pages.length; i += 2) {
+                var pair = pages.slice(i, i + 2).map(function (p) { return { mime: p.mime, base64: p.base64 }; });
+                var ocrRes = await appApi.post('/api/materials/ocr-image', { images: pair });
+                if (ocrRes && ocrRes.text) chunks.push(ocrRes.text);
+              }
+              return { text: chunks.join('\n\n'), filename: file.name, kind: 'pdf_ocr', pdfBuffer: buf, pdfPages: pages };
+            } catch (_) {
+              return { text: t, filename: file.name, kind: 'pdf_scanned', pdfBuffer: buf };
+            }
           }
-        };
-        fr.onerror = function () { reject(new Error('Không đọc được tệp ảnh.')); };
-        fr.readAsDataURL(file);
+          return { text: t, filename: file.name, kind: 'pdf', pdfBuffer: buf };
+        });
+      });
+    }
+    if (['png', 'jpg', 'jpeg', 'webp'].indexOf(ext) >= 0 || /^image\//.test(file.type || '')) {
+      return compressImageInBrowser(file, { maxDim: 1500, quality: 0.85 }).then(function (comp) {
+        if (appApi && appApi.post) {
+          return appApi.post('/api/materials/ocr-image', { images: [{ mime: comp.mime, base64: comp.base64 }] })
+            .then(function (r) {
+              return { text: r.text || '', filename: file.name || 'anh-de-thi.jpg', kind: 'image_ocr', pageImage: comp };
+            })
+            .catch(function (err) {
+              return {
+                text: '',
+                filename: file.name || 'anh-de-thi.jpg',
+                kind: 'image_raw',
+                ocrError: (err && err.message) || 'Cần bật AI để đọc chữ từ ảnh chụp',
+                pageImage: comp
+              };
+            });
+        }
+        return { text: '', filename: file.name || 'anh-de-thi.jpg', kind: 'image_raw', pageImage: comp };
       });
     }
     return Promise.reject(new Error('Định dạng .' + ext + ' chưa hỗ trợ. Hãy chọn .pdf, .docx, .txt, .json hoặc ảnh (.png/.jpg).'));
@@ -1955,6 +2819,12 @@
 
     normalizeMathDelimiters: normalizeMathDelimiters,
     checkLatexBalance: checkLatexBalance,
+    autoBalanceLatex: autoBalanceLatex,
+    cleanExtractedExamText: cleanExtractedExamText,
+    parseQuickAnswerSheet: parseQuickAnswerSheet,
+    applyQuickAnswerSheetToQuestions: applyQuickAnswerSheetToQuestions,
+    questionNeedsFigure: questionNeedsFigure,
+    autoFixQuestionPool: autoFixQuestionPool,
     inferTopicAndLesson: inferTopicAndLesson,
     parseExamOrOutlineText: parseExamOrOutlineText,
     normalizeQuestion: normalizeQuestion,
@@ -1971,6 +2841,7 @@
     assembleExamFromOutline: assembleExamFromOutline,
 
     generateExamWithAI: generateExamWithAI,
+    parseExamWithAI: parseExamWithAI,
     createOutlineDocument: createOutlineDocument,
     createExamDocument: createExamDocument,
     packForFirestore: packForFirestore,
@@ -1983,6 +2854,9 @@
     ensureOfficialNguyenDuStandardExam: ensureOfficialNguyenDuStandardExam,
     exportSqlExamToUserExam: exportSqlExamToUserExam,
     installBackendRoutes: installBackendRoutes,
+    extractDocxData: extractDocxData,
+    renderPdfPagesInBrowser: renderPdfPagesInBrowser,
+    compressImageInBrowser: compressImageInBrowser,
     readUploadedFileInBrowser: readUploadedFileInBrowser
   };
 });

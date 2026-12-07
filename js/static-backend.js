@@ -6835,6 +6835,21 @@ function saveAnswer(db, userId, attemptId, body) {
     const v = body.answer;
     if (q.type === 'mcq') { if (!(Number.isInteger(v.choice) && v.choice >= 0 && v.choice <= 3)) throw new ValidationError('Đáp án không hợp lệ'); ansJson = { choice: v.choice }; }
     else if (q.type === 'tf') { if (!Array.isArray(v.values) || v.values.length !== 4 || v.values.some((x) => x !== null && typeof x !== 'boolean')) throw new ValidationError('Đáp án không hợp lệ'); ansJson = { values: v.values }; }
+    else if (q.type === 'essay') {
+      const txt = typeof v.text === 'string' ? v.text.slice(0, 4000) : '';
+      const rawImgs = Array.isArray(v.images) ? v.images.slice(0, 2) : [];
+      const cleanImgs = [];
+      for (const im of rawImgs) {
+        if (!im || typeof im !== 'object') continue;
+        const mime = ['image/jpeg', 'image/png', 'image/webp'].includes(im.mime) ? im.mime : 'image/jpeg';
+        let base64 = typeof im.base64 === 'string' ? im.base64 : '';
+        let dataUrl = typeof im.dataUrl === 'string' ? im.dataUrl : '';
+        if (!base64 && dataUrl.startsWith('data:image/')) base64 = dataUrl.split(',')[1] || '';
+        if (!dataUrl && base64) dataUrl = 'data:' + mime + ';base64,' + base64;
+        if (base64 && base64.length <= 3800000) cleanImgs.push({ mime, base64, dataUrl });
+      }
+      ansJson = cleanImgs.length ? { text: txt, images: cleanImgs } : { text: txt };
+    }
     else { if (typeof v.text !== 'string' || v.text.length > 4000) throw new ValidationError('Đáp án không hợp lệ'); ansJson = { text: v.text }; }
   }
   const cur = db.get('SELECT * FROM user_answers WHERE attempt_id=? AND question_id=?', attemptId, qid);

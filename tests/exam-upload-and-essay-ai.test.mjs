@@ -1,0 +1,451 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import zlib from 'node:zlib';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const rootDir = process.cwd();
+const Materials = require('../js/mt-custom-materials.js');
+
+// ---------------------------------------------------------------------------
+// 1. Real-world Ministry / Sở GD&ĐT Hà Tĩnh 4-Part Exam Parser
+//    (Phần I MCQ 2-col + MathType artifacts, Phần II S-Đ-Đ-S, Phần III spaced boxes,
+//     Phần IV Tự luận + BẢNG ĐÁP ÁN + LỜI GIẢI CHI TIẾT without duplicating questions)
+// ---------------------------------------------------------------------------
+{
+  const haTinhStyleExam = `
+SỞ GD & ĐT HÀ TĨNH
+ĐỀ KIỂM TRA CUỐI HỌC KỲ I NĂM HỌC 2026 - 2027
+MÔN: TOÁN 12
+Thời gian làm bài: 90 phút, không kể thời gian phát đề
+Mã đề: 1221
+
+PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn. Thí sinh trả lời từ câu 1 đến câu 2.
+Câu 1. Cho hàm số $y = f(x)$ có bảng biến thiên như hình vẽ bên. Giá trị cực đại của hàm số đã cho bằng
+A. $2$.   B. $-1$.
+C. $3$.   D. $0$.
+
+Câu 2. Trong không gian $Oxyz$, cho hai điểm $A(1; 2; -1)$ và $B(3; 0; 3)$. Tọa độ của vectơ uuu AB là
+A. $(2; -2; 4)$.   B. $(4; 2; 2)$.   C. $(-2; 2; -4)$.   D. $(1; -1; 2)$.
+
+PHẦN II. Câu trắc nghiệm đúng sai. Thí sinh trả lời từ câu 1 đến câu 2.
+Câu 1. Cho hàm số $f(x) = x^3 - 3x^2 + 2$ có đồ thị $(C)$.
+a) Đạo hàm của hàm số là $f'(x) = 3x^2 + 6x$.
+b) Hàm số nghịch biến trên khoảng $(0; 2)$.
+c) Giá trị cực đại của hàm số bằng $2$.
+d) Đồ thị $(C)$ cắt trục hoành tại đúng $2$ điểm phân biệt.
+
+Câu 2. Trong không gian $Oxyz$, cho $\\vec{a} = (1; 2; 0)$ và $\\vec{b} = (0; -1; 2)$.
+a) Tọa độ $\\vec{a} + \\vec{b} = (1; 1; 2)$.
+b) Tích vô hướng $\\vec{a} \\cdot \\vec{b} = -2$.
+c) Độ dài $|\\vec{a}| = 5$.
+d) Góc giữa hai vectơ là góc nhọn.
+
+PHẦN III. Câu trắc nghiệm trả lời ngắn.
+Câu 1. Một xưởng sản xuất tối ưu chi phí theo hàm $C(x) = x^2 - 30x + 975$ (triệu đồng). Chi phí thấp nhất bằng bao nhiêu triệu đồng?
+Câu 2. Khoảng tứ phân vị của mẫu số liệu ghép nhóm thu được bằng bao nhiêu (làm tròn đến hàng phần trăm)?
+
+PHẦN IV. Tự luận.
+Câu 1. (1,0 điểm) Cho hàm số $y = x^3 - 3x + 2$ có đồ thị $(C)$. Khảo sát sự biến thiên và viết phương trình tiếp tuyến của $(C)$ tại điểm có hoành độ $x_0 = 2$.
+
+-------------- HẾT --------------
+
+BẢNG ĐÁP ÁN VÀ THANG ĐIỂM
+PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn
+1. C   2. A
+
+PHẦN II. Câu trắc nghiệm đúng sai
+Câu 1. a S b Đ c Đ d S   Câu 2. a Đ b Đ c S d S
+
+PHẦN III. Câu trắc nghiệm trả lời ngắn
+Câu 1: 750
+Câu 2: 7 , 4 6
+
+PHẦN IV. Tự luận
+Câu 1 (1,0 điểm):
+- Tính đúng đạo hàm $y' = 3x^2 - 3 = 0 \\iff x = \\pm 1$ và lập bảng biến thiên (0,5 điểm).
+- Tính $y(2) = 4$, $y'(2) = 9$, viết đúng phương trình tiếp tuyến $y = 9(x - 2) + 4 = 9x - 14$ (0,5 điểm).
+
+LỜI GIẢI CHI TIẾT VÀ HƯỚNG DẪN CHẤM
+PHẦN I.
+Câu 1. Chọn đáp án C. Dựa vào bảng biến thiên, tại $x = 0$ hàm số đạt cực đại $y_{CĐ} = 3$.
+Câu 2. Chọn đáp án A. Ta có $\\overrightarrow{AB} = (3-1; 0-2; 3-(-1)) = (2; -2; 4)$.
+PHẦN II.
+Câu 1. a) Sai vì $f'(x) = 3x^2 - 6x$. b) Đúng. c) Đúng vì $f(0) = 2$. d) Sai vì phương trình $x^3 - 3x^2 + 2 = 0$ có $3$ nghiệm phân biệt.
+`;
+
+  const parsed = Materials.parseExamOrOutlineText(haTinhStyleExam, { defaultGrade: 12 });
+  assert.equal(parsed.durationMin, 90);
+  assert.equal(parsed.grade, 12);
+  assert.equal(parsed.questions.length, 7, 'Must extract 2 MCQ + 2 TF + 2 Short + 1 Essay without duplicating LỜI GIẢI CHI TIẾT');
+
+  // Verify MCQ + MathType vector cleanup + figure reminder detection
+  assert.equal(parsed.questions[0].type, 'mcq');
+  assert.equal(parsed.questions[0].correct, 2, '1. C -> index 2');
+  assert.equal(Materials.questionNeedsFigure(parsed.questions[0]), true, 'Should detect "như hình vẽ bên" needs figure');
+  assert.ok(parsed.questions[0].solution[0].md.includes('y_{CĐ} = 3'), 'Detailed solution for Q1 must merge from trailing LỜI GIẢI CHI TIẾT');
+
+  assert.equal(parsed.questions[1].type, 'mcq');
+  assert.equal(parsed.questions[1].correct, 0, '2. A -> index 0');
+  assert.ok(parsed.questions[1].stem.includes('\\overrightarrow{AB}'), 'MathType uuu AB artifact must convert to \\overrightarrow{AB}');
+
+  // Verify Phần II Hà Tĩnh compact format `Câu 1. a S b Đ c Đ d S`
+  assert.equal(parsed.questions[2].type, 'tf');
+  assert.deepEqual(parsed.questions[2].statements.map((s) => s.truth), [false, true, true, false]);
+  assert.equal(parsed.questions[3].type, 'tf');
+  assert.deepEqual(parsed.questions[3].statements.map((s) => s.truth), [true, true, false, false]);
+
+  // Verify Phần III spaced boxes `7 , 4 6` -> `7.46`
+  assert.equal(parsed.questions[4].type, 'short');
+  assert.equal(parsed.questions[4].answer, '750');
+  assert.equal(parsed.questions[5].type, 'short');
+  assert.equal(parsed.questions[5].answer, '7.46');
+
+  // Verify Phần IV Essay + points + rubric
+  const essayQ = parsed.questions[6];
+  assert.equal(essayQ.type, 'essay');
+  assert.equal(essayQ.points, 1);
+  assert.ok(essayQ.solution[0].md.includes('9x - 14'), 'Essay rubric must be attached to solution');
+
+  const poolValid = Materials.validateQuestionPool(parsed.questions);
+  assert.equal(poolValid.ok, true, JSON.stringify(poolValid.errors));
+
+  // Verify Quick Answer Sheet override & Auto-Fix Question Pool
+  const overridden = Materials.applyQuickAnswerSheetToQuestions(parsed.questions, '1B 2D\nPHẦN III: Câu 1: 800');
+  assert.equal(overridden.questions[0].correct, 1);
+  assert.equal(overridden.questions[1].correct, 3);
+  assert.equal(overridden.questions[4].answer, '800');
+
+  const brokenPool = [
+    { ...parsed.questions[0], stem: 'Cho hàm số $y = \\frac{x+1}{x-1 có đồ thị:' },
+    { ...parsed.questions[4], answer: '' },
+  ];
+  assert.equal(Materials.validateQuestionPool(brokenPool).ok, false);
+  const fixedPool = Materials.autoFixQuestionPool(brokenPool);
+  assert.ok(fixedPool.fixedCount >= 2);
+  assert.equal(Materials.validateQuestionPool(fixedPool.questions).ok, true);
+}
+
+// ---------------------------------------------------------------------------
+// 2. Word .docx OMML (<m:oMath>) Equations + Embedded Media Images Extraction
+// ---------------------------------------------------------------------------
+{
+  function makeStoredZip(files) {
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    for (const f of files) {
+      const nameBytes = Buffer.from(f.name, 'utf8');
+      const dataBytes = Buffer.isBuffer(f.data) ? f.data : Buffer.from(f.data, 'utf8');
+      const rawDeflated = zlib.deflateRawSync(dataBytes);
+      const localHdr = Buffer.alloc(30);
+      localHdr.writeUInt32LE(0x04034b50, 0);
+      localHdr.writeUInt16LE(20, 4);
+      localHdr.writeUInt16LE(0, 6);
+      localHdr.writeUInt16LE(8, 8); // deflate
+      localHdr.writeUInt32LE(rawDeflated.length, 18);
+      localHdr.writeUInt32LE(dataBytes.length, 22);
+      localHdr.writeUInt16LE(nameBytes.length, 26);
+      localHdr.writeUInt16LE(0, 28);
+
+      const centralHdr = Buffer.alloc(46);
+      centralHdr.writeUInt32LE(0x02014b50, 0);
+      centralHdr.writeUInt16LE(20, 4);
+      centralHdr.writeUInt16LE(20, 6);
+      centralHdr.writeUInt16LE(8, 10);
+      centralHdr.writeUInt32LE(rawDeflated.length, 20);
+      centralHdr.writeUInt32LE(dataBytes.length, 24);
+      centralHdr.writeUInt16LE(nameBytes.length, 28);
+      centralHdr.writeUInt32LE(offset, 42);
+
+      localParts.push(localHdr, nameBytes, rawDeflated);
+      centralParts.push(centralHdr, nameBytes);
+      offset += localHdr.length + nameBytes.length + rawDeflated.length;
+    }
+
+    const centralBuf = Buffer.concat(centralParts);
+    const eocd = Buffer.alloc(22);
+    eocd.writeUInt32LE(0x06054b50, 0);
+    eocd.writeUInt16LE(files.length, 8);
+    eocd.writeUInt16LE(files.length, 10);
+    eocd.writeUInt32LE(centralBuf.length, 12);
+    eocd.writeUInt32LE(offset, 16);
+
+    const full = Buffer.concat([...localParts, centralBuf, eocd]);
+    return full.buffer.slice(full.byteOffset, full.byteOffset + full.byteLength);
+  }
+
+  // Provide DecompressionStream polyfill in Node if missing (Node 18+ has it natively)
+  const docXml = `<?xml version="1.0" encoding="UTF-8"?>
+  <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+              xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"
+              xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+              xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+    <w:body>
+      <w:p><w:r><w:t>PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn.</w:t></w:r></w:p>
+      <w:p>
+        <w:r><w:t>Câu 1. Cho hàm số y = </w:t></w:r>
+        <m:oMath>
+          <m:f>
+            <m:num><m:sSup><m:e><m:r><m:t>x</m:t></m:r></m:e><m:sup><m:r><m:t>2</m:t></m:r></m:sup></m:sSup><m:r><m:t>+1</m:t></m:r></m:num>
+            <m:den><m:r><m:t>x-1</m:t></m:r></m:den>
+          </m:f>
+        </m:oMath>
+        <w:r><w:t> có đồ thị như hình vẽ:</w:t></w:r>
+        <a:blip r:embed="rIdImg1"/>
+      </w:p>
+      <w:p><w:r><w:t>*A. 2   B. 1   C. 0   D. -1</w:t></w:r></w:p>
+    </w:body>
+  </w:document>`;
+
+  const relsXml = `<?xml version="1.0" encoding="UTF-8"?>
+  <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+    <Relationship Id="rIdImg1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.png"/>
+  </Relationships>`;
+
+  const fakePng = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c63000100000500010d0a2db40000000049454e44ae426082', 'hex');
+  const zipAb = makeStoredZip([
+    { name: 'word/document.xml', data: docXml },
+    { name: 'word/_rels/document.xml.rels', data: relsXml },
+    { name: 'word/media/image1.png', data: fakePng },
+  ]);
+
+  const docxRes = await Materials.extractDocxData(zipAb);
+  assert.ok(docxRes.text.includes('\\dfrac{x^{2}+1}{x-1}'), `OMML fraction + sup must convert to LaTeX, got: ${docxRes.text}`);
+  assert.equal(docxRes.extractedImages.length, 1);
+
+  const parsedDocx = Materials.parseExamOrOutlineText(docxRes.text, {
+    defaultGrade: 12,
+    extractedImagesMap: docxRes.extractedImagesMap,
+  });
+  assert.equal(parsedDocx.questions.length, 1);
+  assert.ok(parsedDocx.questions[0].figure && parsedDocx.questions[0].figure.src.startsWith('data:image/png;base64,'), 'Embedded Word image must auto-attach to q.figure');
+  assert.ok(!parsedDocx.questions[0].stem.includes('DOCX_IMG'), 'Image placeholder token must be stripped from stem');
+}
+
+// ---------------------------------------------------------------------------
+// 3. End-to-End Essay Handwritten Photo Capture -> Gia sư AI Grading (`/api/nd/ai-grade`)
+//    + `/api/materials/ai-parse-exam` Smart AI Normalization
+// ---------------------------------------------------------------------------
+{
+  const initSqlJs = require(path.join(rootDir, 'vendor/sqljs/sql-wasm.js'));
+  const SQL = await initSqlJs({ locateFile: (f) => path.join(rootDir, 'vendor/sqljs', f) });
+
+  globalThis.window = globalThis;
+  globalThis.self = globalThis;
+
+  for (const rel of [
+    'js/mathexpr.js',
+    'js/graph-analyze.js',
+    'js/nd-spec.js',
+    'js/gen-nguyendu.js',
+    'js/gen-graph-family.js',
+    'js/dc-data.js',
+    'js/gen-dccuong.js',
+    'js/static-backend.js',
+    'js/ext-backend.js',
+    'js/nd-backend.js',
+  ]) {
+    const code = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+    vm.runInThisContext(code, { filename: rel });
+  }
+
+  const seedBytes = new Uint8Array(fs.readFileSync(path.join(rootDir, 'seed.db')));
+  globalThis.MT_CUR = { email: 'hocsinh@nguyendu.edu.vn', name: 'Trần Minh Anh', role: 'student' };
+  const backend = globalThis.MTStatic.create(SQL, seedBytes, {});
+  globalThis.MTExt.install(backend);
+  globalThis.MTND.install(backend);
+  Materials.installBackendRoutes(backend);
+
+  // Mock AI Gateway (`backend.internals.ai`) to inspect vision payloads
+  const capturedAiCalls = [];
+  backend.internals.ai.status = () => ({ ready: true, provider: 'gemini', model: 'gemini-2.5-flash' });
+  backend.internals.ai.chat = async (opts) => {
+    capturedAiCalls.push(opts);
+    if (String(opts.system || '').includes('chuyên gia số hóa đề thi')) {
+      return {
+        model: 'gemini-2.5-flash',
+        text: JSON.stringify({
+          title: 'Đề AI Chuẩn Hóa Học Kỳ 1',
+          durationMin: 90,
+          grade: 12,
+          questions: [
+            {
+              type: 'mcq',
+              level: 1,
+              stem: 'Đạo hàm của $y = x^3$ là:',
+              options: ['$3x^2$', '$x^2$', '$3x$', '$x^3$'],
+              correct: 0,
+              points: 0.25,
+              solution: [{ no: 1, title: 'Lời giải', md: 'Áp dụng $(x^n)\' = n x^{n-1} \\Rightarrow y\' = 3x^2$.' }],
+            },
+            {
+              type: 'essay',
+              level: 3,
+              stem: 'Tìm giá trị nhỏ nhất của hàm số $y = x + \\dfrac{4}{x}$ trên khoảng $(0; +\\infty)$.',
+              answer: '4',
+              points: 1.0,
+              solution: [{ no: 1, title: 'Hướng dẫn chấm', md: 'Áp dụng BĐT Cauchy cho $x > 0$: $x + \\dfrac{4}{x} \\ge 2\\sqrt{4} = 4$. Dấu bằng tại $x = 2$.' }],
+            },
+          ],
+        }),
+      };
+    }
+    // Vision Essay Grading response
+    return {
+      model: 'gemini-2.5-flash',
+      text: JSON.stringify({
+        fraction: 0.75,
+        transcribed: 'Ta có $y\' = 1 - \\frac{4}{x^2} = 0 \\iff x = 2$ (vì $x > 0$). Suy ra $\\min_{(0;+\\infty)} y = y(2) = 4$.',
+        comment: 'Bạn biến đổi đạo hàm và tìm đúng $\\min y = 4$ tại $x = 2$, nhưng chưa lập bảng biến thiên để kết luận chặt chẽ trên $(0; +\\infty)$.',
+        errors: ['Thiếu bảng biến thiên hoặc xét dấu $y\'$ trên $(0; +\\infty)$ (-0,25 điểm).'],
+      }),
+    };
+  };
+
+  // Test 3A: `/api/materials/ai-parse-exam`
+  const aiParseRes = await backend.request('POST', '/api/materials/ai-parse-exam', {
+    rawText: 'Câu 1 đạo hàm x^3... Câu tự luận tìm GTNN y = x + 4/x...',
+    grade: 12,
+  });
+  assert.equal(aiParseRes.status, 200);
+  assert.equal(aiParseRes.json.questions.length, 2);
+  assert.equal(aiParseRes.json.questions[1].type, 'essay');
+
+  // Test 3B: Materialize exam with MCQ (4 pts) + Essay (6 pts) = 10 pts total
+  const examWithEssay = Materials.createExamDocument({
+    ownerId: 'uid_minh_anh',
+    ownerName: 'Trần Minh Anh',
+    title: 'Đề Kiểm Tra Tự Luận Chụp Ảnh AI',
+    durationMin: 45,
+    sourceType: 'uploaded_exam',
+    questions: [
+      {
+        type: 'mcq',
+        level: 1,
+        points: 4,
+        stem: 'Đạo hàm của $y = x^2$ là:',
+        options: ['$2x$', '$x$', '$2$', '$x^2$'],
+        correct: 0,
+        solution: [{ no: 1, title: 'Giải', md: '$y\' = 2x$.' }],
+      },
+      {
+        type: 'essay',
+        level: 3,
+        points: 6,
+        stem: 'Tìm giá trị nhỏ nhất của $y = x + \\dfrac{4}{x}$ với $x > 0$ (xem gợi ý minh họa bên).',
+        figure: {
+          kind: 'image',
+          src: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/',
+          alt: 'Đồ thị minh họa',
+        },
+        answer: '4',
+        solution: [{ no: 1, title: 'Hướng dẫn chấm', md: 'Tính $y\' = 1 - 4/x^2 = 0 \\iff x = 2$ (3đ); lập BBT kết luận GTNN bằng $4$ (3đ).' }],
+      },
+    ],
+  });
+
+  const matRes = await backend.request('POST', '/api/materials/materialize-exam', { exam: examWithEssay });
+  assert.equal(matRes.status, 200, JSON.stringify(matRes.json));
+  assert.equal(matRes.json.maxScore, 10);
+
+  const startRes = await backend.request('POST', `/api/exams/${matRes.json.sqlExamId}/attempts`, { mode: 'practice' });
+  assert.equal(startRes.status, 200);
+  const attId = startRes.json.attempt.id;
+  const mcqItem = startRes.json.items.find((x) => x.question.type === 'mcq');
+  const essayItem = startRes.json.items.find((x) => x.question.type === 'essay');
+  assert.ok(mcqItem && essayItem);
+
+  // Answer MCQ right (4 pts) and upload 2 handwritten photos for Essay (no typed text needed!)
+  await backend.request('PUT', `/api/attempts/${attId}/answer`, {
+    questionId: mcqItem.question.id,
+    answer: { choice: 0 },
+  });
+  const fakeHandwrittenPage1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const fakeHandwrittenPage2 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+  const putEssayRes = await backend.request('PUT', `/api/attempts/${attId}/answer`, {
+    questionId: essayItem.question.id,
+    answer: {
+      text: '',
+      images: [
+        { mime: 'image/png', base64: fakeHandwrittenPage1, dataUrl: 'data:image/png;base64,' + fakeHandwrittenPage1 },
+        { mime: 'image/png', base64: fakeHandwrittenPage2, dataUrl: 'data:image/png;base64,' + fakeHandwrittenPage2 },
+      ],
+    },
+  });
+  assert.equal(putEssayRes.status, 200);
+
+  // Submit attempt -> MCQ = 4/10, Essay pending self/AI grade
+  const subRes = await backend.request('POST', `/api/attempts/${attId}/submit`, {});
+  assert.equal(subRes.status, 200);
+  assert.equal(subRes.json.attempt.score, 4);
+  assert.equal(subRes.json.pendingSelfGrade, 1);
+  // Verify saved handwritten images survive round-trip in result rows!
+  const subEssayRow = subRes.json.rows.find((r) => r.question.id === essayItem.question.id);
+  assert.equal(subEssayRow.answer.images.length, 2, 'Submitted essay answer must retain both handwritten photos');
+
+  // Call Gia sư AI Grading (`/api/nd/ai-grade`)
+  capturedAiCalls.length = 0;
+  const gradeRes = await backend.request('POST', '/api/nd/ai-grade', {
+    attemptId: attId,
+    questionId: essayItem.question.id,
+  });
+  assert.equal(gradeRes.status, 200);
+  assert.equal(gradeRes.json.fraction, 0.75);
+  assert.equal(gradeRes.json.score, 4.5, '0.75 * 6 points = 4.5 points');
+  assert.ok(gradeRes.json.transcribed.includes('\\min'), 'Must return transcribed handwriting from AI Tutor');
+  assert.equal(gradeRes.json.errors.length, 1);
+
+  // Verify Vision AI received <= 2 images per message (question figure in msg 1, 2 student photos in msg 2)
+  assert.equal(capturedAiCalls.length, 1);
+  const visionMsgs = capturedAiCalls[0].messages;
+  assert.ok(visionMsgs.every((m) => !m.images || m.images.length <= 2), 'Every AI message must respect <= 2 images gateway limit');
+  const totalSentImages = visionMsgs.reduce((s, m) => s + ((m.images && m.images.length) || 0), 0);
+  assert.equal(totalSentImages, 3, '1 question figure + 2 handwritten student pages must all reach AI Tutor');
+
+  // Verify total attempt score updated from 4 -> 8.5 / 10 and pendingSelfGrade dropped to 0!
+  const afterResult = await backend.request('GET', `/api/attempts/${attId}/result`);
+  assert.equal(afterResult.status, 200);
+  assert.equal(afterResult.json.attempt.score, 8.5);
+  assert.equal(afterResult.json.attempt.score10, 8.5);
+  assert.equal(afterResult.json.pendingSelfGrade, 0);
+
+  // Verify GET `/api/nd/ai-grades` returns persisted `transcribed`
+  const listGrades = await backend.request('GET', `/api/nd/ai-grades?attemptId=${attId}`);
+  assert.equal(listGrades.status, 200);
+  assert.equal(listGrades.json.grades.length, 1);
+  assert.ok(listGrades.json.grades[0].transcribed.includes('y(2) = 4'));
+
+  // Test 3C: Post-submission photo re-capture (`updateAnswer` + `forceRegrade: true`) with 100% solution!
+  backend.internals.ai.chat = async () => ({
+    model: 'gemini-2.5-flash',
+    text: JSON.stringify({
+      fraction: 1,
+      transcribed: 'Đã bổ sung bảng biến thiên đầy đủ trên $(0; +\\infty)$, kết luận $\\min y = 4$ tại $x = 2$.',
+      comment: 'Lời giải viết tay bổ sung đầy đủ bảng biến thiên và kết luận chính xác tuyệt đối!',
+      errors: [],
+    }),
+  });
+
+  const regradeRes = await backend.request('POST', '/api/nd/ai-grade', {
+    attemptId: attId,
+    questionId: essayItem.question.id,
+    forceRegrade: true,
+    updateAnswer: {
+      text: 'Em gửi lại ảnh bổ sung bảng biến thiên ạ.',
+      images: [{ mime: 'image/png', base64: fakeHandwrittenPage1 }],
+    },
+  });
+  assert.equal(regradeRes.status, 200);
+  assert.equal(regradeRes.json.fraction, 1);
+  assert.equal(regradeRes.json.score, 6);
+
+  const finalResult = await backend.request('GET', `/api/attempts/${attId}/result`);
+  assert.equal(finalResult.json.attempt.score10, 10, 'After full-credit regrade, total exam score must update to 10/10');
+}
+
+console.log('ALL EXAM UPLOAD & ESSAY AI GRADING TESTS PASSED!');
