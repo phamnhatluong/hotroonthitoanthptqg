@@ -8,20 +8,97 @@
     return h('span', { class: 'tag ' + (ok ? 'ok' : 'warn'), title: v.method || '' }, ok ? App.icon('check') : v.status === 'failed' ? App.icon('x') : null, ok ? 'Đã kiểm chứng tự động' : v.status === 'failed' ? 'Kiểm chứng không đạt' : 'Chưa kiểm chứng được');
   };
 
-  /** Hiển thị lời giải 7 bước (+ khối Casio nếu có). */
+  /** Hiển thị lời giải từng bước: mở dần từng bước, gợi ý trước đáp án, nút "Mình sai ở đâu?". */
   App.solutionView = function (reveal, opts) {
     opts = opts || {};
     var box = h('div', { class: 'steps' });
     if (!reveal || !reveal.solution) return h('div', { class: 'muted' }, 'Chưa có lời giải.');
-    var head = h('div', { class: 'row sp' }, h('div', { class: 'row' }, App.verifyBadge(reveal.verification), reveal.verification && reveal.verification.method ? h('span', { class: 'small muted' }, 'Cách kiểm chứng: ', App.mdInline(reveal.verification.method)) : null),
-      h('button', { class: 'btn sm', type: 'button', onclick: function () { var ds = box.querySelectorAll('details'); if (!ds.length) return; var open = !ds[0].open; ds.forEach(function (d) { d.open = open; }); } }, 'Mở/đóng tất cả'));
+    var steps = reveal.solution || [];
+    var detailsEls = [];
+    var revealedCount = 1;
+
+    var btnNext = h('button', {
+      class: 'btn sm pri',
+      type: 'button',
+      onclick: function () {
+        if (revealedCount < detailsEls.length) {
+          detailsEls[revealedCount].open = true;
+          detailsEls[revealedCount].classList.add('is-hl');
+          revealedCount++;
+        }
+        syncStepControls();
+      }
+    }, 'Mở bước tiếp theo');
+
+    var btnAll = h('button', {
+      class: 'btn sm',
+      type: 'button',
+      onclick: function () {
+        var allOpen = detailsEls.every(function (d) { return d.open; });
+        detailsEls.forEach(function (d) { d.open = !allOpen; });
+        revealedCount = allOpen ? 0 : detailsEls.length;
+        syncStepControls();
+      }
+    }, 'Hiện tất cả');
+
+    var head = h('div', { class: 'row sp', style: { flexWrap: 'wrap', gap: '8px' } },
+      h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
+        App.verifyBadge(reveal.verification),
+        reveal.verification && reveal.verification.method ? h('span', { class: 'small muted' }, 'Cách kiểm chứng: ', App.mdInline(reveal.verification.method)) : null
+      ),
+      h('div', { class: 'row', style: { gap: '6px' } }, btnNext, btnAll)
+    );
     box.appendChild(head);
-    reveal.solution.forEach(function (s) {
-      var d = h('details', { open: s.no === 4 }, h('summary', null, h('span', { class: 'n' }, s.no), h('span', null, s.title)), h('div', { class: 'body' }, App.md(s.md)));
-      if (s.casioGuide) d.querySelector('.body').appendChild(h('p', null, h('a', { class: 'btn sm', href: '#/casio?code=' + encodeURIComponent(s.casioGuide) }, 'Xem hướng dẫn Casio (chưa thử trên máy thật)')));
+
+    steps.forEach(function (s, idx) {
+      var isFirst = idx === 0 || s.no === 1;
+      var d = h('details', { open: isFirst, class: isFirst ? 'step is-hl' : 'step' },
+        h('summary', null, h('span', { class: 'n' }, s.no), h('span', null, s.title)),
+        h('div', { class: 'body' }, App.md(s.md))
+      );
+      if (s.casioGuide) {
+        d.querySelector('.body').appendChild(h('p', null, h('a', { class: 'btn sm', href: '#/casio?code=' + encodeURIComponent(s.casioGuide) }, 'Xem hướng dẫn Casio')));
+      }
+      d.addEventListener('toggle', function () {
+        var openCount = 0;
+        detailsEls.forEach(function (el) { if (el.open) openCount++; });
+        revealedCount = openCount;
+        syncStepControls();
+      });
+      detailsEls.push(d);
       box.appendChild(d);
     });
-    if (reveal.finalMd) box.appendChild(h('div', { class: 'final', role: 'note' }, h('b', null, 'Kết luận – đáp án: '), App.mdInline(reveal.finalMd)));
+
+    var finalBox = null;
+    var btnFinal = null;
+    if (reveal.finalMd) {
+      finalBox = h('div', { class: 'final', role: 'note', hidden: true }, h('b', null, 'Kết luận – đáp án: '), App.mdInline(reveal.finalMd));
+      btnFinal = h('button', {
+        class: 'btn sm',
+        type: 'button',
+        onclick: function () {
+          finalBox.hidden = !finalBox.hidden;
+          btnFinal.textContent = finalBox.hidden ? 'Xem đáp án cuối' : 'Ẩn đáp án cuối';
+        }
+      }, 'Xem đáp án cuối');
+    }
+
+    var actionRow = h('div', { class: 'row', style: { gap: '8px', marginTop: '10px', flexWrap: 'wrap' } },
+      btnFinal,
+      opts.questionId ? h('a', {
+        class: 'btn sm',
+        href: '#/tutor?q=' + encodeURIComponent(opts.questionId) + '&action=error'
+      }, App.icon('bulb'), 'Mình sai ở đâu?') : null
+    );
+    if (btnFinal || opts.questionId) box.appendChild(actionRow);
+    if (finalBox) box.appendChild(finalBox);
+
+    function syncStepControls() {
+      var remaining = detailsEls.filter(function (d) { return !d.open; }).length;
+      btnNext.hidden = remaining === 0;
+      btnAll.textContent = remaining === 0 ? 'Thu gọn tất cả' : 'Hiện tất cả';
+    }
+    syncStepControls();
     return box;
   };
 
@@ -346,7 +423,7 @@
       var sc = res.score;
       el.appendChild(h('div', { class: 'row', style: { marginTop: '8px' } }, res.correct === null ? h('span', { class: 'tag warn' }, 'Tự chấm') : h('span', { class: 'tag ' + (res.correct ? 'ok' : 'bad') }, res.correct ? 'Đúng' : (sc > 0 ? 'Đúng một phần' : 'Sai')), sc !== null && sc !== undefined ? h('span', { class: 'tag' }, (Math.round(sc * 100) / 100) + '/' + item.points + ' điểm') : null));
       if (rv) {
-        var det = h('details', { class: 'acc-d', style: { marginTop: '12px' } }, h('summary', null, 'Xem lời giải chi tiết'), h('div', { class: 'body' }, App.solutionView(rv))); el.appendChild(det);
+        var det = h('details', { class: 'acc-d', style: { marginTop: '12px' } }, h('summary', null, 'Xem lời giải chi tiết'), h('div', { class: 'body' }, App.solutionView(rv, { questionId: q.id }))); el.appendChild(det);
       }
     }
     var acts = h('div', { class: 'row', style: { marginTop: '8px' } });

@@ -417,7 +417,7 @@
         } else {
           host.appendChild(h('div', { class: 'small rm-all-clear' },
             App.icon('check'), ' Xuất sắc! Bạn đạt 100% độ hoàn hảo ở đề này. ',
-            h('a', { href: '#/world' }, 'Mở Trò chơi 3D →')
+            h('a', { href: '#/world' }, 'Mở Thế giới 3D')
           ));
         }
       }).catch(function (err) {

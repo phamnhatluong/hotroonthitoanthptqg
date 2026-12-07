@@ -148,7 +148,7 @@ h1, h2 {
 }
 
 .sc-student-id-head span:last-child {
-  font-family: "Courier New", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   padding: 2px 8px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
@@ -191,7 +191,7 @@ h1, h2 {
 
 /* ---------- 6. Phiếu Bài Tập & Ô Tô Đáp Án Trắc Nghiệm (.qwrap, .opt) ---------- */
 .qwrap.card {
-  border-top: 3px solid var(--accent);
+  border: 1px solid var(--line-strong);
 }
 
 .qhead {
@@ -200,25 +200,40 @@ h1, h2 {
 }
 
 .opt .L {
-  font-family: "Courier New", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-weight: 800;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
   border: 1.5px solid var(--line-strong);
+  border-radius: 999px;
+}
+
+:root[data-study-style="vo-highlight"] .opt.sel {
+  background: var(--hl-soft, #FEF08A);
+  color: var(--hl-ink, #141819);
+}
+
+:root[data-theme="dark"][data-study-style="vo-highlight"] .opt.sel {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface2));
+  color: var(--ink);
 }
 
 .hm-pr-big,
 .rm-rate-num,
 .lb-big-rate strong {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
 }
 
 /* ---------- 7. Hồ Sơ Học Sinh, Bảng Vàng & Phòng Tự Học ---------- */
 .p-cover {
-  background: var(--sc-cover-bg, linear-gradient(135deg, #1B5E43 0%, #165B4A 56%, #1D4ED8 100%));
-  border-bottom: 1px solid var(--sc-hero-border, rgba(167, 243, 208, 0.24));
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-bottom: 1px solid var(--line-strong);
 }
 
 :root[data-theme="dark"] .p-cover {
-  background: var(--sc-cover-bg, linear-gradient(135deg, #153E2E 0%, #123632 56%, #173068 100%));
+  background: var(--surface2);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line-strong);
 }
 
 .lb-medal.m1 {
@@ -235,9 +250,92 @@ h1, h2 {
   border-color: var(--line);
 }
 
+/* ---------- 8. Hợp nhất 3 Phong cách Bàn Học (Phiếu Thi · Vở Highlight · Bảng Phấn) ---------- */
+h1, h2, .h1, .h2 {
+  font-family: var(--font-display);
+}
+
+.sc-hl,
+.step.is-hl {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  border-radius: 10px;
+}
+
+:root[data-study-style="vo-highlight"] .sc-hl,
+:root[data-study-style="vo-highlight"] .step.is-hl {
+  background: linear-gradient(180deg, transparent 58%, var(--hl-soft, #FEF08A) 58%, var(--hl-soft, #FEF08A) 92%, transparent 92%);
+}
+
+:root[data-theme="dark"][data-study-style="vo-highlight"] .sc-hl,
+:root[data-theme="dark"][data-study-style="vo-highlight"] .step.is-hl {
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface2));
+}
+
+:root[data-study-style="bang-phan"] .xbar.is-chalk {
+  background: var(--chalk-bg, #1E3F35);
+  color: var(--chalk-ink, #F2F5F3);
+  border-bottom: 2px solid color-mix(in srgb, var(--accent2, #B45309) 55%, transparent);
+}
+
+:root[data-study-style="bang-phan"] .xbar.is-chalk .timer,
+:root[data-study-style="bang-phan"] .xbar.is-chalk .muted {
+  color: var(--chalk-ink, #F2F5F3);
+}
+
+.study-style-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+}
+
+.study-style-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink2);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.study-style-btn:hover {
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.study-style-btn[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.study-style-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  flex: none;
+}
+
+@media (max-width: 720px), (pointer: coarse) {
+  .btn.sm, .qn, .hbtn { min-height: 44px; min-width: 44px; }
+  .sticky-cta { position: sticky; bottom: calc(var(--bnav-h, 64px) + 8px); z-index: 20; padding: 10px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: var(--shadow-md); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .u425-cd i.b,
-  .u425-go::before {
+  .study-style-btn { transition: none; }
+}
     animation: none !important;
   }
 }

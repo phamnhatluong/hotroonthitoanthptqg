@@ -56,23 +56,9 @@
     var wrap = document.createElement('div');
     wrap.className = 'ux u447';
     wrap.innerHTML =
-      '<button type="button" class="u447-b" role="switch" aria-checked="false" aria-label="Chế độ tối">' +
-        '<span class="u447-sky"></span>' +
-        '<span class="u447-ngt"></span>' +
-        '<svg class="u447-sr" viewBox="0 0 90 58" aria-hidden="true">' +
-          '<path d="M14 9Q14 14 19 14Q14 14 14 19Q14 14 9 14Q14 14 14 9Z"/>' +
-          '<path d="M42 6Q42 10 46 10Q42 10 42 14Q42 10 38 10Q42 10 42 6Z"/>' +
-          '<path d="M28 31Q28 35 32 35Q28 35 28 39Q28 35 24 35Q28 35 28 31Z"/>' +
-          '<path d="M60 23Q60 26 63 26Q60 26 60 29Q60 26 57 26Q60 26 60 23Z"/>' +
-          '<circle cx="7" cy="31" r="1.3"/><circle cx="50" cy="42" r="1.1"/>' +
-          '<circle cx="68" cy="10" r="1.3"/><circle cx="36" cy="51" r="1"/><circle cx="76" cy="38" r="1"/>' +
-        '</svg>' +
-        '<span class="u447-halo"><i></i><i></i><i></i></span>' +
-        '<svg class="u447-cl" viewBox="0 0 136 68" aria-hidden="true">' +
-          '<g fill="#CFE7FF"><circle cx="34" cy="46" r="18"/><circle cx="58" cy="36" r="20"/><circle cx="86" cy="40" r="18"/><circle cx="110" cy="28" r="21"/><circle cx="132" cy="40" r="18"/></g>' +
-          '<g fill="#FFFFFF"><circle cx="22" cy="60" r="16"/><circle cx="46" cy="52" r="18"/><circle cx="74" cy="56" r="18"/><circle cx="98" cy="46" r="19"/><circle cx="124" cy="54" r="19"/></g>' +
-        '</svg>' +
-        '<span class="u447-th"><svg viewBox="0 0 62 62" aria-hidden="true"><circle cx="22" cy="24" r="6.5"/><circle cx="40" cy="38" r="8"/><circle cx="39" cy="18" r="3.6"/></svg></span>' +
+      '<button type="button" class="u447-b" role="switch" aria-checked="false" aria-label="Chế độ tối" title="Chuyển Sáng / Tối">' +
+        '<svg class="u447-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>' +
+        '<svg class="u447-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>' +
       '</button>';
     var btn = wrap.querySelector('.u447-b');
     btn.addEventListener('click', function () {
@@ -546,9 +532,6 @@
       '<div class="u440-ill" aria-hidden="true">' +
         '<svg class="u440-il" viewBox="0 0 160 120">' +
           '<ellipse class="sh" cx="80" cy="116" rx="50" ry="5"/>' +
-          '<path class="sp" d="M138 22l1.8 4.4 4.4 1.8-4.4 1.8-1.8 4.4-1.8-4.4-4.4-1.8 4.4-1.8z"/>' +
-          '<path class="sp" d="M20 40l1.4 3.4 3.4 1.4-3.4 1.4-1.4 3.4-1.4-3.4-3.4-1.4 3.4-1.4z"/>' +
-          '<path class="sp" d="M128 70l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/>' +
           '<g class="fol">' +
             '<path class="bk" d="M28 34a8 8 0 0 1 8-8h22a6 6 0 0 1 4.6 2.2l4.6 5.8H124a8 8 0 0 1 8 8v58a8 8 0 0 1-8 8H36a8 8 0 0 1-8-8z"/>' +
             '<g class="doc" style="opacity:.92;transform:translateY(-2px)"><rect class="p" x="50" y="28" width="60" height="54" rx="6"/><rect class="hd" x="57" y="35" width="20" height="5" rx="2.5"/><rect class="ln" x="57" y="45" width="44" height="3.5" rx="1.75"/><rect class="ln" x="57" y="53" width="34" height="3.5" rx="1.75"/></g>' +

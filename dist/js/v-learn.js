@@ -175,7 +175,7 @@
               area.appendChild(h('div', { class: 'alert ' + (r.correct ? 'good' : 'bad') }, r.correct ? 'Chính xác!' : 'Chưa đúng — hãy xem lời giải bên dưới rồi thử câu khác.'));
               area.appendChild(res.el); res.el.querySelector('details') && (res.el.querySelector('details').open = !r.correct);
               area.classList.remove('pg-in'); void area.offsetWidth; area.classList.add('pg-in');
-              area.appendChild(h('button', { class: 'btn pri lg block', type: 'button', onclick: next }, 'Câu tiếp theo →'));
+              area.appendChild(h('button', { class: 'btn pri lg block', type: 'button', onclick: next }, 'Câu tiếp theo'));
             }).catch(function (e) { App.toast(e.message, 'err'); });
           }
           area.appendChild(blk.el); area.appendChild(checkBtn);

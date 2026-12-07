@@ -108,14 +108,49 @@
   App.icon = function (name, cls) { var s = document.createElement('span'); s.className = 'ico' + (cls ? ' ' + cls : ''); s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<svg viewBox="0 0 24 24" focusable="false">' + (IC[name] || '') + '</svg>'; return s; };
   App.ic = App.icon;
 
-  App.loading = function (n) { var d = h('div', { class: 'sk-wrap', role: 'status', 'aria-busy': 'true', 'aria-label': 'Đang tải' }); for (var i = 0; i < (n || 3); i++) d.appendChild(h('div', { class: 'skeleton' })); return d; };
-  /** Khung chờ cho một trang: tiêu đề + lưới thẻ, tránh nhảy bố cục. */
-  App.pageSkeleton = function () { var d = h('div', { class: 'sk-wrap', role: 'status', 'aria-busy': 'true', 'aria-label': 'Đang tải' }); d.appendChild(h('div', { class: 'skeleton line', style: { width: '40%', height: '28px' } })); d.appendChild(h('div', { class: 'skeleton', style: { height: '150px' } })); var g = h('div', { class: 'grid g3' }); for (var i = 0; i < 3; i++) g.appendChild(h('div', { class: 'skeleton' })); d.appendChild(g); return d; };
+  App.loading = function (n) {
+    var d = h('div', { class: 'u439-sk', role: 'status', 'aria-busy': 'true', 'aria-label': 'Đang chuẩn bị bàn học' });
+    for (var i = 0; i < (n || 3); i++) {
+      d.appendChild(h('div', { class: 'u439-card' },
+        h('div', { class: 'u439-line is-title' }),
+        h('div', { class: 'u439-line' }),
+        h('div', { class: 'u439-line is-short' })
+      ));
+    }
+    return d;
+  };
+  /** Khung chờ cho một trang: tiêu đề + lưới thẻ giấy tĩnh tại, tránh nhảy bố cục. */
+  App.pageSkeleton = function () {
+    var d = h('div', { class: 'u439-sk', role: 'status', 'aria-busy': 'true', 'aria-label': 'Đang mở trang học' });
+    d.appendChild(h('div', { class: 'u439-card' },
+      h('div', { class: 'u439-line is-short' }),
+      h('div', { class: 'u439-line is-title' }),
+      h('div', { class: 'u439-line is-box' })
+    ));
+    var g = h('div', { class: 'grid g3' });
+    for (var i = 0; i < 3; i++) {
+      g.appendChild(h('div', { class: 'u439-card' },
+        h('div', { class: 'u439-line is-title' }),
+        h('div', { class: 'u439-line' })
+      ));
+    }
+    d.appendChild(g);
+    return d;
+  };
   App.empty = function (icon, title, text, action) {
     if (window.LucianUI && LucianUI.empty) return LucianUI.empty(icon, title, text, action);
     return h('div', { class: 'empty' }, App.icon(icon || 'inbox'), h('h3', null, title), text ? h('p', null, text) : null, action || null);
   };
-  App.errorBox = function (e, retry) { return h('div', { class: 'alert bad', role: 'alert' }, h('b', null, 'Có lỗi: '), (e && e.message) || String(e), retry ? h('div', { style: { marginTop: '10px' } }, h('button', { class: 'btn sm', onclick: retry }, App.icon('refresh'), 'Thử lại')) : null); };
+  App.errorBox = function (e, retry) {
+    var offline = (typeof navigator !== 'undefined' && navigator.onLine === false) || (e && e.status === 0);
+    var msg = offline
+      ? 'Mất kết nối mạng. Bài làm và ghi chú trên máy vẫn được giữ nguyên — kiểm tra lại Wi-Fi/4G rồi thử tải lại.'
+      : ((e && e.message) || String(e || 'Chưa mở được nội dung này.'));
+    return h('div', { class: 'alert bad', role: 'alert' },
+      h('b', null, offline ? 'Đang ngoại tuyến: ' : 'Chưa tải được: '),
+      msg,
+      retry ? h('div', { style: { marginTop: '10px' } }, h('button', { class: 'btn sm', type: 'button', onclick: retry }, App.icon('refresh'), 'Thử lại')) : null);
+  };
 
   // ---------- Toast ----------
   App.toast = function (msg, kind) {

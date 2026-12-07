@@ -22,6 +22,49 @@
   var BOOT_CACHE_KEY = 'mt_palette_boot';
   var DEFAULT_PRIMARY = '#1B5E43';
   var DEFAULT_SECONDARY = '#1D4ED8';
+  var DEFAULT_STUDY_STYLE = 'phieu-thi';
+
+  var STUDY_STYLES = [
+    {
+      id: 'phieu-thi',
+      name: 'Phiếu Thi',
+      sub: 'Giấy thi lạnh · Mực Cobalt · Source Serif 4',
+      dot: '#1E40AF',
+      lightBg: '#F7F9FC',
+      darkBg: '#11141B'
+    },
+    {
+      id: 'vo-highlight',
+      name: 'Vở Highlight',
+      sub: 'Giấy ngà · Mực Teal · Bút dạ quang vàng',
+      dot: '#0F5257',
+      lightBg: '#F6F6F2',
+      darkBg: '#121617'
+    },
+    {
+      id: 'bang-phan',
+      name: 'Bảng Phấn',
+      sub: 'Khoáng nhạt · Bảng xanh từ · Phấn Ochre',
+      dot: '#1E3F35',
+      lightBg: '#F2F4F3',
+      darkBg: '#0F1715'
+    }
+  ];
+
+  function normalizeStudyStyle(id) {
+    for (var i = 0; i < STUDY_STYLES.length; i++) {
+      if (STUDY_STYLES[i].id === id) return id;
+    }
+    return DEFAULT_STUDY_STYLE;
+  }
+
+  function findStudyStyle(id) {
+    var clean = normalizeStudyStyle(id);
+    for (var i = 0; i < STUDY_STYLES.length; i++) {
+      if (STUDY_STYLES[i].id === clean) return STUDY_STYLES[i];
+    }
+    return STUDY_STYLES[0];
+  }
 
   var PRESETS = [
     {
@@ -308,6 +351,7 @@
   function createDefaultPalette() {
     return {
       custom: false,
+      studyStyle: DEFAULT_STUDY_STYLE,
       presetId: 'bang-xanh',
       primary: DEFAULT_PRIMARY,
       secondary: DEFAULT_SECONDARY,
@@ -322,6 +366,7 @@
     var def = createDefaultPalette();
     if (!raw || typeof raw !== 'object') return def;
 
+    var studyStyle = normalizeStudyStyle(raw.studyStyle);
     var primary = sanitizeHex(raw.primary, DEFAULT_PRIMARY);
     var secondary = sanitizeHex(raw.secondary, DEFAULT_SECONDARY);
     var boardTint = raw.boardTint !== false;
@@ -341,6 +386,7 @@
     if (!custom) {
       return {
         custom: false,
+        studyStyle: studyStyle,
         presetId: 'bang-xanh',
         primary: DEFAULT_PRIMARY,
         secondary: DEFAULT_SECONDARY,
@@ -353,6 +399,7 @@
 
     return {
       custom: true,
+      studyStyle: studyStyle,
       presetId: presetId,
       primary: primary,
       secondary: secondary,
@@ -585,14 +632,25 @@
     function syncBootCache(uid, norm) {
       if (!storage) return;
       try {
-        if (!norm || !norm.custom) {
+        var st = findStudyStyle(norm && norm.studyStyle);
+        if (!norm || (!norm.custom && st.id === DEFAULT_STUDY_STYLE)) {
           if (storage.removeItem) storage.removeItem(BOOT_CACHE_KEY);
+          return;
+        }
+        if (!norm.custom) {
+          storage.setItem(BOOT_CACHE_KEY, JSON.stringify({
+            uid: sanitizeUid(uid),
+            studyStyle: st.id,
+            lightBg: st.lightBg,
+            darkBg: st.darkBg
+          }));
           return;
         }
         var dl = deriveThemeTokens(norm, 'light');
         var dd = deriveThemeTokens(norm, 'dark');
         storage.setItem(BOOT_CACHE_KEY, JSON.stringify({
           uid: sanitizeUid(uid),
+          studyStyle: st.id,
           presetId: norm.presetId || 'custom',
           paperGrid: norm.paperGrid !== false,
           lightBg: dl.pageBg,
@@ -627,7 +685,8 @@
     function currentPageHex(explicitTheme) {
       var mode = explicitTheme === 'dark' || explicitTheme === 'light' ? explicitTheme : currentThemeMode();
       var cfg = readLocal(resolveActiveUid());
-      if (!cfg.custom) return mode === 'dark' ? '#0F1915' : '#F7F8F5';
+      var st = findStudyStyle(cfg.studyStyle);
+      if (!cfg.custom) return mode === 'dark' ? st.darkBg : st.lightBg;
       return deriveThemeTokens(cfg, mode).pageBg;
     }
 
@@ -637,6 +696,8 @@
       var uid = resolveActiveUid();
       currentUid = uid;
       var cfg = cfgOverride ? normalizePaletteConfig(cfgOverride) : readLocal(uid);
+      var st = findStudyStyle(cfg.studyStyle);
+      rootEl.setAttribute('data-study-style', st.id);
 
       // Always clear stale inline custom properties first so switching users or resetting is 100% clean
       for (var i = 0; i < CUSTOM_CSS_VARS.length; i++) {
@@ -662,7 +723,7 @@
       // Sync <meta name="theme-color" id="tc">
       if (win.document.getElementById) {
         var tc = win.document.getElementById('tc');
-        if (tc) tc.content = cfg.custom ? derived.pageBg : (mode === 'dark' ? '#0F1915' : '#F7F8F5');
+        if (tc) tc.content = cfg.custom ? derived.pageBg : (mode === 'dark' ? st.darkBg : st.lightBg);
       }
 
       // Update any live header indicator buttons
@@ -726,8 +787,10 @@
       saveOpts = saveOpts || {};
       var uid = resolveActiveUid(saveOpts.uid);
       currentUid = uid;
+      var prev = readLocal(uid);
       var resetCfg = {
         custom: false,
+        studyStyle: (saveOpts && saveOpts.keepStudyStyle) ? prev.studyStyle : DEFAULT_STUDY_STYLE,
         presetId: 'bang-xanh',
         primary: DEFAULT_PRIMARY,
         secondary: DEFAULT_SECONDARY,
@@ -1118,6 +1181,32 @@
         modeThumb.style.transform = 'translateX(' + (activeIdx * 100) + '%)';
       }
 
+      // 4.1b Study-Desk Style Switcher (Phiếu Thi · Vở Highlight · Bảng Phấn)
+      var styleBox = el('div', 'col');
+      styleBox.style.gap = '6px';
+      var styleLabel = el('span', 'small muted', 'Phong cách bàn học (giấy, font chữ & cách nhấn đề)');
+      var styleBar = el('div', 'study-style-bar');
+      styleBar.setAttribute('role', 'group');
+      styleBar.setAttribute('aria-label', 'Phong cách bàn học');
+      var styleBtns = STUDY_STYLES.map(function (st) {
+        var sb = el('button', 'study-style-btn');
+        sb.type = 'button';
+        sb.dataset.style = st.id;
+        sb.title = st.sub;
+        var dot = el('span', 'study-style-dot');
+        dot.style.background = st.dot;
+        sb.appendChild(dot);
+        sb.appendChild(el('span', '', st.name));
+        sb.addEventListener('click', function () {
+          setPalette({ studyStyle: st.id, custom: false, primary: DEFAULT_PRIMARY, secondary: DEFAULT_SECONDARY });
+        });
+        styleBar.appendChild(sb);
+        return sb;
+      });
+      styleBox.appendChild(styleLabel);
+      styleBox.appendChild(styleBar);
+      wrap.appendChild(styleBox);
+
       // 4.2 6 Curated Học Đường Presets
       var presetGrid = el('div', 'up-presets');
       presetGrid.setAttribute('role', 'group');
@@ -1271,6 +1360,10 @@
 
       function syncUI(cfg) {
         syncModeUI();
+        var curStyle = normalizeStudyStyle(cfg.studyStyle);
+        styleBtns.forEach(function (sb) {
+          sb.setAttribute('aria-pressed', String(sb.dataset.style === curStyle));
+        });
         scopeText.textContent = 'Lưu riêng: ' + resolveActiveUserLabel();
         chipPri.style.background = cfg.primary;
         chipSec.style.background = cfg.secondary;
@@ -1412,10 +1505,23 @@
       return readLocal(resolveActiveUid(explicitUid));
     }
 
+    function getStudyStyle(explicitUid) {
+      return normalizeStudyStyle(getPalette(explicitUid).studyStyle);
+    }
+
+    function setStudyStyle(styleId, saveOpts) {
+      var st = normalizeStudyStyle(styleId);
+      return setPalette({ studyStyle: st, custom: false, primary: DEFAULT_PRIMARY, secondary: DEFAULT_SECONDARY }, saveOpts);
+    }
+
     return {
       PRESETS: PRESETS,
+      STUDY_STYLES: STUDY_STYLES,
+      DEFAULT_STUDY_STYLE: DEFAULT_STUDY_STYLE,
       DEFAULT_PRIMARY: DEFAULT_PRIMARY,
       DEFAULT_SECONDARY: DEFAULT_SECONDARY,
+      getStudyStyle: getStudyStyle,
+      setStudyStyle: setStudyStyle,
       sanitizeHex: sanitizeHex,
       hexToRgb: hexToRgb,
       rgbToHex: rgbToHex,

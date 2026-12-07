@@ -17,7 +17,7 @@
   function roleFor(fu) { return fu && fu.emailVerified && A.isAdminEmail(fu.email) ? 'admin' : 'student'; }
 
   // ---------------- Ảnh đại diện ----------------
-  var PRESETS = [['🦊', '#ffedd5'], ['🐼', '#e5e7eb'], ['🐯', '#fef3c7'], ['🐸', '#dcfce7'], ['🦉', '#ede9fe'], ['🐬', '#dbeafe'], ['🦄', '#fce7f3'], ['🚀', '#e0e7ff'], ['📐', '#cffafe'], ['∑', '#fee2e2'], ['π', '#d1fae5'], ['⭐', '#fef9c3']];
+  var PRESETS = [['f', '#DBEAFE'], ['∑', '#D1FAE5'], ['π', '#FEF3C7'], ['∫', '#E0E7FF'], ['Δ', '#FCE7F3'], ['∞', '#CCFBF1'], ['√', '#F3E8FF'], ['θ', '#FEE2E2'], ['λ', '#CFFAFE'], ['α', '#E5E7EB'], ['β', '#FEF9C3'], ['Ω', '#FFEDD5']];
   var avKey = function (uid) { return 'mt_avatar_' + uid; };
   A.getAvatar = function (uid) { try { return JSON.parse(localStorage.getItem(avKey(uid)) || 'null'); } catch (_) { return null; } };
   function putLocal(uid, v) { try { if (v) localStorage.setItem(avKey(uid), JSON.stringify(v)); else localStorage.removeItem(avKey(uid)); } catch (_) {} }

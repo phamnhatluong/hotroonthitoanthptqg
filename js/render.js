@@ -8,7 +8,7 @@
 
   // Chữ tiếng Việt trong \text{...} KaTeX_Main không có dấu thanh → dấu bị tách rời, lệch phông.
   // Giải pháp: thay bằng chỗ giữ chỗ ASCII khi render rồi trả lại bằng chữ HTML dùng phông giao diện.
-  var VI_STYLE = "font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue','Noto Sans',Arial,sans-serif;font-style:normal;font-weight:400;font-size:.9em";
+  var VI_STYLE = "font-family:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif;font-style:normal;font-weight:400;font-size:.92em";
   function math(tex, display) {
     if (!katex) return '<code>' + esc(tex) + '</code>';
     var vi = [];

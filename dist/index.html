@@ -3,15 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#F7F8F5" id="tc">
-<script>(function(){try{var d=document.documentElement,p=localStorage.getItem("theme_pref")||localStorage.getItem("theme"),t=(p==="dark"||p==="light")?p:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");d.setAttribute("data-theme",t);var tc=t==="dark"?"#0F1915":"#F7F8F5",raw=localStorage.getItem("mt_palette_boot");if(raw){var b=JSON.parse(raw),v=b&&b[t];if(v){d.setAttribute("data-user-palette",b.presetId||"custom");if(b.paperGrid===false)d.setAttribute("data-paper-grid","off");for(var k in v)if(Object.prototype.hasOwnProperty.call(v,k))d.style.setProperty(k,v[k]);tc=(t==="dark"?b.darkBg:b.lightBg)||tc}}document.getElementById("tc").content=tc;if(localStorage.getItem("sbc")==="1")d.setAttribute("data-sbc","1")}catch(e){}})()</script>
-<title>MathTutor – Học Toán từ con số 0</title>
-<meta name="description" content="Tạo đề thi thử Toán THPT, luyện theo dạng và học giải Toán từng bước.">
+<meta name="theme-color" content="#F7F9FC" id="tc">
+<script>(function(){try{var d=document.documentElement,p=localStorage.getItem("theme_pref")||localStorage.getItem("theme"),t=(p==="dark"||p==="light")?p:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");d.setAttribute("data-theme",t);var st="phieu-thi",defBg=t==="dark"?"#11141B":"#F7F9FC",tc=defBg,raw=localStorage.getItem("mt_palette_boot");if(raw){var b=JSON.parse(raw);if(b&&b.studyStyle){st=b.studyStyle;if(st==="vo-highlight")defBg=t==="dark"?"#121617":"#F6F6F2";else if(st==="bang-phan")defBg=t==="dark"?"#0F1715":"#F2F4F3";tc=defBg}var v=b&&b[t];if(v){d.setAttribute("data-user-palette",b.presetId||"custom");if(b.paperGrid===false)d.setAttribute("data-paper-grid","off");for(var k in v)if(Object.prototype.hasOwnProperty.call(v,k))d.style.setProperty(k,v[k]);tc=(t==="dark"?b.darkBg:b.lightBg)||tc}}d.setAttribute("data-study-style",st);document.getElementById("tc").content=tc;if(localStorage.getItem("sbc")==="1")d.setAttribute("data-sbc","1")}catch(e){}})()</script>
+<title>MathTutor — Ôn thi Toán THPT QG · Đề thi thử, Luyện dạng &amp; Lời giải từng bước</title>
+<meta name="description" content="Bàn học ôn thi Toán THPT QG: tạo đề thi thử theo chuyên đề, luyện từng dạng bài và xem lời giải KaTeX từng bước.">
+<link rel="canonical" href="https://hotroonthitoanthptqg.web.app/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:title" content="MathTutor — Ôn thi Toán THPT QG · Đề thi thử &amp; Lời giải từng bước">
+<meta property="og:description" content="Không quảng cáo, không popup — tập trung tạo đề thi thử Toán 12, luyện từng dạng và mở dần từng bước giải KaTeX.">
+<meta property="og:image" content="share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MathTutor — Ôn thi Toán THPT QG">
+<meta name="twitter:description" content="Tạo đề thi thử Toán 12, luyện theo dạng và xem lời giải KaTeX từng bước.">
+<meta name="twitter:image" content="share.jpg">
 <link rel="icon" type="image/png" href="avt.png?v=2">
 <link rel="apple-touch-icon" href="avt.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lora:ital,wght@0,600;0,700;1,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=JetBrains+Mono:wght@500;700&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700;1,6..72,600&family=Source+Serif+4:ital,opsz,wght@0,8..60,600;0,8..60,700;1,8..60,600&display=swap">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="css/app.css?v=lu2">
 <link rel="stylesheet" href="css/nd.css?v=up2">
@@ -26,7 +38,7 @@
 <link rel="stylesheet" href="css/user-palette.css?v=up2">
 </head>
 <body>
-<noscript><p style="padding:16px">Trang web cần bật JavaScript.</p></noscript>
+<noscript><main style="max-width:680px;margin:32px auto;padding:20px;font-family:'Be Vietnam Pro',sans-serif;line-height:1.6"><h1>MathTutor — Bàn học ôn thi Toán THPT QG</h1><p>Không gian tập trung ôn thi Toán lớp 12: tạo đề thi thử theo chuyên đề, luyện từng dạng bài, bấm giờ chuẩn phòng thi và mở dần từng bước lời giải KaTeX.</p><p>Vui lòng bật JavaScript trong trình duyệt để làm bài trực tiếp.</p></main></noscript>
 <a class="skip" href="#main">Bỏ qua điều hướng</a>
 <div class="app">
 <aside class="sb" id="sb" aria-label="Thanh bên"></aside>

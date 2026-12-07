@@ -1,6 +1,12 @@
 {
   "version": 1,
   "skills": {
+    "avoid-ai-design": {
+      "source": "funboy322/avoid-ai-design",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "92280238a316afada10233647df63ea2e56a8e8f55d725825302b9b900c14ce9"
+    },
     "lucian-uxui": {
       "source": "Seokwoooo/lucian-uxui",
       "sourceType": "github",

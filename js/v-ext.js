@@ -141,7 +141,7 @@
             App.btnBusy(btn, function () { return App.post('/api/assess/' + cur.assessmentId + '/answer', { questionId: cur.question.id, answer: a }); }).then(function (r) {
               if (r.finished) { finish(r.report, cur.assessmentId); } else { cur = { assessmentId: cur.assessmentId, maxItems: r.maxItems, position: r.position, question: r.question }; draw(); }
             }).catch(function (e) { App.toast(e.message, 'err'); });
-          } }, 'Câu tiếp theo →');
+          } }, 'Câu tiếp theo');
           area.appendChild(btn); window.scrollTo(0, 0);
         }
         draw();
