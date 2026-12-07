@@ -39,7 +39,6 @@ function create(SQL, bytes, env) {
     if (u.pathname === '/api/auth/logout') return { status: 200, json: { ok: true } };
     if (u.pathname.startsWith('/api/auth/')) return { status: 404, json: { error: 'Bản tĩnh không dùng đặt lại mật khẩu cục bộ.' } };
     const cu = user();
-    if (!cu && u.pathname !== '/api/me' && u.pathname !== '/api/status') return { status: 401, json: { error: 'Bạn cần đăng nhập.' } };
     return app.dispatch({ method, pathname: u.pathname, query: Object.fromEntries(u.searchParams), body: body || {}, user: cu });
   }
   return { request, printHtml: (id, query) => app.printHtml(user(), id, query || {}), exportDb: () => db.export(), db, currentUser: user, internals: { bank, G, env, ai: require('../ai/provider'), E: require('../services/exam') } };

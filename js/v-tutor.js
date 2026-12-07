@@ -14,11 +14,13 @@
   App.route('/tutor', function (p, q) {
     var st = App.state.status; var ai = st && st.ai;
     var u = App.state.user; var qid = q.q ? Number(q.q) : null;
-    var tasks = [App.get('/api/conversations')];
-    if (qid) tasks.push(App.get('/api/tutor/solution/' + qid).catch(function (e) { return { error: e.message }; }));
+    var tasks = [u ? App.get('/api/conversations').catch(function () { return { conversations: [] }; }) : Promise.resolve({ conversations: [] })];
+    if (qid && u) tasks.push(App.get('/api/tutor/solution/' + qid).catch(function (e) { return { error: e.message }; }));
     return Promise.all(tasks).then(function (rr) {
       var convs = rr[0].conversations; var ctxQ = rr[1];
-      var root = h('div'); root.appendChild(h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Gia sư AI'), h('p', { class: 'muted' }, 'Giải từng bước từ con số 0, hướng dẫn Casio, kiểm tra bài làm.'))));
+      var root = h('div');
+      if (!u && App.authNoticeBanner) root.appendChild(App.authNoticeBanner('Bạn đang xem giao diện Gia sư AI. Đăng nhập hoặc đăng ký để hỏi bài, gửi ảnh đề bài và lưu lịch sử trò chuyện.', '/tutor'));
+      root.appendChild(h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Gia sư AI'), h('p', { class: 'muted' }, 'Giải từng bước từ con số 0, hướng dẫn Casio, kiểm tra bài làm.'))));
       var state = { conversationId: null, history: [], images: [], busy: false };
       if (!ai || !ai.ready) {
         var ms = window.MTAi && window.MTAi.state ? window.MTAi.state() : null;
@@ -66,6 +68,7 @@
       });
       var buttons = [];
       function send(action) {
+        if (App.requireAuth && !App.requireAuth('Đăng nhập hoặc đăng ký tài khoản để trò chuyện với Gia sư AI.', '/tutor')) return;
         if (state.busy) return; var text = ta.value.trim();
         if (action === 'ocr' && !state.images.length) { App.toast('Hãy đính kèm ảnh đề trước.', 'err'); return; }
         if (!qid && !text && !state.images.length && action !== 'free') { App.toast('Hãy nhập đề bài hoặc câu hỏi trước.', 'err'); return; }
@@ -91,7 +94,7 @@
       buttons.push(moreSel); quick.appendChild(moreSel);
       var sendBtn = h('button', { class: 'btn pri send', type: 'button', 'aria-label': 'Gửi', onclick: function () { send('free'); } }, App.icon('send')); buttons.push(sendBtn);
       ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send('free'); } });
-      var attach = h('button', { class: 'btn att', type: 'button', title: 'Đính kèm ảnh đề (tối đa 2,5 MB)', 'aria-label': 'Đính kèm ảnh đề', onclick: function () { file.click(); } }, App.icon('clip'));
+      var attach = h('button', { class: 'btn att', type: 'button', title: 'Đính kèm ảnh đề (tối đa 2,5 MB)', 'aria-label': 'Đính kèm ảnh đề', onclick: function () { if (App.requireAuth && !App.requireAuth('Đăng nhập hoặc đăng ký để gửi ảnh đề bài cho Gia sư AI.', '/tutor')) return; file.click(); } }, App.icon('clip'));
       var main = h('div', { class: 'card chatcard' }, chat, quick,
         h('div', { class: 'composer' }, file, h('div', { class: 'box' }, attach, ta, sendBtn),
           h('div', { class: 'row sp' }, h('span', { class: 'note' }, 'Ctrl+Enter để gửi · AI chỉ mang tính tham khảo, luôn đối chiếu với lời giải đã kiểm chứng.'), imgInfo)));
@@ -106,5 +109,5 @@
       if (q.action && qid && ai && ai.ready) setTimeout(function () { send(q.action); }, 100);
       return root;
     });
-  }, { auth: true });
+  });
 })();

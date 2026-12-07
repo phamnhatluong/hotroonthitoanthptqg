@@ -258,6 +258,53 @@
     if (q >= 0) new URLSearchParams(raw.slice(q + 1)).forEach(function (v, k) { query[k] = v; });
     return { path: path, query: query };
   };
+  App.authGateCard = function (title, reason, nextHash) {
+    var nxt = encodeURIComponent(nextHash || (location.hash && location.hash.slice(1)) || '/');
+    return h('div', { class: 'card' },
+      App.empty('lock', title || 'Cần đăng nhập để sử dụng tính năng này',
+        reason || 'Bạn đang xem giao diện ở chế độ khách. Hãy đăng nhập hoặc tạo tài khoản miễn phí để sử dụng đầy đủ các chức năng học tập, làm bài thi và lưu tiến độ.',
+        h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', justifyContent: 'center' } },
+          h('a', { class: 'btn pri', href: '#/login?next=' + nxt }, App.icon('user'), 'Đăng nhập'),
+          h('a', { class: 'btn', href: '#/register?next=' + nxt }, App.icon('plus'), 'Đăng ký miễn phí'),
+          h('a', { class: 'btn', href: '#/' }, 'Về Trang chủ')
+        )
+      )
+    );
+  };
+
+  App.authNoticeBanner = function (reason, nextHash) {
+    if (App.state.user) return null;
+    var nxt = encodeURIComponent(nextHash || (location.hash && location.hash.slice(1)) || '/');
+    return h('div', { class: 'alert info row sp', role: 'status', style: { flexWrap: 'wrap', gap: '10px', marginBottom: '12px' } },
+      h('div', { style: { flex: '1 1 260px' } },
+        App.icon('eye'), ' ',
+        h('b', null, 'Chế độ xem giao diện: '),
+        reason || 'Bạn có thể xem trước giao diện. Để sử dụng chức năng chính và lưu kết quả, vui lòng đăng nhập hoặc đăng ký.'
+      ),
+      h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
+        h('a', { class: 'btn sm pri', href: '#/login?next=' + nxt }, 'Đăng nhập'),
+        h('a', { class: 'btn sm', href: '#/register?next=' + nxt }, 'Đăng ký')
+      )
+    );
+  };
+
+  App.requireAuth = function (reason, nextHash) {
+    if (App.state.user) return true;
+    var nxt = encodeURIComponent(nextHash || (location.hash && location.hash.slice(1)) || '/');
+    App.modal('Cần đăng nhập hoặc đăng ký',
+      h('div', { class: 'col', style: { gap: '8px' } },
+        h('p', { style: { margin: 0 } }, reason || 'Để sử dụng chức năng chính này và lưu kết quả học tập, bạn cần đăng nhập hoặc đăng ký tài khoản.'),
+        h('p', { class: 'small muted', style: { margin: 0 } }, 'Đăng ký hoàn toàn miễn phí — chỉ mất vài giây bằng Email hoặc Google.')
+      ),
+      [
+        { label: 'Để sau' },
+        { label: 'Đăng ký', onclick: function (c) { c(); App.go('#/register?next=' + nxt); } },
+        { label: 'Đăng nhập', cls: 'pri', onclick: function (c) { c(); App.go('#/login?next=' + nxt); } }
+      ]
+    );
+    return false;
+  };
+
   var renderToken = 0;
   App.render = function () {
     var my = ++renderToken; var main = document.getElementById('main');
@@ -267,7 +314,10 @@
     for (var i = 0; i < App.routes.length; i++) { var m = App.routes[i].re.exec(p.path); if (m) { route = App.routes[i]; App.routes[i].keys.forEach(function (k, j) { params[k] = decodeURIComponent(m[j + 1]); }); break; } }
     App.renderHeader();
     if (!route) { App.clear(main).appendChild(h('div', { class: 'card' }, App.empty('search', 'Không tìm thấy trang', 'Đường dẫn này không tồn tại hoặc đã được di chuyển.', h('a', { class: 'btn pri', href: '#/' }, 'Về trang chủ')))); return; }
-    if (route.opts.auth && !App.state.user) { App.go('#/login?next=' + encodeURIComponent(location.hash.slice(1))); return; }
+    if (route.opts.auth && !App.state.user) {
+      App.clear(main).appendChild(App.authGateCard('Cần đăng nhập để dùng tính năng này', 'Hãy đăng nhập hoặc đăng ký tài khoản để truy cập "' + (document.title || p.path) + '" và lưu toàn bộ dữ liệu học tập của bạn.', location.hash.slice(1)));
+      return;
+    }
     if (route.opts.admin && (!App.state.user || App.state.user.role !== 'admin')) { App.clear(main).appendChild(h('div', { class: 'alert bad' }, 'Bạn không có quyền truy cập trang này.')); return; }
     App.clear(main).appendChild(App.pageSkeleton());
     document.title = 'MathTutor – Học Toán từ con số 0';
@@ -278,7 +328,10 @@
       var hd = main.querySelector('h1'); if (hd && hd.textContent) document.title = hd.textContent + ' – MathTutor';
     }).catch(function (e) {
       if (my !== renderToken) return;
-      if (e && e.status === 401) { App.go('#/login?next=' + encodeURIComponent(location.hash.slice(1))); return; }
+      if (e && e.status === 401) {
+        App.clear(main).appendChild(App.authGateCard('Cần đăng nhập để dùng tính năng này', e.message || 'Hãy đăng nhập hoặc đăng ký để sử dụng đầy đủ tính năng này.', location.hash.slice(1)));
+        return;
+      }
       App.clear(main).appendChild(App.errorBox(e, function () { App.render(); }));
     });
   };
@@ -396,7 +449,10 @@
     if (u) {
       hd.appendChild(h('a', { class: 'hbtn', href: '#/account', 'aria-label': 'Tài khoản: ' + u.name, 'data-tip': u.name }, (window.MTAuth ? MTAuth.avatarEl(u) : h('span', { class: 'avatar' }, (u.name || '?').trim().charAt(0).toUpperCase()))));
       hd.appendChild(h('button', { class: 'hbtn d-only', type: 'button', 'aria-label': 'Đăng xuất', 'data-tip': 'Đăng xuất', onclick: function () { App.confirmLogout(); } }, App.icon('out')));
-    } else hd.appendChild(h('a', { class: 'btn sm pri', href: '#/login' }, 'Đăng nhập'));
+    } else {
+      hd.appendChild(h('a', { class: 'btn sm', href: '#/register' }, 'Đăng ký'));
+      hd.appendChild(h('a', { class: 'btn sm pri', href: '#/login' }, 'Đăng nhập'));
+    }
 
     // Bottom nav (mobile): 4 lối học chính (Trang chủ, Học, Luyện tập, Đề thi) + Thêm
     var bn = App.clear(document.getElementById('bnav'));

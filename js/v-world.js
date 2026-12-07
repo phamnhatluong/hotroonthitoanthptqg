@@ -2180,6 +2180,9 @@
   // =========================================================================
   if (window.App && App.route) {
     App.route('/world', function () {
+      if (!App.state.user && App.authGateCard) {
+        return App.authGateCard('Thế Giới Minecraft 3D — Cõi Tri Thức', 'Hãy đăng nhập hoặc đăng ký tài khoản miễn phí để vào Thế Giới Sáng Tạo 3D, đặt khối xây dựng, mở khóa đặc quyền theo năng lực học tập và lưu thế giới của riêng bạn.', '/world');
+      }
       var root = App.h('div', { class: 'wd' });
       var uid = (App.state && App.state.user && (App.state.user.uid || App.state.user.id)) || 'guest_local';
       mountVoxelWorld(uid, root, { solo: false });

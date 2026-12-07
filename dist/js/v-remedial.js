@@ -78,6 +78,7 @@
     return window.MTPlatform.getMySnapshot().then(function (snap) {
       var root = h('div', { class: 'stag rm-page' });
       var g = snap.grant;
+      if (!App.state.user && App.authNoticeBanner) root.appendChild(App.authNoticeBanner('Bạn đang xem giao diện Phòng Luyện Khắc Phục 10x. Đăng nhập hoặc đăng ký để hệ thống ghi nhận lỗ hổng từ bài thi và rèn luyện.', '/remedial'));
 
       root.appendChild(h('div', { class: 'page-head' },
         h('div', null,
@@ -181,7 +182,7 @@
 
       return root;
     });
-  }, { auth: true });
+  });
 
   // ---------- Phiên Luyện Khắc Phục 10x Cụ thể (#/remedial/:id) ----------
   App.route('/remedial/:id', function (params) {
@@ -356,7 +357,7 @@
       loadNextQuestion();
       return root;
     });
-  }, { auth: true });
+  });
 
   // ---------- Thẻ Khắc Phục 10x nhúng trực tiếp vào đầu trang Kết Quả Bài Thi (#/result/:id) ----------
   window.MTRemedialUI = {

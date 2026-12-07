@@ -236,6 +236,7 @@
       var availExams = resArr[1] || [];
 
       var root = h('div', { class: 'sr-page' });
+      if (!App.state.user && App.authNoticeBanner) root.appendChild(App.authNoticeBanner('Bạn đang xem giao diện Phòng học nhóm. Đăng nhập hoặc đăng ký để tạo phòng gọi video, chia sẻ màn hình và học cùng bạn bè.', '/rooms'));
       root.appendChild(h('div', { class: 'page-head' },
         h('div', null,
           h('h1', null, 'Phòng học nhóm'),
@@ -301,6 +302,7 @@
         type: 'button',
         class: 'btn pri lg',
         onclick: function () {
+          if (App.requireAuth && !App.requireAuth('Đăng nhập hoặc đăng ký tài khoản để tạo phòng học nhóm và gọi video.', '/rooms')) return;
           App.btnBusy(createBtn, function () {
             var pickedEx = availExams.find(function (x) { return x.id === examSel.value; });
             return createQuickStudyRoom({
@@ -354,6 +356,7 @@
         type: 'button',
         class: 'btn pri',
         onclick: function () {
+          if (App.requireAuth && !App.requireAuth('Đăng nhập hoặc đăng ký tài khoản để tham gia phòng học nhóm.', '/rooms')) return;
           var code = Core.normalizeRoomCode(codeInp.value);
           if (code.length < 4) {
             App.toast('Hãy nhập mã phòng hợp lệ (ví dụ K8P4M2).', 'err');
@@ -450,7 +453,7 @@
 
       return root;
     });
-  }, { auth: true });
+  });
 
   // =========================================================================
   // TUYẾN 2: PHÒNG GỌI HỌC NHÓM & CHIA SẺ MÀN HÌNH (#/room/:id)

@@ -311,6 +311,9 @@
 
   // ---------- Phóng bất kỳ UserExam nào vào Phòng Thi Tập Trung (Focus Mode) ----------
   function launchCloudExam(examDoc, opts) {
+    if (App.requireAuth && !App.requireAuth('Đăng nhập hoặc đăng ký tài khoản để làm đề thi bấm giờ và lưu kết quả.')) {
+      return Promise.resolve(null);
+    }
     opts = opts || {};
     var mode = opts.mode || 'practice';
     var forceNew = !!opts.forceNew;
@@ -1341,6 +1344,7 @@
 
   // ---------- Hộp Thoại AI Tạo Đề Mới Đẳng Cấu (Lucian #454 Live Stepper) ----------
   function openAiGeneratorModal(opts) {
+    if (App.requireAuth && !App.requireAuth('Đăng nhập hoặc đăng ký để dùng AI tạo đề thi mới theo ma trận.')) return;
     opts = opts || {};
     var CM = getMaterialsMod();
     var repo = getRepo();
@@ -1786,14 +1790,15 @@
     var CM = getMaterialsMod();
     var repo = getRepo();
     var learner = getLearner();
+    var signedIn = !!App.state.user;
 
     return Promise.all([
-      App.get('/api/materials/official-nguyendu').catch(function () { return null; }),
-      repo ? repo.listOutlines(learner.uid, { scope: 'own' }).catch(function () { return []; }) : Promise.resolve([]),
-      repo ? repo.listExams(learner.uid, { scope: 'own' }).catch(function () { return []; }) : Promise.resolve([]),
+      signedIn ? App.get('/api/materials/official-nguyendu').catch(function () { return null; }) : Promise.resolve(null),
+      (signedIn && repo) ? repo.listOutlines(learner.uid, { scope: 'own' }).catch(function () { return []; }) : Promise.resolve([]),
+      (signedIn && repo) ? repo.listExams(learner.uid, { scope: 'own' }).catch(function () { return []; }) : Promise.resolve([]),
       repo ? repo.listOutlines(learner.uid, { scope: 'public' }).catch(function () { return []; }) : Promise.resolve([]),
       repo ? repo.listExams(learner.uid, { scope: 'public', excludeOfficial: true }).catch(function () { return []; }) : Promise.resolve([]),
-      App.get('/api/exams').catch(function () { return { exams: [] }; })
+      signedIn ? App.get('/api/exams').catch(function () { return { exams: [] }; }) : Promise.resolve({ exams: [] })
     ]).then(async function (resArr) {
       var offNd = resArr[0] && resArr[0].exam;
       var outlines = resArr[1] || [];
@@ -1812,6 +1817,9 @@
       }
 
       var root = h('div', { class: 'mat-page stag' });
+      if (!signedIn && App.authNoticeBanner) {
+        root.appendChild(App.authNoticeBanner('Bạn đang xem giao diện Kho đề & Studio Đăng tải đề. Đăng nhập hoặc đăng ký để lưu đề lên Kho, AI chuẩn hóa đề và làm bài.', '/materials'));
+      }
       var fbSigned = window.MTPlatform && window.MTPlatform.isFirebaseSignedIn && window.MTPlatform.isFirebaseSignedIn();
 
       root.appendChild(h('div', { class: 'page-head' },
@@ -2562,6 +2570,7 @@
           type: 'button',
           class: 'btn sm pri',
           onclick: function () {
+            if (App.requireAuth && !App.requireAuth('Đăng nhập hoặc đăng ký để sử dụng AI Chuẩn hóa đề & Công thức Toán.')) return;
             App.btnBusy(aiSmartParseBtn, async function () {
               var imgsForAi = (mediaCtx.pageImages || [])
                 .filter(function (im) { return im && im.base64; })
@@ -2824,6 +2833,7 @@
         }
 
         function persistDocument(launchAfter, btnEl) {
+          if (App.requireAuth && !App.requireAuth('Đăng nhập hoặc đăng ký tài khoản để lưu đề thi / đề cương vào kho của bạn và bắt đầu làm bài.')) return;
           if (!reviewWidget) return;
           var qs = reviewWidget.getQuestions();
           var check = CM.validateQuestionPool(qs);
@@ -2924,7 +2934,7 @@
       renderActiveTab();
       return root;
     });
-  }, { auth: true });
+  });
 
   window.MTMaterialsUI = {
     launchCloudExam: launchCloudExam,

@@ -118,8 +118,18 @@
     return h('div', { class: 'auth' }, h('div', { class: 'brand' }, h('a', { class: 'logo', href: '#/' }, h('b', { class: 'logo-avt' }, h('img', { src: 'avt.png?v=2', alt: '', width: 34, height: 34 })), h('span', { style: { display: 'inline' } }, 'MathTutor'))), h('h1', null, title), sub ? h('p', { class: 'sub' }, sub) : null,
       h('div', { class: 'card' }, idHead, form), footer ? h('div', { class: 'links small' }, footer) : null);
   }
-  /** Đăng nhập/đăng ký xong luôn về Trang chủ (bài đang làm dở vẫn mở lại được từ Trang chủ). */
-  function afterLogin() { if (location.hash === '#/' || location.hash === '') { App.render(); } else { App.go('#/'); } window.scrollTo(0, 0); }
+  /** Đăng nhập/đăng ký xong chuyển về trang đang định truy cập (?next=) hoặc Trang chủ. */
+  function afterLogin(q) {
+    var nxt = q && q.next ? String(q.next) : '';
+    if (nxt && nxt.charAt(0) === '/' && !/^\/(login|register|forgot)/.test(nxt)) {
+      App.go('#' + nxt);
+    } else if (location.hash === '#/' || location.hash === '') {
+      App.render();
+    } else {
+      App.go('#/');
+    }
+    window.scrollTo(0, 0);
+  }
   function fbErr() { return window.MTAuth && MTAuth.error ? h('div', { class: 'alert bad', role: 'alert' }, MTAuth.error, ' ', h('button', { class: 'btn sm', type: 'button', onclick: function () { location.reload(); } }, 'Tải lại')) : null; }
   function googleBtn(q, tos) {
     var c = window.MTCloud && MTCloud.cfg && MTCloud.cfg();

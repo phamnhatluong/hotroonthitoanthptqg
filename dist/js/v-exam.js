@@ -39,27 +39,37 @@
     var CM = window.MTCustomMaterials;
     var repo = window.MTPlatform && window.MTPlatform.materialsRepo;
     var learner = window.MTPlatform && window.MTPlatform.currentLearner ? window.MTPlatform.currentLearner() : { uid: 'guest_local' };
+    var signedIn = !!App.state.user;
     return Promise.all([
-      App.get('/api/exams'),
+      signedIn ? App.get('/api/exams').catch(function () { return { exams: [] }; }) : Promise.resolve({ exams: [] }),
       App.get('/api/templates'),
-      App.get('/api/materials/official-nguyendu').catch(function () { return null; }),
-      repo ? repo.listExams(learner.uid, { scope: 'own', includeOfficial: false }).catch(function () { return []; }) : Promise.resolve([]),
+      signedIn ? App.get('/api/materials/official-nguyendu').catch(function () { return null; }) : Promise.resolve(null),
+      (signedIn && repo) ? repo.listExams(learner.uid, { scope: 'own', includeOfficial: false }).catch(function () { return []; }) : Promise.resolve([]),
       repo ? repo.listExams(learner.uid, { scope: 'public', excludeOfficial: true }).catch(function () { return []; }) : Promise.resolve([])
     ]).then(function (r) {
       var exams = r[0].exams || [];
       var offNd = r[2] && r[2].exam;
       var ownCloudExams = r[3] || [];
       var publicCloudExams = r[4] || [];
-      if (offNd && repo) { repo.syncOfficialNguyenDuExam(learner.uid, offNd).catch(function () {}); }
+      if (signedIn && offNd && repo) { repo.syncOfficialNguyenDuExam(learner.uid, offNd).catch(function () {}); }
+
+      function guardExamAuth(ev, nextHash, msg) {
+        if (App.state.user) return true;
+        if (ev) ev.preventDefault();
+        return App.requireAuth(msg || 'Hãy đăng nhập hoặc đăng ký tài khoản để làm đề thi, bấm giờ thi thật và lưu điểm số.', nextHash);
+      }
 
       var root = h('div');
+      if (!signedIn && App.authNoticeBanner) {
+        root.appendChild(App.authNoticeBanner('Bạn đang xem giao diện Danh sách đề thi. Đăng nhập hoặc đăng ký để bắt đầu làm bài, tạo đề tự chọn và lưu điểm.', '/exams'));
+      }
       root.appendChild(h('div', { class: 'page-head' },
         h('h1', null, 'Danh sách đề thi'),
         h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
-          h('a', { class: 'btn pri', href: '#/materials?tab=upload_exam' }, App.icon('upload'), 'Đăng tải đề thi'),
+          h('a', { class: 'btn pri', href: '#/materials?tab=upload_exam', onclick: function (ev) { guardExamAuth(ev, '/materials?tab=upload_exam', 'Đăng nhập hoặc đăng ký để đăng tải đề thi lên kho đề.'); } }, App.icon('upload'), 'Đăng tải đề thi'),
           h('a', { class: 'btn', href: '#/materials' }, App.icon('blueprint'), 'Kho đề & AI tạo đề'),
           h('a', { class: 'btn', href: '#/materials?tab=community' }, App.icon('globe'), 'Đề cộng đồng (' + publicCloudExams.length + ')'),
-          h('a', { class: 'btn', href: '#/exams/new' }, App.icon('plus'), 'Tạo đề tự chọn')
+          h('a', { class: 'btn', href: '#/exams/new', onclick: function (ev) { guardExamAuth(ev, '/exams/new', 'Đăng nhập hoặc đăng ký để tạo đề thi tự chọn theo ma trận.'); } }, App.icon('plus'), 'Tạo đề tự chọn')
         )
       ));
 
@@ -67,7 +77,7 @@
       var g = h('div', { class: 'grid g3 stag' });
       r[1].templates.forEach(function (t) {
         g.appendChild(h('div', { class: 'card col lift' }, h('b', null, t.name), h('div', { class: 'small muted' }, t.note || ''), h('div', { class: 'row' }, h('span', { class: 'tag' }, t.config.durationMin + ' phút'), h('span', { class: 'tag' }, t.config.mode === 'strict' ? 'Nghiêm túc' : 'Luyện tập')),
-          h('a', { class: 'btn sm pri', href: '#/exams/new?template=' + t.code }, 'Dùng mẫu này')));
+          h('a', { class: 'btn sm pri', href: '#/exams/new?template=' + t.code, onclick: function (ev) { guardExamAuth(ev, '/exams/new?template=' + t.code, 'Đăng nhập hoặc đăng ký để tạo và làm đề theo mẫu "' + t.name + '".'); } }, 'Dùng mẫu này')));
       });
       root.appendChild(g);
 
@@ -89,7 +99,10 @@
               h('button', {
                 type: 'button',
                 class: 'btn sm pri',
-                onclick: function () { window.MTMaterialsUI.launchCloudExam(ce, { mode: 'practice', forceNew: false }); }
+                onclick: function () {
+                  if (!App.requireAuth('Đăng nhập hoặc đăng ký để vào phòng thi và ghi danh Bảng xếp hạng đề này.', '/shared-exam/' + encodeURIComponent(ce.id))) return;
+                  window.MTMaterialsUI.launchCloudExam(ce, { mode: 'practice', forceNew: false });
+                }
               }, App.icon('play'), 'Vào giải cùng'),
               h('a', { class: 'btn sm', href: '#/shared-exam/' + encodeURIComponent(ce.id) }, App.icon('trophy'), 'BXH cùng giải')
             )
@@ -125,7 +138,10 @@
       }
 
       root.appendChild(h('h2', { style: { marginTop: '24px' } }, 'Đề của tôi'));
-      if (!App.state.user) return root;
+      if (!App.state.user) {
+        root.appendChild(App.authGateCard('Đăng nhập để làm bài thi & xem lịch sử đề của bạn', 'Sau khi đăng nhập hoặc đăng ký miễn phí, bạn có thể tạo đề, làm bài bấm giờ, chụp ảnh tự luận để Gia sư AI chấm điểm và theo dõi tiến bộ.', '/exams'));
+        return root;
+      }
       if (!exams.length) { root.appendChild(h('div', { class: 'card' }, App.empty('file', 'Bạn chưa có đề nào', 'Tạo đề đầu tiên từ một mẫu hoặc tải đề cương/đề thi của riêng bạn.', h('a', { class: 'btn pri', href: '#/materials' }, 'Tải đề & Đề cương'))));  return root; }
       var tb = h('table', { class: 't' }, h('thead', null, h('tr', null, ['Tên đề', 'Số câu', 'Thời gian', 'Lượt làm', ''].map(function (x) { return h('th', null, x); }))));
       var body = h('tbody');
@@ -153,7 +169,7 @@
       tb.appendChild(body); root.appendChild(h('div', { class: 'tbl-wrap' }, tb));
       return root;
     });
-  }, { auth: true });
+  });
 
   // ---------- Trình tạo đề ----------
   App.route('/exams/new', function (p, q) {
@@ -227,7 +243,7 @@
       root.appendChild(h('div', { class: 'row', style: { margin: '14px 0' } }, bPrev, bMake)); root.appendChild(prev);
       return root;
     });
-  }, { auth: true });
+  });
 
   // ---------- Chi tiết đề ----------
   App.route('/exam/:id', function (p) {
@@ -297,7 +313,7 @@
       }
       return root;
     });
-  }, { auth: true });
+  });
 
   // ---------- Làm bài ----------
   function isAnswered(a) {
@@ -410,7 +426,7 @@
       show(0); return root;
       }
     });
-  }, { auth: true });
+  });
 
   // ---------- Kết quả ----------
   App.route('/result/:id', function (p) {
@@ -685,5 +701,5 @@
       });
       return root;
     });
-  }, { auth: true });
+  });
 })();

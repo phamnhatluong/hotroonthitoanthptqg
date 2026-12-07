@@ -141,12 +141,14 @@
   // ---------- Chọn dạng luyện ----------
   App.route('/practice', function () {
     return App.get('/api/curriculum').then(function (r) {
-      var root = h('div'); root.appendChild(h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Luyện tập theo dạng toán'), h('p', { class: 'muted' }, 'Chọn một bài, rồi chọn dạng bài, mức độ và loại câu hỏi. Mỗi câu đều có lời giải 7 bước.'))));
+      var root = h('div');
+      if (!App.state.user && App.authNoticeBanner) root.appendChild(App.authNoticeBanner('Bạn đang xem danh sách dạng bài luyện tập. Đăng nhập hoặc đăng ký để bắt đầu giải câu hỏi và xem lời giải 7 bước.', '/practice'));
+      root.appendChild(h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Luyện tập theo dạng toán'), h('p', { class: 'muted' }, 'Chọn một bài, rồi chọn dạng bài, mức độ và loại câu hỏi. Mỗi câu đều có lời giải 7 bước.'))));
       var g = h('div', { class: 'practice-g stag' });
-      r.grades.forEach(function (gr) { gr.chapters.forEach(function (c) { var card = h('div', { class: 'card' }, h('b', null, (gr.grade === 9 ? 'Nền tảng' : 'Lớp ' + gr.grade) + ' · ' + c.name)); c.lessons.forEach(function (l) { card.appendChild(h('a', { class: 'les', href: '#/practice/' + l.code }, h('span', null, l.name), accTag(l.accuracy))); }); g.appendChild(card); }); });
+      r.grades.forEach(function (gr) { gr.chapters.forEach(function (c) { var card = h('div', { class: 'card' }, h('b', null, (gr.grade === 9 ? 'Nền tảng' : 'Lớp ' + gr.grade) + ' · ' + c.name)); c.lessons.forEach(function (l) { card.appendChild(h('a', { class: 'les', href: '#/practice/' + l.code, onclick: function (ev) { if (!App.state.user) { ev.preventDefault(); App.requireAuth('Đăng nhập hoặc đăng ký tài khoản để luyện tập "' + l.name + '" và lưu độ chính xác.', '/practice/' + l.code); } } }, h('span', null, l.name), accTag(l.accuracy))); }); g.appendChild(card); }); });
       root.appendChild(g); return root;
     });
-  }, { auth: true });
+  });
 
   App.route('/practice/:code', function (p, q) {
     return App.get('/api/lessons/' + p.code).then(function (l) {

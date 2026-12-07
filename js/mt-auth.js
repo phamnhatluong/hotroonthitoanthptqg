@@ -141,16 +141,19 @@
   A.linkEmail = function (name, email, pw) { return MTCloud.linkWithEmail(email, pw, name).then(function () { return apply(MTCloud.state.user); }); };
   A.linkGoogle = function () { return MTCloud.linkWithGoogle().then(function () { return apply(MTCloud.state.user); }); };
   A.reset = function (email) { return MTCloud.resetPassword(email); };
-  A.signOut = function () { return MTCloud.signOut().then(function () { window.MT_CUR = null; App.state.user = null; if (window.MTUserPalette) MTUserPalette.syncActiveUser('guest'); if (App.renderHeader) App.renderHeader(); App.go('#/login'); }); };
+  A.signOut = function () { return MTCloud.signOut().then(function () { window.MT_CUR = null; App.state.user = null; if (window.MTUserPalette) MTUserPalette.syncActiveUser('guest'); if (App.renderHeader) App.renderHeader(); App.go('#/'); }); };
 
-  // ---------------- Cổng: chưa đăng nhập thì chỉ vào được trang đăng nhập ----------------
-  var PUBLIC = /^\/(login|register|forgot|terms)$/, AUTH_ONLY = /^\/(login|register|forgot)$/; // /terms mở được cả khi chưa và đã đăng nhập
+  // ---------------- Chế độ khách xem giao diện; màn hình gate chỉ dùng cho login/register/forgot/setup ----------------
+  var AUTH_ONLY = /^\/(login|register|forgot)$/;
   var render0 = App.render;
   App.render = function () {
     var path = (location.hash || '#/').slice(1).split('?')[0] || '/';
     if (!App.state.user) {
-      document.body.classList.add('gate');
-      if (!PUBLIC.test(path)) { var nxt = location.hash && location.hash.length > 2 ? '?next=' + encodeURIComponent(location.hash.slice(1)) : ''; location.replace('#/login' + nxt); return; }
+      if (AUTH_ONLY.test(path)) {
+        document.body.classList.add('gate');
+      } else {
+        document.body.classList.remove('gate');
+      }
     } else {
       document.body.classList.remove('gate');
       // Chưa có lớp/trường → chỉ được vào trang hoàn tất hồ sơ
