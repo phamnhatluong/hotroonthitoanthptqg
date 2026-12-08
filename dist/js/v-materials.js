@@ -2484,10 +2484,43 @@
           }, 260);
         }
 
+        var pdfConvertStatusBox = h('div', { class: 'col', style: { gap: '6px' }, hidden: true });
+
+        function triggerPdfDownload(filename, arrayBuf) {
+          try {
+            var blob = new Blob([arrayBuf], { type: 'application/pdf' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = filename || 'de-thi.pdf';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+          } catch (e) {
+            App.toast('Không tải được file PDF: ' + e.message, 'err');
+          }
+        }
+
         function absorbExtractedFile(file, extracted) {
           sourceFilename = extracted.filename || file.name;
           if (extracted.pdfBuffer) {
-            mediaCtx.pdfBuffers.push({ filename: file.name, buffer: extracted.pdfBuffer });
+            mediaCtx.pdfBuffers.push({ filename: extracted.filename || file.name, buffer: extracted.pdfBuffer });
+          }
+          if (extracted.convertedToPdf && extracted.pdfBuffer) {
+            pdfConvertStatusBox.hidden = false;
+            pdfConvertStatusBox.appendChild(h('div', { class: 'alert good row sp', style: { gap: '8px', flexWrap: 'wrap', padding: '8px 12px' } },
+              h('span', { class: 'small' },
+                h('b', null, 'Đã tự chuyển sang PDF: '),
+                (extracted.originalFilename || file.name) + ' -> ' + extracted.filename +
+                ' (' + (extracted.pdfPageCount || (extracted.pdfPages && extracted.pdfPages.length) || 1) + ' trang)'
+              ),
+              h('button', {
+                type: 'button',
+                class: 'btn sm',
+                onclick: function () { triggerPdfDownload(extracted.filename, extracted.pdfBuffer); }
+              }, App.icon('file'), 'Tải file PDF')
+            ));
           }
           if (Array.isArray(extracted.pdfPages)) {
             extracted.pdfPages.forEach(function (pg) {
@@ -2526,15 +2559,15 @@
         var dz = window.LucianUI && window.LucianUI.dropzone032
           ? window.LucianUI.dropzone032({
               multiple: true,
-              titlePrefix: isOutline ? 'Kéo thả một hoặc nhiều tệp Đề cương vào đây hoặc ' : 'Kéo thả tệp Đề thi (.pdf, .docx, nhiều ảnh chụp) hoặc ',
+              titlePrefix: isOutline ? 'Kéo thả một hoặc nhiều tệp Đề cương vào đây hoặc ' : 'Kéo thả tệp Đề thi (.pdf, .docx, văn bản, nhiều ảnh chụp) hoặc ',
               titleAction: 'chọn tệp từ máy',
-              subtitle: 'Hỗ trợ .pdf, .docx (đọc cả công thức OMML & ảnh), .txt, .json, nhiều ảnh (.png/.jpg) hoặc dán Ctrl+V',
+              subtitle: 'Tự động chuyển .docx, .txt, .html & ảnh chụp sang PDF trước khi phân tích · Hỗ trợ Ctrl+V',
               onFile: function (file) {
                 return CM.readUploadedFileInBrowser(file, App).then(function (extracted) {
                   absorbExtractedFile(file, extracted);
-                  if (extracted.kind === 'docx') {
-                    var imgCnt = (extracted.extractedImages && extracted.extractedImages.length) || 0;
-                    return 'Đã đọc Word + công thức' + (imgCnt ? (' & ' + imgCnt + ' hình') : '');
+                  if (extracted.convertedToPdf) {
+                    var pgCnt = extracted.pdfPageCount || (extracted.pdfPages && extracted.pdfPages.length) || 1;
+                    return 'Đã tự chuyển sang PDF (' + pgCnt + ' trang) & phân tích tự động';
                   }
                   if (extracted.kind === 'image_raw') return 'Đã lưu ảnh trang đề (sẵn sàng cắt hình / AI đọc)';
                   return 'Đã trích xuất & phân tích tự động';
@@ -2675,7 +2708,8 @@
           h('div', { class: 'mat-upload-grid' },
             dz ? dz.el : h('div'),
             textCol
-          )
+          ),
+          pdfConvertStatusBox
         );
 
         // Hỗ trợ dán ảnh chụp màn hình đề thi (Ctrl+V) ngay tại Bước 1
@@ -2708,7 +2742,7 @@
           rows: 4,
           placeholder: 'Dán bảng ma trận theo dạng: Chuyên đề | Phần I/II/III/IV | NB | TH | VD | VDC | Điểm/câu\nHoặc tải ảnh chụp / PDF / Word ma trận rồi bấm "AI Phân tích Ma trận (EduSkills-VN)"'
         });
-        var matrixFileInp = h('input', { type: 'file', accept: '.pdf,.docx,.txt,.md,.csv,.tsv,.json,.png,.jpg,.jpeg,.webp', multiple: true, style: { display: 'none' } });
+        var matrixFileInp = h('input', { type: 'file', accept: '.pdf,.docx,.txt,.md,.csv,.tsv,.json,.html,.htm,.png,.jpg,.jpeg,.webp', multiple: true, style: { display: 'none' } });
         matrixFileInp.addEventListener('change', function () {
           var files = Array.prototype.slice.call(matrixFileInp.files || []).slice(0, 4);
           matrixFileInp.value = '';

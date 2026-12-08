@@ -477,7 +477,8 @@ service cloud.firestore {
         && d.chunkCount is int && d.chunkCount >= 0 && d.chunkCount <= 50;
     }
     function validUserExam(d, id) {
-      return d.keys().hasOnly(['id', 'ownerId', 'ownerName', 'title', 'grade', 'durationMin', 'maxScore', 'sourceType', 'parentOutlineId', 'parentExamId', 'matrixSnapshot', 'scoring', 'visibility', 'questionCount', 'aiModel', 'repairedAttempts', 'shortfalls', 'relaxed', 'questionsInline', 'chunkCount', 'createdAt', 'updatedAt'])
+      return d.keys().hasOnly(['id', 'ownerId', 'ownerName', 'title', 'examCode', 'grade', 'durationMin', 'maxScore', 'sourceType', 'parentOutlineId', 'parentExamId', 'matrixSnapshot', 'scoring', 'visibility', 'questionCount', 'aiModel', 'repairedAttempts', 'shortfalls', 'relaxed', 'questionsInline', 'chunkCount', 'createdAt', 'updatedAt'])
+        && (!('examCode' in d) || d.examCode is string)
         && d.id == id
         && d.ownerId is string && d.ownerId.size() <= 120
         && d.ownerName is string && d.ownerName.size() <= 80

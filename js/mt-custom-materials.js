@@ -544,11 +544,27 @@
       .replace(/\s*(?:\.\s*){6,}□?\s*$/gm, '')
       .replace(/^\s*[-—–]*\s*HẾT\s*[-—–]*\s*$/gim, '');
 
-    // Repair Word/MathType exported PDF vector arrow glyphs (e.g. "uuu\nAB" or "−−→AB")
+    // Repair Word/MathType exported PDF vector arrow glyphs (e.g. "uuu\nAB" or "−−→AB") and infinity tokens
     s = s
       .replace(/(?:^|\s)(?:u{3,5}|−{1,3}→|⎯+→)\s*\n?\s*([A-Z][A-Z0-9'′]{1,5})/g, ' $\\overrightarrow{$1}$')
+      .replace(/\\infty\s*∞+/g, '\\infty')
+      .replace(/\+{2,}\s*(?:∞|\\infty)/g, '+\\infty')
+      .replace(/(?:−|-){2,}\s*(?:∞|\\infty)/g, '-\\infty')
       .replace(/−\s*∞/g, '-\\infty')
       .replace(/\+\s*∞/g, '+\\infty');
+
+    // Wrap bare \infty / (-\infty; ...) intervals outside existing $...$ / $$...$$ blocks
+    var mathSegs = [];
+    s = s.replace(/\$\$[\s\S]+?\$\$|\$[^$\n]+?\$/g, function (m) {
+      mathSegs.push(m);
+      return '\u0002MTSEG' + (mathSegs.length - 1) + '\u0002';
+    });
+    s = s
+      .replace(/([(\[]\s*(?:[-+]?\\infty|[-+]?\d+(?:[.,]\d+)?)\s*[,;]\s*(?:[-+]?\\infty|[-+]?\d+(?:[.,]\d+)?)\s*[)\]])|([+-]?\\infty)/g, function (m, interval) {
+        if (interval) return interval.indexOf('\\infty') >= 0 ? ('$' + interval + '$') : interval;
+        return '$' + m + '$';
+      })
+      .replace(/\u0002MTSEG(\d+)\u0002/g, function (_, idx) { return mathSegs[+idx]; });
 
     // Repair 2-column PDF baseline shift where option content sits on the line immediately above bare "A.   B." or "C.   D."
     var lines = s.split('\n');
@@ -1830,6 +1846,42 @@
    * Splits large `questions` arrays into safe subcollection chunks whenever serialized JSON exceeds `maxBytes`
    * (default 700 KB, well below Firestore's 1,048,576-byte document limit).
    */
+  function sanitizeFirestoreValue(val, inArray) {
+    if (val === null || typeof val === 'string' || typeof val === 'boolean') return val;
+    if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+    if (Array.isArray(val)) {
+      var mapped = val.map(function (item) {
+        return sanitizeFirestoreValue(item === undefined ? null : item, true);
+      });
+      if (inArray) return { __mtArr: mapped };
+      return mapped;
+    }
+    if (typeof val === 'object') {
+      var out = {};
+      Object.keys(val).forEach(function (k) {
+        if (!k) return;
+        var v = val[k];
+        if (v === undefined || typeof v === 'function') return;
+        out[k] = sanitizeFirestoreValue(v, false);
+      });
+      return out;
+    }
+    return String(val);
+  }
+
+  function restoreFirestoreValue(val) {
+    if (val === null || typeof val !== 'object') return val;
+    if (Array.isArray(val)) return val.map(restoreFirestoreValue);
+    if (Object.prototype.hasOwnProperty.call(val, '__mtArr') && Array.isArray(val.__mtArr)) {
+      return val.__mtArr.map(restoreFirestoreValue);
+    }
+    var out = {};
+    Object.keys(val).forEach(function (k) {
+      out[k] = restoreFirestoreValue(val[k]);
+    });
+    return out;
+  }
+
   function packForFirestore(docObj, maxBytes) {
     var limitBytes = Math.max(32000, Number(maxBytes) || 700000);
     var MAX_INLINE_ITEMS = 400;
@@ -1838,25 +1890,39 @@
     var questions = Array.isArray(copy.questions) ? copy.questions : [];
     delete copy.questions;
 
-    var inlineTest = JSON.stringify(Object.assign({}, copy, { questionsInline: questions, chunkCount: 0 }));
-    if (questions.length <= MAX_INLINE_ITEMS && inlineTest.length <= limitBytes) {
-      copy.questionsInline = questions;
+    // Keep root keys strictly aligned with deployed firestore.rules hasOnly([...]) whitelist
+    if (copy.examCode !== undefined) {
+      if (copy.examCode && copy.matrixSnapshot && typeof copy.matrixSnapshot === 'object') {
+        copy.matrixSnapshot.examCode = String(copy.examCode);
+      }
+      delete copy.examCode;
+    }
+
+    // Encode each question entry as a JSON string so questionsInline and chunks[i].items
+    // are flat 1D string arrays (preventing Firestore "Property array contains an invalid nested entity.")
+    var encodedQuestions = questions.map(function (q) {
+      return typeof q === 'string' ? q : JSON.stringify(q);
+    });
+
+    var inlineTest = JSON.stringify(Object.assign({}, copy, { questionsInline: encodedQuestions, chunkCount: 0 }));
+    if (encodedQuestions.length <= MAX_INLINE_ITEMS && inlineTest.length <= limitBytes) {
+      copy.questionsInline = encodedQuestions;
       copy.chunkCount = 0;
-      return { mainDoc: copy, chunks: [] };
+      return { mainDoc: sanitizeFirestoreValue(copy, false), chunks: [] };
     }
 
     var chunks = [];
     var currentItems = [];
     var currentSize = 64;
-    questions.forEach(function (q) {
-      var qJson = JSON.stringify(q);
-      if (currentItems.length > 0 && (currentItems.length >= MAX_CHUNK_ITEMS || (currentSize + qJson.length + 2) > limitBytes - 4096)) {
+    encodedQuestions.forEach(function (qStr) {
+      var entryLen = qStr.length + 12;
+      if (currentItems.length > 0 && (currentItems.length >= MAX_CHUNK_ITEMS || (currentSize + entryLen) > limitBytes - 4096)) {
         chunks.push({ idx: chunks.length, items: currentItems });
         currentItems = [];
         currentSize = 64;
       }
-      currentItems.push(q);
-      currentSize += qJson.length + 2;
+      currentItems.push(qStr);
+      currentSize += entryLen;
     });
     if (currentItems.length > 0) {
       chunks.push({ idx: chunks.length, items: currentItems });
@@ -1864,23 +1930,38 @@
 
     copy.questionsInline = [];
     copy.chunkCount = chunks.length;
-    return { mainDoc: copy, chunks: chunks };
+    return { mainDoc: sanitizeFirestoreValue(copy, false), chunks: chunks };
+  }
+
+  function decodePackedQuestionItem(item) {
+    if (typeof item === 'string') {
+      try {
+        return restoreFirestoreValue(JSON.parse(item));
+      } catch (_) {
+        return null;
+      }
+    }
+    return restoreFirestoreValue(item);
   }
 
   function unpackFromFirestore(mainDoc, chunkDocs) {
     if (!mainDoc || typeof mainDoc !== 'object') return null;
-    var out = JSON.parse(JSON.stringify(mainDoc));
+    var out = restoreFirestoreValue(JSON.parse(JSON.stringify(mainDoc)));
     if (Number(out.chunkCount) > 0 && Array.isArray(chunkDocs) && chunkDocs.length) {
       var sorted = chunkDocs.slice().sort(function (a, b) { return (Number(a.idx) || 0) - (Number(b.idx) || 0); });
       var merged = [];
       sorted.forEach(function (ch) {
         if (Array.isArray(ch.items)) merged = merged.concat(ch.items);
       });
-      out.questions = merged;
+      out.questions = merged.map(decodePackedQuestionItem).filter(Boolean);
     } else {
-      out.questions = Array.isArray(out.questionsInline) ? out.questionsInline : (Array.isArray(out.questions) ? out.questions : []);
+      var rawList = Array.isArray(out.questionsInline) ? out.questionsInline : (Array.isArray(out.questions) ? out.questions : []);
+      out.questions = rawList.map(decodePackedQuestionItem).filter(Boolean);
     }
     delete out.questionsInline;
+    if (!out.examCode && out.matrixSnapshot && out.matrixSnapshot.examCode) {
+      out.examCode = String(out.matrixSnapshot.examCode);
+    }
     return out;
   }
 
@@ -2985,19 +3066,340 @@
     });
   }
 
+  function base64ToUint8(b64) {
+    var clean = String(b64 || '').replace(/\s+/g, '');
+    if (typeof Buffer === 'function') {
+      return new Uint8Array(Buffer.from(clean, 'base64'));
+    }
+    var bin = atob(clean);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function asciiToUint8(str) {
+    var out = new Uint8Array(str.length);
+    for (var i = 0; i < str.length; i++) out[i] = str.charCodeAt(i) & 0xff;
+    return out;
+  }
+
+  function buildPdfFromJpegPages(pages) {
+    var list = Array.isArray(pages) ? pages.filter(function (p) { return p && p.base64; }) : [];
+    if (!list.length) throw new Error('Không có trang hình nào để đóng gói PDF.');
+
+    var pageW = 595.28;
+    var pageH = 841.89;
+    var chunks = [];
+    var byteLen = 0;
+    var offsets = {};
+
+    function pushBytes(u8) {
+      chunks.push(u8);
+      byteLen += u8.length;
+    }
+    function pushAscii(str) {
+      pushBytes(asciiToUint8(str));
+    }
+
+    pushAscii('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+
+    var pageIds = [];
+    var nextId = 3;
+    var entries = list.map(function () {
+      var pid = nextId++;
+      var iid = nextId++;
+      var cid = nextId++;
+      pageIds.push(pid);
+      return { pid: pid, iid: iid, cid: cid };
+    });
+
+    offsets[1] = byteLen;
+    pushAscii('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+    offsets[2] = byteLen;
+    pushAscii('2 0 obj\n<< /Type /Pages /Kids [' + pageIds.map(function (id) { return id + ' 0 R'; }).join(' ') + '] /Count ' + pageIds.length + ' >>\nendobj\n');
+
+    for (var i = 0; i < list.length; i++) {
+      var pg = list[i];
+      var ids = entries[i];
+      var jpgBytes = base64ToUint8(pg.base64);
+      var iw = Math.max(1, Math.round(Number(pg.width) || 1240));
+      var ih = Math.max(1, Math.round(Number(pg.height) || 1754));
+      var scale = Math.min(pageW / iw, pageH / ih);
+      var drawW = (iw * scale).toFixed(2);
+      var drawH = (ih * scale).toFixed(2);
+      var dx = ((pageW - iw * scale) / 2).toFixed(2);
+      var dy = ((pageH - ih * scale) / 2).toFixed(2);
+      var cmd = 'q\n' + drawW + ' 0 0 ' + drawH + ' ' + dx + ' ' + dy + ' cm\n/Im0 Do\nQ\n';
+
+      offsets[ids.pid] = byteLen;
+      pushAscii(
+        ids.pid + ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pageW + ' ' + pageH + '] ' +
+        '/Resources << /XObject << /Im0 ' + ids.iid + ' 0 R >> >> /Contents ' + ids.cid + ' 0 R >>\nendobj\n'
+      );
+
+      offsets[ids.iid] = byteLen;
+      pushAscii(
+        ids.iid + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + iw + ' /Height ' + ih +
+        ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpgBytes.length + ' >>\nstream\n'
+      );
+      pushBytes(jpgBytes);
+      pushAscii('\nendstream\nendobj\n');
+
+      offsets[ids.cid] = byteLen;
+      pushAscii(
+        ids.cid + ' 0 obj\n<< /Length ' + cmd.length + ' >>\nstream\n' + cmd + 'endstream\nendobj\n'
+      );
+    }
+
+    var totalObjs = nextId;
+    var xrefPos = byteLen;
+    var xref = 'xref\n0 ' + totalObjs + '\n0000000000 65535 f \n';
+    for (var objId = 1; objId < totalObjs; objId++) {
+      var offStr = ('0000000000' + (offsets[objId] || 0)).slice(-10);
+      xref += offStr + ' 00000 n \n';
+    }
+    pushAscii(xref);
+    pushAscii('trailer\n<< /Size ' + totalObjs + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n');
+
+    var merged = new Uint8Array(byteLen);
+    var cursor = 0;
+    for (var ci = 0; ci < chunks.length; ci++) {
+      merged.set(chunks[ci], cursor);
+      cursor += chunks[ci].length;
+    }
+    return merged.buffer;
+  }
+
+  var FALLBACK_JPEG_B64 = '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+
+  function loadHtmlImage(dataUrl) {
+    return new Promise(function (resolve) {
+      if (typeof Image === 'undefined') return resolve(null);
+      var im = new Image();
+      im.onload = function () { resolve(im); };
+      im.onerror = function () { resolve(null); };
+      im.src = dataUrl;
+    });
+  }
+
+  async function renderTextAndImagesToJpegPages(text, imagesMap, opts) {
+    opts = opts || {};
+    var maxPages = Math.max(1, Math.min(20, Number(opts.maxPages) || 14));
+    var title = String(opts.title || 'Tài liệu đã chuyển PDF').slice(0, 90);
+
+    if (typeof document === 'undefined' || !document.createElement) {
+      return [{
+        pageNumber: 1,
+        totalPages: 1,
+        width: 1240,
+        height: 1754,
+        mime: 'image/jpeg',
+        dataUrl: 'data:image/jpeg;base64,' + FALLBACK_JPEG_B64,
+        base64: FALLBACK_JPEG_B64
+      }];
+    }
+
+    var W = 1240, H = 1754;
+    var padX = 88, padTop = 96, padBottom = 88, maxW = W - padX * 2;
+    var lineH = 38;
+    var cv = document.createElement('canvas');
+    cv.width = W;
+    cv.height = H;
+    var ctx = cv.getContext('2d');
+    if (!ctx) {
+      return [{
+        pageNumber: 1,
+        totalPages: 1,
+        width: W,
+        height: H,
+        mime: 'image/jpeg',
+        dataUrl: 'data:image/jpeg;base64,' + FALLBACK_JPEG_B64,
+        base64: FALLBACK_JPEG_B64
+      }];
+    }
+
+    var pagesOut = [];
+    var y = padTop;
+
+    function startPage() {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#64748B';
+      ctx.font = '600 20px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
+      ctx.fillText(title + ' · Trang ' + (pagesOut.length + 1), padX, 52);
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(padX, 66);
+      ctx.lineTo(W - padX, 66);
+      ctx.stroke();
+      ctx.fillStyle = '#111827';
+      ctx.font = '400 26px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
+      y = padTop;
+    }
+
+    function commitPage() {
+      var dataUrl = cv.toDataURL('image/jpeg', 0.86);
+      pagesOut.push({
+        pageNumber: pagesOut.length + 1,
+        width: W,
+        height: H,
+        mime: 'image/jpeg',
+        dataUrl: dataUrl,
+        base64: dataUrl.split(',')[1] || ''
+      });
+    }
+
+    function ensureSpace(needH) {
+      if (y + needH <= H - padBottom) return true;
+      commitPage();
+      if (pagesOut.length >= maxPages) return false;
+      startPage();
+      return true;
+    }
+
+    startPage();
+    var rawLines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+    for (var li = 0; li < rawLines.length; li++) {
+      if (pagesOut.length >= maxPages) break;
+      var rawLn = rawLines[li];
+      var imgMatch = /\[\[DOCX_IMG_(\d+)\]\]/.exec(rawLn);
+      if (imgMatch && imagesMap && imagesMap[imgMatch[1]]) {
+        var imgObj = await loadHtmlImage(imagesMap[imgMatch[1]]);
+        if (imgObj) {
+          var iw = imgObj.naturalWidth || imgObj.width || 400;
+          var ih = imgObj.naturalHeight || imgObj.height || 300;
+          var fitRatio = Math.min(maxW / iw, 520 / ih, 1.35);
+          var dw = Math.round(iw * fitRatio);
+          var dh = Math.round(ih * fitRatio);
+          if (!ensureSpace(dh + 20)) break;
+          ctx.drawImage(imgObj, padX, y, dw, dh);
+          y += dh + 18;
+        }
+        rawLn = rawLn.replace(/\[\[DOCX_IMG_\d+\]\]/g, '').trim();
+        if (!rawLn) continue;
+      }
+
+      if (!rawLn.trim()) {
+        y += 18;
+        continue;
+      }
+
+      var words = rawLn.split(/\s+/);
+      var lineBuf = '';
+      for (var wi = 0; wi < words.length; wi++) {
+        var cand = lineBuf ? (lineBuf + ' ' + words[wi]) : words[wi];
+        if (ctx.measureText(cand).width > maxW && lineBuf) {
+          if (!ensureSpace(lineH)) break;
+          ctx.fillText(lineBuf, padX, y);
+          y += lineH;
+          lineBuf = words[wi];
+        } else {
+          lineBuf = cand;
+        }
+      }
+      if (lineBuf && pagesOut.length < maxPages) {
+        if (!ensureSpace(lineH)) break;
+        ctx.fillText(lineBuf, padX, y);
+        y += lineH;
+      }
+    }
+    if (pagesOut.length < maxPages) {
+      commitPage();
+    }
+    var tot = pagesOut.length;
+    pagesOut.forEach(function (pg) { pg.totalPages = tot; });
+    return pagesOut;
+  }
+
+  async function convertDocumentToPdfInBrowser(input) {
+    input = input || {};
+    var origName = String(input.filename || 'tai-lieu');
+    var pdfName = origName.replace(/\.[^.]+$/, '') + '.pdf';
+    var pages = [];
+
+    if (input.pageImage && input.pageImage.base64) {
+      pages = [{
+        pageNumber: 1,
+        totalPages: 1,
+        width: Number(input.pageImage.width) || 1240,
+        height: Number(input.pageImage.height) || 1754,
+        mime: input.pageImage.mime || 'image/jpeg',
+        dataUrl: input.pageImage.dataUrl || ('data:image/jpeg;base64,' + input.pageImage.base64),
+        base64: input.pageImage.base64
+      }];
+    } else {
+      pages = await renderTextAndImagesToJpegPages(input.text || '', input.extractedImagesMap || {}, {
+        title: origName,
+        maxPages: input.maxPages || 14
+      });
+    }
+
+    var pdfBuffer = buildPdfFromJpegPages(pages);
+    return {
+      filename: pdfName,
+      pdfBuffer: pdfBuffer,
+      pdfPages: pages,
+      pageCount: pages.length
+    };
+  }
+
+  function extractHtmlToPlainText(rawHtml) {
+    return String(rawHtml || '')
+      .replace(/<script\b[\s\S]*?<\/script>/gi, '')
+      .replace(/<style\b[\s\S]*?<\/style>/gi, '')
+      .replace(/<(?:br|hr)\s*\/?>/gi, '\n')
+      .replace(/<\/(?:p|div|li|tr|h[1-6])>/gi, '\n')
+      .replace(/<\/t[dh]>/gi, ' | ')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, '&')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
   function readUploadedFileInBrowser(file, appApi) {
     if (!file) return Promise.reject(new Error('Chưa chọn tệp.'));
     if (file.size > 20 * 1024 * 1024) return Promise.reject(new Error('Tệp vượt quá giới hạn 20 MB.'));
     var ext = (file.name.split('.').pop() || '').toLowerCase();
-    if (['txt', 'md', 'json', 'csv', 'tsv', 'tex'].indexOf(ext) >= 0) {
-      return file.text().then(function (t) { return { text: t, filename: file.name, kind: 'text' }; });
+    if (['txt', 'md', 'json', 'csv', 'tsv', 'tex', 'html', 'htm'].indexOf(ext) >= 0) {
+      return file.text().then(async function (t) {
+        var plain = (ext === 'html' || ext === 'htm') ? extractHtmlToPlainText(t) : t;
+        var conv = await convertDocumentToPdfInBrowser({ filename: file.name, text: plain });
+        return {
+          text: plain,
+          filename: conv.filename,
+          originalFilename: file.name,
+          kind: 'pdf',
+          convertedToPdf: true,
+          convertedFrom: ext,
+          pdfBuffer: conv.pdfBuffer,
+          pdfPages: conv.pdfPages,
+          pdfPageCount: conv.pageCount
+        };
+      });
     }
     if (ext === 'docx') {
-      return file.arrayBuffer().then(extractDocxData).then(function (d) {
+      return file.arrayBuffer().then(extractDocxData).then(async function (d) {
+        var conv = await convertDocumentToPdfInBrowser({
+          filename: file.name,
+          text: d.text,
+          extractedImagesMap: d.extractedImagesMap
+        });
         return {
           text: d.text,
-          filename: file.name,
+          filename: conv.filename,
+          originalFilename: file.name,
           kind: 'docx',
+          convertedToPdf: true,
+          convertedFrom: 'docx',
+          pdfBuffer: conv.pdfBuffer,
+          pdfPages: conv.pdfPages,
+          pdfPageCount: conv.pageCount,
           extractedImagesMap: d.extractedImagesMap,
           extractedImages: d.extractedImages
         };
@@ -3025,26 +3427,55 @@
       });
     }
     if (['png', 'jpg', 'jpeg', 'webp'].indexOf(ext) >= 0 || /^image\//.test(file.type || '')) {
-      return compressImageInBrowser(file, { maxDim: 1500, quality: 0.85 }).then(function (comp) {
+      return compressImageInBrowser(file, { maxDim: 1500, quality: 0.85 }).then(async function (comp) {
+        var conv = await convertDocumentToPdfInBrowser({ filename: file.name || 'anh-de-thi.jpg', pageImage: comp });
         if (appApi && appApi.post) {
           return appApi.post('/api/materials/ocr-image', { images: [{ mime: comp.mime, base64: comp.base64 }] })
             .then(function (r) {
-              return { text: r.text || '', filename: file.name || 'anh-de-thi.jpg', kind: 'image_ocr', pageImage: comp };
+              return {
+                text: r.text || '',
+                filename: conv.filename,
+                originalFilename: file.name || 'anh-de-thi.jpg',
+                kind: 'image_ocr',
+                convertedToPdf: true,
+                convertedFrom: ext || 'image',
+                pdfBuffer: conv.pdfBuffer,
+                pdfPages: conv.pdfPages,
+                pdfPageCount: conv.pageCount,
+                pageImage: comp
+              };
             })
             .catch(function (err) {
               return {
                 text: '',
-                filename: file.name || 'anh-de-thi.jpg',
+                filename: conv.filename,
+                originalFilename: file.name || 'anh-de-thi.jpg',
                 kind: 'image_raw',
+                convertedToPdf: true,
+                convertedFrom: ext || 'image',
+                pdfBuffer: conv.pdfBuffer,
+                pdfPages: conv.pdfPages,
+                pdfPageCount: conv.pageCount,
                 ocrError: (err && err.message) || 'Cần bật AI để đọc chữ từ ảnh chụp',
                 pageImage: comp
               };
             });
         }
-        return { text: '', filename: file.name || 'anh-de-thi.jpg', kind: 'image_raw', pageImage: comp };
+        return {
+          text: '',
+          filename: conv.filename,
+          originalFilename: file.name || 'anh-de-thi.jpg',
+          kind: 'image_raw',
+          convertedToPdf: true,
+          convertedFrom: ext || 'image',
+          pdfBuffer: conv.pdfBuffer,
+          pdfPages: conv.pdfPages,
+          pdfPageCount: conv.pageCount,
+          pageImage: comp
+        };
       });
     }
-    return Promise.reject(new Error('Định dạng .' + ext + ' chưa hỗ trợ. Hãy chọn .pdf, .docx, .txt, .json hoặc ảnh (.png/.jpg).'));
+    return Promise.reject(new Error('Định dạng .' + ext + ' chưa hỗ trợ. Hãy chọn .pdf, .docx, .txt, .json, .html hoặc ảnh (.png/.jpg).'));
   }
 
   return {
@@ -3097,6 +3528,8 @@
     exportSqlExamToUserExam: exportSqlExamToUserExam,
     installBackendRoutes: installBackendRoutes,
     extractDocxData: extractDocxData,
+    buildPdfFromJpegPages: buildPdfFromJpegPages,
+    convertDocumentToPdfInBrowser: convertDocumentToPdfInBrowser,
     renderPdfPagesInBrowser: renderPdfPagesInBrowser,
     compressImageInBrowser: compressImageInBrowser,
     readUploadedFileInBrowser: readUploadedFileInBrowser

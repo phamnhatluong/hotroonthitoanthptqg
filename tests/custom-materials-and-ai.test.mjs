@@ -364,6 +364,61 @@ BẢNG ĐÁP ÁN PHẦN I:
   const packedCountCap = Materials.packForFirestore({ id: 'out_450', questions: tiny450 }, 900000);
   assert.equal(packedCountCap.mainDoc.questionsInline.length, 0, '>400 questions must never stay inline');
   assert.ok(packedCountCap.chunks.every((c) => c.items.length <= 200), 'Every chunk must stay <= 200 items per firestore.rules');
+
+  // Verify zero nested arrays / invalid nested entities in Firestore payloads & full round-trip + legacy object compatibility
+  function assertNoNestedArrays(val, inArray = false) {
+    if (Array.isArray(val)) {
+      assert.equal(inArray, false, 'Firestore rejects array directly inside array');
+      for (const item of val) {
+        if (item && typeof item === 'object') {
+          assert.equal(inArray, false);
+        }
+        assertNoNestedArrays(item, true);
+      }
+      return;
+    }
+    if (val && typeof val === 'object') {
+      for (const k of Object.keys(val)) {
+        assert.notEqual(val[k], undefined);
+        assertNoNestedArrays(val[k], false);
+      }
+    }
+  }
+
+  const nestedDoc = Materials.createExamDocument({
+    ownerId: 'u_test',
+    title: 'Đề chứa hình vẽ mảng 2 chiều & Mã đề',
+    examCode: '105',
+    questions: [
+      {
+        type: 'mcq',
+        level: 2,
+        stem: 'Đồ thị như hình vẽ:',
+        figure: { kind: 'axes', points: [[0, 1], [1, 3]], extra: undefined },
+        options: ['$1$', '$2$', '$3$', '$4$'],
+        correct: 1,
+        checks: [[1, 2], [3, 4]],
+      },
+    ],
+  });
+  nestedDoc.matrixSnapshot.nestedExtra = [[10, 20], [30, 40]];
+  const packedNested = Materials.packForFirestore(nestedDoc);
+  assertNoNestedArrays(packedNested.mainDoc);
+  assert.equal('examCode' in packedNested.mainDoc, false, 'Root doc must keep keys inside deployed hasOnly schema');
+  assert.ok(packedNested.mainDoc.questionsInline.every((x) => typeof x === 'string'), 'questionsInline must be flat list<string>');
+  const unpackedNested = Materials.unpackFromFirestore(packedNested.mainDoc, packedNested.chunks);
+  assert.equal(unpackedNested.examCode, '105');
+  assert.deepEqual(unpackedNested.questions[0].figure.points, [[0, 1], [1, 3]]);
+  assert.deepEqual(unpackedNested.matrixSnapshot.nestedExtra, [[10, 20], [30, 40]]);
+
+  // Legacy object-based Firestore document must still unpack cleanly
+  const legacyUnpacked = Materials.unpackFromFirestore({
+    id: 'legacy_1',
+    chunkCount: 0,
+    questionsInline: [{ id: 'lq_1', type: 'short', stem: '$1+1=?$', answer: '2' }],
+  });
+  assert.equal(legacyUnpacked.questions[0].id, 'lq_1');
+  assert.equal(legacyUnpacked.questions[0].answer, '2');
 }
 
 // ---------------------------------------------------------------------------

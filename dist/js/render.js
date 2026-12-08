@@ -9,10 +9,19 @@
   // Chữ tiếng Việt trong \text{...} KaTeX_Main không có dấu thanh → dấu bị tách rời, lệch phông.
   // Giải pháp: thay bằng chỗ giữ chỗ ASCII khi render rồi trả lại bằng chữ HTML dùng phông giao diện.
   var VI_STYLE = "font-family:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif;font-style:normal;font-weight:400;font-size:.92em";
+  function cleanTex(tex) {
+    return String(tex == null ? '' : tex)
+      .replace(/−/g, '-')
+      .replace(/\\infty\s*∞+/g, '\\infty')
+      .replace(/∞+/g, '\\infty ')
+      .replace(/\+{2,}\s*\\infty/g, '+\\infty')
+      .replace(/-{2,}\s*\\infty/g, '-\\infty');
+  }
   function math(tex, display) {
-    if (!katex) return '<code>' + esc(tex) + '</code>';
+    var clean = cleanTex(tex);
+    if (!katex) return '<code>' + esc(clean) + '</code>';
     var vi = [];
-    var src = tex.replace(/\\(text|textrm|mathrm|textit)\{([^{}]*)\}/g, function (m, cmd, t) {
+    var src = clean.replace(/\\(text|textrm|mathrm|textit)\{([^{}]*)\}/g, function (m, cmd, t) {
       if (!/[^\x00-\x7f]/.test(t)) return m;
       vi.push(t); return '\\text{QVI' + (vi.length - 1) + 'Q}';
     });
@@ -25,17 +34,39 @@
       }
       return html;
     }
-    catch (e) { return '<code>' + esc(tex) + '</code>'; }
+    catch (e) { return '<code>' + esc(clean) + '</code>'; }
   }
   function inline(s) {
     return s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>').replace(/`([^`]+)`/g, '<code>$1</code>');
   }
+  var RE_BARE_INTERVAL = /([(\[]\s*(?:[-+−]*\s*(?:\\infty|∞)+|[-+]?\d+(?:[.,]\d+)?(?:\s*\/\s*\d+)?)\s*[,;]\s*(?:[-+−]*\s*(?:\\infty|∞)+|[-+]?\d+(?:[.,]\d+)?(?:\s*\/\s*\d+)?)\s*[)\]])/g;
+  var RE_BARE_CMD = /\\(?:frac|dfrac|tfrac|sqrt|overrightarrow|overleftarrow|widehat|overline|underline|vec|bar|hat|tilde|mathbb|mathcal|mathbf|mathrm|text|textrm|textit|lim|int|sum|prod)(?:\s*\[[^\]\n]*\])?(?:\s*(?:_\{[^{}]+\}|\^\{[^{}]+\}))*(?:\s*\{[^{}]*\})+/g;
+  var RE_BARE_SYM = /(?:[+\-−]{1,2}\s*)?\\infty(?:\s*∞)*|\\(?:le|leq|ge|geq|ne|neq|approx|equiv|pm|mp|times|cdot|div|iff|Leftrightarrow|Rightarrow|Leftarrow|rightarrow|leftarrow|to|mapsto|in|notin|subset|subseteq|supset|cup|cap|setminus|emptyset|varnothing|forall|exists|partial|nabla|perp|parallel|angle|triangle|pi|alpha|beta|gamma|delta|Delta|omega|Omega|theta|varphi)\b/g;
+
   function render(src) {
     src = String(src == null ? '' : src);
     var store = [];
-    // bảo vệ công thức trước khi xử lý markdown
-    src = src.replace(/\$\$([\s\S]+?)\$\$/g, function (_, t) { store.push(math(t, true)); return '\u0000' + (store.length - 1) + '\u0000'; });
-    src = src.replace(/\$([^$\n]+?)\$/g, function (_, t) { store.push(math(t, false)); return '\u0000' + (store.length - 1) + '\u0000'; });
+    var pushMath = function (t, disp) { store.push(math(t, disp)); return '\u0000' + (store.length - 1) + '\u0000'; };
+    var pushCode = function (raw) { store.push('<code>' + esc(raw) + '</code>'); return '\u0000' + (store.length - 1) + '\u0000'; };
+
+    // Bảo vệ inline code `...` và dấu \$ thoát trước khi tách công thức
+    src = src.replace(/`([^`\n]+)`/g, function (_, code) { return pushCode(code); });
+    src = src.replace(/\\\$/g, '\u0001ESCDOLLAR\u0001');
+
+    // Bảo vệ công thức có dấu phân cách chuẩn ($$...$$, \[...\], \(...\), $...$)
+    src = src.replace(/\$\$([\s\S]+?)\$\$/g, function (_, t) { return pushMath(t, true); });
+    src = src.replace(/\\\[([\s\S]+?)\\\]/g, function (_, t) { return pushMath(t, true); });
+    src = src.replace(/\\\(([^\n]+?)\\\)/g, function (_, t) { return pushMath(t, false); });
+    src = src.replace(/\$([^$\n]+?)\$/g, function (_, t) { return pushMath(t, false); });
+
+    // Nhận diện LaTeX trần ngoài $...$ (như -\infty, (2; +\infty), \dfrac{1}{2}, \overrightarrow{AB}...)
+    src = src.replace(RE_BARE_INTERVAL, function (m) {
+      return (m.indexOf('\\infty') >= 0 || m.indexOf('∞') >= 0) ? pushMath(m, false) : m;
+    });
+    src = src.replace(RE_BARE_CMD, function (m) { return pushMath(m, false); });
+    src = src.replace(RE_BARE_SYM, function (m) { return pushMath(m, false); });
+    src = src.replace(/\u0001ESCDOLLAR\u0001/g, '$');
+
     var lines = esc(src).split('\n'); var out = []; var i = 0;
     while (i < lines.length) {
       var ln = lines[i];

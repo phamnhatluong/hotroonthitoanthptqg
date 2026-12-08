@@ -226,6 +226,24 @@ Câu 1. a) Sai vì $f'(x) = 3x^2 - 6x$. b) Đúng. c) Đúng vì $f(0) = 2$. d) 
   assert.equal(parsedDocx.questions.length, 1);
   assert.ok(parsedDocx.questions[0].figure && parsedDocx.questions[0].figure.src.startsWith('data:image/png;base64,'), 'Embedded Word image must auto-attach to q.figure');
   assert.ok(!parsedDocx.questions[0].stem.includes('DOCX_IMG'), 'Image placeholder token must be stripped from stem');
+
+  // Auto-convert .docx to valid %PDF-1.4 before analysis
+  const docxPdfRes = await Materials.readUploadedFileInBrowser({
+    name: 'de-on-tap-toan-12.docx',
+    size: zipAb.byteLength,
+    type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    arrayBuffer: async () => zipAb,
+  });
+  assert.equal(docxPdfRes.convertedToPdf, true);
+  assert.equal(docxPdfRes.convertedFrom, 'docx');
+  assert.equal(docxPdfRes.filename, 'de-on-tap-toan-12.pdf');
+  assert.equal(docxPdfRes.originalFilename, 'de-on-tap-toan-12.docx');
+  assert.ok(docxPdfRes.pdfBuffer instanceof ArrayBuffer && docxPdfRes.pdfBuffer.byteLength > 200);
+  const docxPdfAscii = Buffer.from(docxPdfRes.pdfBuffer).toString('latin1');
+  assert.ok(docxPdfAscii.startsWith('%PDF-1.4'), 'Converted DOCX must produce valid %PDF-1.4 header');
+  assert.ok(docxPdfAscii.includes('/Type /Page') && docxPdfAscii.includes('xref') && docxPdfAscii.includes('%%EOF'));
+  assert.ok(docxPdfRes.text.includes('\\dfrac{x^{2}+1}{x-1}'), 'Converted DOCX must preserve OMML text for parsing');
+  assert.equal(docxPdfRes.extractedImages.length, 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -603,6 +621,54 @@ Câu 1. Tính $6 \\times 7$.
   assert.ok(standaloneRes.json.nextTip.includes('đạo hàm'));
   assert.equal(capturedAiCalls.length, 1);
   assert.ok(capturedAiCalls[0].messages.every((m) => !m.images || m.images.length <= 2));
+
+  // ---------------------------------------------------------------------------
+  // 6. KaTeX Rendering for Bare LaTeX (`-\infty`, `(2; +\infty)`, `\dfrac`) & PDF Cleaning
+  // ---------------------------------------------------------------------------
+  const katexLib = require(path.join(rootDir, 'vendor/katex/katex.min.js'));
+  const makeRender = require('../js/render.js');
+  const mdRender = makeRender(katexLib);
+
+  const bareInput = 'Bảng biến thiên: -\\infty đến +\\infty, ++\\infty∞, nghịch biến trên (-\\infty; -1) và (2; +\\infty), phân số \\dfrac{1}{2}, vectơ \\overrightarrow{AB}, \\(x^2 + 1\\).';
+  const renderedHtml = mdRender(bareInput);
+  const renderedVisible = renderedHtml.replace(/<annotation[\s\S]*?<\/annotation>/g, '');
+  assert.ok(renderedHtml.includes('class="katex"'), 'Must render KaTeX spans for bare LaTeX and delimiters');
+  assert.equal(renderedVisible.includes('\\infty'), false, 'Rendered visible HTML must not leak raw \\infty');
+  assert.equal(renderedVisible.includes('\\dfrac'), false, 'Rendered visible HTML must not leak raw \\dfrac');
+  assert.equal(renderedVisible.includes('\\overrightarrow'), false, 'Rendered visible HTML must not leak raw \\overrightarrow');
+
+  const cleanedPdf = Materials.cleanExtractedExamText('Bảng biến thiên x −∞ -1 2 +∞ và ++∞∞ và $(-\\infty; 0)$.\nA. (-\\infty; -1)   B. (2; +\\infty)');
+  assert.ok(cleanedPdf.includes('$-\\infty$'), 'Bare −∞ must be wrapped in $...$');
+  assert.ok(cleanedPdf.includes('$+\\infty$'), 'Bare +∞ must be wrapped in $...$');
+  assert.ok(cleanedPdf.includes('$(-\\infty; -1)$'), 'Bare interval (-∞; -1) must be wrapped in $...$ without nested $');
+  assert.ok(cleanedPdf.includes('$(-\\infty; 0)$'), 'Already wrapped $(-\\infty; 0)$ must stay single-wrapped');
+  assert.equal(/\$\([^)$]*\$[^)]*\)/.test(cleanedPdf), false, 'Must never produce nested $ inside wrapped interval');
+
+  // ---------------------------------------------------------------------------
+  // 7. Auto-Convert Non-PDF Files (.txt, .html, multi-page JPEG) to Valid PDF
+  // ---------------------------------------------------------------------------
+  const multiPdfAb = Materials.buildPdfFromJpegPages([
+    { base64: fakeHandwrittenPage1, width: 800, height: 1100 },
+    { base64: fakeHandwrittenPage2, width: 800, height: 1100 },
+  ]);
+  const multiPdfStr = Buffer.from(multiPdfAb).toString('latin1');
+  assert.ok(multiPdfStr.startsWith('%PDF-1.4'));
+  assert.ok(multiPdfStr.includes('/Count 2'));
+  assert.ok(multiPdfStr.includes('/Filter /DCTDecode'));
+  assert.ok(multiPdfStr.includes('%%EOF'));
+
+  const htmlSample = '<html><body><h1>ĐỀ THI</h1><p>Câu 1. Tính $1+1$.<br>A. 1 &nbsp; B. 2</p></body></html>';
+  const htmlPdfRes = await Materials.readUploadedFileInBrowser({
+    name: 'de-thi.html',
+    size: htmlSample.length,
+    type: 'text/html',
+    text: async () => htmlSample,
+  });
+  assert.equal(htmlPdfRes.convertedToPdf, true);
+  assert.equal(htmlPdfRes.convertedFrom, 'html');
+  assert.equal(htmlPdfRes.filename, 'de-thi.pdf');
+  assert.ok(Buffer.from(htmlPdfRes.pdfBuffer).toString('latin1').startsWith('%PDF-1.4'));
+  assert.ok(htmlPdfRes.text.includes('Câu 1. Tính $1+1$.'));
 }
 
 console.log('ALL EXAM UPLOAD & ESSAY AI GRADING TESTS PASSED!');
