@@ -671,4 +671,246 @@ Câu 1. Tính $6 \\times 7$.
   assert.ok(htmlPdfRes.text.includes('Câu 1. Tính $1+1$.'));
 }
 
+// ---------------------------------------------------------------------------
+// 8. MathType OLE2 + MTEF Decoder, Empty-Option Phần I/II Classification & Table Answer Keys
+// ---------------------------------------------------------------------------
+{
+  function mtefChar(codePoint) {
+    const buf = Buffer.alloc(5);
+    buf[0] = 2; // CHAR
+    buf[1] = 0; // opts
+    buf[2] = 3; // typeface
+    buf.writeUInt16LE(codePoint, 3);
+    return buf;
+  }
+
+  // Build synthetic MTEF v5 payload: y=\dfrac{1}{2}(-\infty;2)
+  const mtefPayload = Buffer.concat([
+    Buffer.from([0x1C, 0x00]), Buffer.alloc(26), // 28-byte EQNOLEFILEHDR
+    Buffer.from([5, 1, 0, 5, 0]),                // MTEF v5 header
+    Buffer.from('DSMT4\0', 'ascii'),             // application key
+    Buffer.from([1]),                            // equation options
+    Buffer.from([1, 0]),                         // outer LINE
+    mtefChar(0x79),                              // 'y'
+    mtefChar(0x3D),                              // '='
+    Buffer.from([3, 0, 11, 0, 0]),               // TMPL tmFRACT (11)
+    Buffer.from([1, 0]), mtefChar(0x31), Buffer.from([0]), // num '1'
+    Buffer.from([1, 0]), mtefChar(0x32), Buffer.from([0]), // den '2'
+    Buffer.from([0]),                            // end TMPL
+    Buffer.from([3, 0, 1, 0, 0]),                // TMPL tmPAREN (1)
+    Buffer.from([1, 0]),
+    mtefChar(0x2D), mtefChar(0x221E), mtefChar(0x3B), mtefChar(0x32), // -\infty;2
+    Buffer.from([0]),                            // end slot
+    Buffer.from([0]),                            // end TMPL
+    Buffer.from([0]),                            // end LINE
+    Buffer.from([0]),                            // end stream
+  ]);
+
+  // Wrap mtefPayload inside an OLE2 Compound Binary File stored in MiniStream
+  function buildOle2WithEquationNative(streamBytes) {
+    const sectorSize = 512;
+    const FREESECT = 0xFFFFFFFF;
+    const ENDOFCHAIN = 0xFFFFFFFE;
+    const FATSECT = 0xFFFFFFFD;
+
+    // Sectors layout: header | 0: FAT | 1: Directory | 2: MiniFAT | 3+: MiniStream (Root)
+    const miniChunks = Math.max(1, Math.ceil(streamBytes.length / 64));
+    const miniStreamLen = Math.ceil((miniChunks * 64) / sectorSize) * sectorSize;
+    const miniStreamSecs = miniStreamLen / sectorSize;
+    const totalSecs = 3 + miniStreamSecs;
+    const ole = Buffer.alloc((1 + totalSecs) * sectorSize, 0);
+
+    // Header
+    Buffer.from([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]).copy(ole, 0);
+    ole.writeUInt16LE(0xFFFE, 28); // BOM
+    ole.writeUInt16LE(9, 30);      // sectorShift = 512
+    ole.writeUInt16LE(6, 32);      // miniSectorShift = 64
+    ole.writeUInt32LE(1, 44);      // numFatSectors
+    ole.writeUInt32LE(1, 48);      // firstDirSector = 1
+    ole.writeUInt32LE(4096, 56);   // miniStreamCutoff
+    ole.writeUInt32LE(2, 60);      // firstMiniFatSector = 2
+    ole.writeUInt32LE(1, 64);      // numMiniFatSectors = 1
+    ole.writeUInt32LE(ENDOFCHAIN, 68);
+    ole.writeUInt32LE(0, 76);      // FAT[0] at sector 0
+    for (let i = 1; i < 109; i++) ole.writeUInt32LE(FREESECT, 76 + i * 4);
+
+    // Sector 0: FAT
+    const fatOff = 1 * sectorSize;
+    ole.fill(0xFF, fatOff, fatOff + sectorSize);
+    ole.writeUInt32LE(FATSECT, fatOff + 0 * 4);
+    ole.writeUInt32LE(ENDOFCHAIN, fatOff + 1 * 4); // Dir
+    ole.writeUInt32LE(ENDOFCHAIN, fatOff + 2 * 4); // MiniFAT
+    for (let s = 0; s < miniStreamSecs; s++) {
+      ole.writeUInt32LE(s + 1 < miniStreamSecs ? (3 + s + 1) : ENDOFCHAIN, fatOff + (3 + s) * 4);
+    }
+
+    // Sector 1: Directory (Entry 0 = Root Entry, Entry 1 = Equation Native)
+    const dirOff = 2 * sectorSize;
+    function writeDirEntry(slot, name, type, startSec, size) {
+      const eOff = dirOff + slot * 128;
+      const utf16 = Buffer.from(name + '\0', 'utf16le');
+      utf16.copy(ole, eOff);
+      ole.writeUInt16LE(utf16.length, eOff + 64);
+      ole[eOff + 66] = type;
+      ole.writeUInt32LE(startSec, eOff + 116);
+      ole.writeUInt32LE(size, eOff + 120);
+    }
+    writeDirEntry(0, 'Root Entry', 5, 3, miniStreamLen);
+    writeDirEntry(1, 'Equation Native', 2, 0, streamBytes.length);
+
+    // Sector 2: MiniFAT
+    const mfatOff = 3 * sectorSize;
+    ole.fill(0xFF, mfatOff, mfatOff + sectorSize);
+    for (let m = 0; m < miniChunks; m++) {
+      ole.writeUInt32LE(m + 1 < miniChunks ? m + 1 : ENDOFCHAIN, mfatOff + m * 4);
+    }
+
+    // Sector 3+: MiniStream
+    streamBytes.copy(ole, 4 * sectorSize);
+    return ole;
+  }
+
+  const oleBuf = buildOle2WithEquationNative(mtefPayload);
+  const extractedEq = Materials.extractOle2Stream(oleBuf, 'Equation Native');
+  assert.ok(extractedEq && extractedEq.length === mtefPayload.length, 'extractOle2Stream should recover Equation Native from MiniStream');
+  const decodedLatex = Materials.decodeMtefToLatex(extractedEq);
+  assert.ok(decodedLatex.includes('\\dfrac{1}{2}'), 'Must decode fraction: ' + decodedLatex);
+  assert.ok(decodedLatex.includes('\\infty'), 'Must decode infinity symbol: ' + decodedLatex);
+
+  // Build minimal DOCX containing <w:object><o:OLEObject r:id="rId9"/></w:object> and stray empty table pipes
+  function makeZipBuf(files) {
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+    for (const f of files) {
+      const nameBytes = Buffer.from(f.name, 'utf8');
+      const dataBytes = Buffer.isBuffer(f.data) ? f.data : Buffer.from(f.data, 'utf8');
+      const rawDeflated = zlib.deflateRawSync(dataBytes);
+      const localHdr = Buffer.alloc(30);
+      localHdr.writeUInt32LE(0x04034b50, 0);
+      localHdr.writeUInt16LE(20, 4);
+      localHdr.writeUInt16LE(8, 8);
+      localHdr.writeUInt32LE(rawDeflated.length, 18);
+      localHdr.writeUInt32LE(dataBytes.length, 22);
+      localHdr.writeUInt16LE(nameBytes.length, 26);
+
+      const centralHdr = Buffer.alloc(46);
+      centralHdr.writeUInt32LE(0x02014b50, 0);
+      centralHdr.writeUInt16LE(20, 4);
+      centralHdr.writeUInt16LE(20, 6);
+      centralHdr.writeUInt16LE(8, 10);
+      centralHdr.writeUInt32LE(rawDeflated.length, 20);
+      centralHdr.writeUInt32LE(dataBytes.length, 24);
+      centralHdr.writeUInt16LE(nameBytes.length, 28);
+      centralHdr.writeUInt32LE(offset, 42);
+
+      localParts.push(localHdr, nameBytes, rawDeflated);
+      centralParts.push(centralHdr, nameBytes);
+      offset += localHdr.length + nameBytes.length + rawDeflated.length;
+    }
+    const cdBuf = Buffer.concat(centralParts);
+    const eocd = Buffer.alloc(22);
+    eocd.writeUInt32LE(0x06054b50, 0);
+    eocd.writeUInt16LE(files.length, 8);
+    eocd.writeUInt16LE(files.length, 10);
+    eocd.writeUInt32LE(cdBuf.length, 12);
+    eocd.writeUInt32LE(offset, 16);
+    return Buffer.concat([...localParts, cdBuf, eocd]);
+  }
+
+  const oleDocx = makeZipBuf([
+    {
+      name: 'word/_rels/document.xml.rels',
+      data: '<Relationships><Relationship Target="embeddings/oleObject1.bin" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/oleObject" Id="rId9"/></Relationships>',
+    },
+    {
+      name: 'word/embeddings/oleObject1.bin',
+      data: oleBuf,
+    },
+    {
+      name: 'word/document.xml',
+      data: `<w:document><w:body>
+        <w:p><w:r><w:t>PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn.</w:t></w:r></w:p>
+        <w:p><w:r><w:t>Câu 1. Cho hàm số </w:t></w:r><w:object><o:OLEObject ProgID="Equation.DSMT4" r:id="rId9"/></w:object></w:p>
+        <w:p><w:r><w:t>A. 1   B. 2   C. 3   D. 4</w:t></w:r></w:p>
+        <w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>
+      </w:body></w:document>`,
+    },
+  ]);
+
+  const oleDocxRes = await Materials.extractDocxData(
+    oleDocx.buffer.slice(oleDocx.byteOffset, oleDocx.byteOffset + oleDocx.byteLength)
+  );
+  assert.equal(oleDocxRes.mathTypeStats.total, 1);
+  assert.equal(oleDocxRes.mathTypeStats.decoded, 1);
+  assert.ok(oleDocxRes.text.includes('\\dfrac{1}{2}'), 'DOCX text must embed decoded MathType LaTeX');
+  assert.equal(/^\s*\|\s*$/m.test(oleDocxRes.text), false, 'Stray single-pipe lines must be cleaned');
+
+  // Empty-option PHẦN I & PHẦN II must NEVER collapse into PHẦN III `short` (`answer: 0`)
+  const brokenMathTypeDocxText = `
+Mã đề: 1221
+PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn.
+Câu 1. Cho hàm số có bảng biến thiên như hình vẽ. Hàm số đã cho đồng biến trên khoảng nào dưới đây?
+A.   B.
+C.   D.
+
+PHẦN II. Câu trắc nghiệm đúng sai.
+Câu 1. Cho hàm số như hình vẽ. Xét tính đúng sai:
+`;
+  const missingOptsParsed = Materials.parseExamOrOutlineText(brokenMathTypeDocxText, { defaultGrade: 12 });
+  assert.equal(missingOptsParsed.questions[0].type, 'mcq', 'PHẦN I question with empty A/B/C/D must stay mcq, NOT short');
+  assert.equal(missingOptsParsed.questions[0].needsAnswerReview, true);
+  assert.equal(missingOptsParsed.questions[1].type, 'tf', 'PHẦN II question without statements must stay tf, NOT short');
+  assert.equal(missingOptsParsed.questions[1].needsAnswerReview, true);
+
+  // Table answer key with leading label cells & examCode isolation
+  const validNoKeyExam = `
+Mã đề: 1221
+PHẦN I.
+Câu 1. Hàm số $y=x^3$ có mấy cực trị?
+A. 0   B. 1   C. 2   D. 3
+Câu 2. Đạo hàm của $x^2$ là:
+A. $2x$   B. $x$   C. $1$   D. $x^2$
+PHẦN II.
+Câu 1. Xét hàm số $f(x)=x^2$:
+a) $f(0)=0$.
+b) $f(1)=2$.
+c) $f'(x)=2x$.
+d) Hàm số đồng biến trên $\\mathbb{R}$.
+PHẦN III.
+Câu 1. Giá trị nhỏ nhất của $x^2 + 5$ bằng bao nhiêu?
+`;
+  const preKey = Materials.parseExamOrOutlineText(validNoKeyExam);
+  assert.equal(preKey.questions[0].needsAnswerReview, true);
+  assert.equal(preKey.questions[2].needsAnswerReview, true);
+  assert.equal(preKey.questions[3].needsAnswerReview, true);
+
+  const tableAnswerKey = `
+Mã đề 1221
+PHẦN I
+Câu | 1 | 2
+Đáp án | A | A
+PHẦN II
+Câu | 1
+Đáp án | ĐSĐS
+PHẦN III
+Câu | 1 | 2
+Đáp án | 5 | -1,5
+
+Mã đề 1222
+PHẦN I
+Câu | 1 | 2
+Đáp án | D | D
+`;
+  const appliedKey = Materials.applyQuickAnswerSheetToQuestions(preKey.questions, tableAnswerKey, '1221');
+  assert.equal(appliedKey.updatedCount, 4);
+  assert.equal(appliedKey.questions[0].correct, 0);
+  assert.equal(appliedKey.questions[1].correct, 0);
+  assert.equal(appliedKey.questions[0].needsAnswerReview, undefined);
+  assert.deepEqual(appliedKey.questions[2].statements.map((s) => s.truth), [true, false, true, false]);
+  assert.equal(appliedKey.questions[2].needsAnswerReview, undefined);
+  assert.equal(appliedKey.questions[3].answer, '5');
+  assert.equal(appliedKey.questions[3].needsAnswerReview, undefined);
+}
+
 console.log('ALL EXAM UPLOAD & ESSAY AI GRADING TESTS PASSED!');

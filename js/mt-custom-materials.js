@@ -331,9 +331,36 @@
         continue;
       }
 
-      // 1. TF multi-question line e.g. "Câu 1. a S b Đ c Đ d S   Câu 2. a Đ b Đ c S d S"
+      // Shared helper for 2-row tables (with optional leading label column like "Câu | 1 | 2" + "Đáp án | A | C")
+      function parseAnswerTableCells(rowLine) {
+        var cells = rowLine.indexOf('|') >= 0
+          ? rowLine.split('|').map(function (c) { return c.trim(); }).filter(Boolean)
+          : rowLine.indexOf('\t') >= 0
+            ? rowLine.split('\t').map(function (c) { return c.trim(); }).filter(Boolean)
+            : rowLine.trim().split(/\s+/);
+        if (cells.length > 1 && /^(?:câu(?:\s*hỏi)?|bài|đáp\s*(?:án|số)|chọn|kq|stt|mã\s*đề.*)$/i.test(cells[0])) {
+          cells = cells.slice(1);
+        }
+        return cells;
+      }
+
+      // 1. TF multi-question line e.g. "Câu 1. a S b Đ c Đ d S   Câu 2. a Đ b Đ c S d S" or 2-row table "Câu | 1 | 2" + "Đáp án | ĐSĐS | SĐĐS"
       var hasTfABCD = /[aA]\s*[).:\-]?\s*(?:Đúng|Sai|[ĐDSTF])\s*[,;|]?\s*[bB]\s*[).:\-]?\s*(?:Đúng|Sai|[ĐDSTF])/i.test(ln);
       if (activeSection === 'tf' || hasTfABCD) {
+        if (activeSection === 'tf' && li + 1 < lines.length) {
+          var tfNums = parseAnswerTableCells(ln);
+          if (tfNums.length >= 1 && tfNums.every(function (t) { return /^\d{1,3}$/.test(t); })) {
+            var tfVals = parseAnswerTableCells(lines[li + 1]);
+            if (tfVals.length === tfNums.length && tfVals.every(function (t) { return /^[TFĐDS]{4}$/i.test(t.replace(/[\s\-,;/]/g, '')); })) {
+              tfNums.forEach(function (nStr, idx) {
+                var cleanT = tfVals[idx].replace(/[\s\-,;/]/g, '').toUpperCase();
+                tfAnswers[Number(nStr)] = cleanT.split('').map(function (ch) { return ch === 'Đ' || ch === 'D' || ch === 'T'; });
+              });
+              li++;
+              continue;
+            }
+          }
+        }
         var reTfVerbose = /(?:Câu\s*)?(\d{1,3})\s*[.:\-)]?\s*[aA]\s*[).:\-]?\s*(Đúng|Sai|[ĐDSTF])[\s,;|]*[bB]\s*[).:\-]?\s*(Đúng|Sai|[ĐDSTF])[\s,;|]*[cC]\s*[).:\-]?\s*(Đúng|Sai|[ĐDSTF])[\s,;|]*[dD]\s*[).:\-]?\s*(Đúng|Sai|[ĐDSTF])/gi;
         var mv;
         var matchedVerbose = false;
@@ -357,8 +384,21 @@
         if (activeSection === 'tf') continue;
       }
 
-      // 2. Short answer line e.g. "Câu 1. 750   Câu 2. 7,46" or spaced answer-grid boxes "Câu 2: 7 , 4 6"
+      // 2. Short answer line e.g. "Câu 1. 750   Câu 2. 7,46", spaced grid boxes, or 2-row table ("Câu | 1 | 2" + "Đáp án | 12 | -3,5")
       if (activeSection === 'short') {
+        if (li + 1 < lines.length) {
+          var shNums = parseAnswerTableCells(ln);
+          if (shNums.length >= 2 && shNums.every(function (t) { return /^\d{1,3}$/.test(t); })) {
+            var shVals = parseAnswerTableCells(lines[li + 1]);
+            if (shVals.length === shNums.length && shVals.every(function (t) { return /^[-+]?\d+(?:[.,]\d+)?(?:\/\d+)?$/.test(t.replace(/\s+/g, '')); })) {
+              shNums.forEach(function (nStr, idx) {
+                shortAnswers[Number(nStr)] = shVals[idx].replace(/\s+/g, '').replace(',', '.');
+              });
+              li++;
+              continue;
+            }
+          }
+        }
         var reSh = /(?:Câu\s*)?(\d{1,3})\s*(?:[.:\-)]|\s+)\s*([-+]?\d(?:[\d.,\/]|\s(?=\s*[\d.,\/](?!\s*[.:\-)])))*)(?=\s+Câu\b|\s+\d{1,3}\s*[.:\-)]|\s*$)/gi;
         var ms;
         while ((ms = reSh.exec(ln))) {
@@ -370,11 +410,11 @@
         continue;
       }
 
-      // 3. MCQ compact & table formats: "1.A 2.C", "1A 2C 3D", or 2-row table ("1 | 2 | 3" + "A | C | D")
+      // 3. MCQ compact & table formats: "1.A 2.C", "1A 2C 3D", or 2-row table ("Câu | 1 | 2 | 3" + "Đáp án | A | C | D")
       if (activeSection === 'mcq') {
-        var numRow = ln.replace(/\|/g, ' ').trim().split(/\s+/);
-        if (numRow.length >= 3 && numRow.every(function (t) { return /^\d{1,3}$/.test(t); }) && li + 1 < lines.length) {
-          var nextRow = lines[li + 1].replace(/\|/g, ' ').trim().split(/\s+/);
+        var numRow = parseAnswerTableCells(ln);
+        if (numRow.length >= 2 && numRow.every(function (t) { return /^\d{1,3}$/.test(t); }) && li + 1 < lines.length) {
+          var nextRow = parseAnswerTableCells(lines[li + 1]);
           if (nextRow.length === numRow.length && nextRow.every(function (t) { return /^[ABCD]$/i.test(t); })) {
             numRow.forEach(function (nStr, idx) {
               mcqAnswers[Number(nStr)] = 'ABCD'.indexOf(nextRow[idx].toUpperCase());
@@ -625,15 +665,17 @@
     }
 
     // Detect if block has a) b) c) d) statements -> TF, or A. B. C. D. -> MCQ, or Essay, else Short Answer
-    var hasAbcdStatements = /(?:^|\n)\s*\*?[aA]\)\s+/.test(raw) && /(?:^|\n)\s*\*?[bB]\)\s+/.test(raw) && /(?:^|\n)\s*\*?[cC]\)\s+/.test(raw) && /(?:^|\n)\s*\*?[dD]\)\s+/.test(raw);
-    var hasMcqChoices = /(?:^|\s|\n)\*{0,2}[A]\s*[.)]\s+/.test(raw) && /(?:^|\s|\n)\*{0,2}[B]\s*[.)]\s+/.test(raw) && /(?:^|\s|\n)\*{0,2}[C]\s*[.)]\s+/.test(raw) && /(?:^|\s|\n)\*{0,2}[D]\s*[.)]\s+/.test(raw);
+    var hasAbcdStatements = /(?:^|\n)\s*\*?[aA]\)(?=\s|$)/.test(raw) && /(?:^|\n)\s*\*?[bB]\)(?=\s|$)/.test(raw) && /(?:^|\n)\s*\*?[cC]\)(?=\s|$)/.test(raw) && /(?:^|\n)\s*\*?[dD]\)(?=\s|$)/.test(raw);
+    var hasMcqChoices = /(?:^|\s|\n)\*{0,2}[A]\s*[.)](?=\s|$)/.test(raw) && /(?:^|\s|\n)\*{0,2}[B]\s*[.)](?=\s|$)/.test(raw) && /(?:^|\s|\n)\*{0,2}[C]\s*[.)](?=\s|$)/.test(raw) && /(?:^|\s|\n)\*{0,2}[D]\s*[.)](?=\s|$)/.test(raw);
 
     var type = sectionFormat || (hasAbcdStatements ? 'tf' : hasMcqChoices ? 'mcq' : 'short');
     if (sectionFormat === 'essay') {
       type = 'essay';
+    } else if (sectionFormat === 'mcq' || sectionFormat === 'tf' || sectionFormat === 'short') {
+      type = sectionFormat;
     } else if (hasAbcdStatements) {
       type = 'tf';
-    } else if (hasMcqChoices && sectionFormat !== 'tf') {
+    } else if (hasMcqChoices) {
       type = 'mcq';
     }
 
@@ -672,8 +714,8 @@
     }
 
     if (type === 'mcq') {
-      // Split stem vs options A, B, C, D (supports inline or multi-line, with optional leading * for correct answer)
-      var optRegex = /(?:^|\n|\s{2,}|\s(?=\*{0,2}[ABCD]\s*[.)]\s))(\*{1,2})?([ABCD])\s*[.)]\s+/g;
+      // Split stem vs options A, B, C, D (supports inline or multi-line, optional leading *, and empty MathType options like "A. B.\nC. D.")
+      var optRegex = /(?:^|\n|\s{1,})(\*{1,2})?([ABCD])\s*[.)](?=\s|$)/g;
       var matches = [];
       var m;
       while ((m = optRegex.exec(workText))) {
@@ -682,10 +724,12 @@
           matches.push({ index: m.index, endOfMarker: optRegex.lastIndex, starred: !!m[1], letter: m[2] });
         }
       }
-      if (matches.length === 4) {
-        var stem = workText.slice(0, matches[0].index).trim();
+      if (matches.length === 4 || sectionFormat === 'mcq') {
+        var stem = matches.length ? workText.slice(0, matches[0].index).trim() : workText;
         var starredIdx = -1;
-        var options = matches.map(function (mt, idx) {
+        var options = [0, 1, 2, 3].map(function (idx) {
+          var mt = matches[idx];
+          if (!mt) return '';
           var sliceEnd = idx + 1 < matches.length ? matches[idx + 1].index : workText.length;
           var optTxt = workText.slice(mt.endOfMarker, sliceEnd).trim().replace(/\*+$/, '').trim();
           if (mt.starred) starredIdx = idx;
@@ -707,10 +751,11 @@
         if (correct < 0 && answerMaps.mcqAnswers[qNo] !== undefined) {
           correct = answerMaps.mcqAnswers[qNo];
         }
-        if (correct < 0) correct = 0;
+        var hasMcqAns = correct >= 0 && correct <= 3;
+        if (!hasMcqAns) correct = 0;
 
         var inf = inferTopicAndLesson(stem, defaultGrade);
-        return {
+        var mcqObj = {
           id: 'q_mcq_' + qNo + '_' + hashId(stem),
           type: 'mcq',
           level: level,
@@ -723,11 +768,15 @@
           correct: correct,
           solution: solutionSteps
         };
+        if (!hasMcqAns || options.some(function (op) { return !op; })) {
+          mcqObj.needsAnswerReview = true;
+        }
+        return mcqObj;
       }
     }
 
     if (type === 'tf') {
-      var stRegex = /(?:^|\n|\s{2,}|\s(?=[abcd]\)\s))\s*(\*)?([abcd])\)\s+/gi;
+      var stRegex = /(?:^|\n|\s{1,})(\*)?([abcd])\)(?=\s|$)/gi;
       var stMatches = [];
       var sm;
       while ((sm = stRegex.exec(workText))) {
@@ -736,8 +785,8 @@
           stMatches.push({ index: sm.index, endOfMarker: stRegex.lastIndex, starred: !!sm[1] });
         }
       }
-      if (stMatches.length === 4) {
-        var tfStem = workText.slice(0, stMatches[0].index).trim();
+      if (stMatches.length === 4 || sectionFormat === 'tf') {
+        var tfStem = stMatches.length ? workText.slice(0, stMatches[0].index).trim() : workText;
         var truthArr = null;
         if (inlineAns) {
           var cleanTf = inlineAns.replace(/[\s\-,;|abcd):]/gi, '').toUpperCase();
@@ -764,12 +813,18 @@
           truthArr = answerMaps.tfAnswers[qNo];
         }
         var anyStarred = stMatches.some(function (x) { return x.starred; });
-        var statements = stMatches.map(function (smt, idx) {
-          var endPos = idx + 1 < stMatches.length ? stMatches[idx + 1].index : workText.length;
-          var txt = workText.slice(smt.endOfMarker, endPos).trim();
+        var anyInlineEnd = false;
+        var statements = [0, 1, 2, 3].map(function (idx) {
+          var smt = stMatches[idx];
+          var txt = '';
+          if (smt) {
+            var endPos = idx + 1 < stMatches.length ? stMatches[idx + 1].index : workText.length;
+            txt = workText.slice(smt.endOfMarker, endPos).trim();
+          }
           var inlineEnd = /\s*\[(Đúng|Sai|Đ|S|True|False)\]\s*$/i.exec(txt);
-          var tr = truthArr ? truthArr[idx] : (anyStarred ? smt.starred : idx % 2 === 0);
+          var tr = truthArr ? truthArr[idx] : (anyStarred && smt ? smt.starred : idx % 2 === 0);
           if (inlineEnd) {
+            anyInlineEnd = true;
             tr = /^(đúng|đ|true)$/i.test(inlineEnd[1]);
             txt = txt.slice(0, inlineEnd.index).trim();
           }
@@ -779,8 +834,9 @@
             explain: solutionMd ? 'Xem lời giải chung bên dưới.' : ('Theo đáp án: ' + (tr ? 'Đúng' : 'Sai') + '.')
           };
         });
+        var hasTfAns = !!truthArr || anyStarred || anyInlineEnd;
         var infTf = inferTopicAndLesson(tfStem, defaultGrade);
-        return {
+        var tfObj = {
           id: 'q_tf_' + qNo + '_' + hashId(tfStem),
           type: 'tf',
           level: level,
@@ -792,6 +848,10 @@
           statements: statements,
           solution: solutionSteps
         };
+        if (!hasTfAns || statements.some(function (s) { return !s.text; })) {
+          tfObj.needsAnswerReview = true;
+        }
+        return tfObj;
       }
     }
 
@@ -1017,6 +1077,7 @@
           return cleanOp;
         });
         if (!Number.isInteger(q.correct) || q.correct < 0 || q.correct > 3) q.correct = 0;
+        delete q.needsAnswerReview;
       } else if (q.type === 'tf') {
         if (!Array.isArray(q.statements) || q.statements.length !== 4) {
           var stBase = Array.isArray(q.statements) ? q.statements.slice(0, 4) : [];
@@ -1030,6 +1091,7 @@
             explain: autoBalanceLatex(String((st && st.explain) || ''))
           };
         });
+        delete q.needsAnswerReview;
       } else if (q.type === 'short') {
         var ans = String(q.answer !== undefined ? q.answer : '').trim().replace(',', '.');
         var validNum = ans !== '' && (Number.isFinite(Number(ans)) || /^[-+]?\d+\/[-+]?[1-9]\d*$/.test(ans));
@@ -1074,6 +1136,7 @@
         var cVal = sheet.mcqAnswers[mcqIdx] !== undefined ? sheet.mcqAnswers[mcqIdx] : sheet.mcqAnswers[idx + 1];
         if (cVal !== undefined && cVal >= 0 && cVal <= 3) {
           q.correct = cVal;
+          delete q.needsAnswerReview;
           updated++;
         }
       } else if (q.type === 'tf') {
@@ -1081,6 +1144,7 @@
         var tVal = sheet.tfAnswers[tfIdx] || sheet.tfAnswers[idx + 1];
         if (Array.isArray(tVal) && tVal.length === 4 && Array.isArray(q.statements) && q.statements.length === 4) {
           q.statements.forEach(function (st, si) { st.truth = !!tVal[si]; });
+          delete q.needsAnswerReview;
           updated++;
         }
       } else if (q.type === 'short') {
@@ -2826,6 +2890,523 @@
     return ent.method === 0 ? Promise.resolve(data) : inflateRawBrowser(data);
   }
 
+  // ---------------------------------------------------------------------------
+  // Pure-JS OLE2 Compound Binary File (CFBF) + MathType MTEF v3/v5 -> LaTeX
+  // ---------------------------------------------------------------------------
+  function extractOle2Stream(bytesOrBuf, targetStreamName) {
+    if (!bytesOrBuf) return null;
+    var u8 = bytesOrBuf instanceof Uint8Array ? bytesOrBuf : new Uint8Array(bytesOrBuf);
+    if (u8.length < 512) return null;
+    // Check CFBF magic header: D0 CF 11 E0 A1 B1 1A E1
+    var sig = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
+    for (var s = 0; s < 8; s++) {
+      if (u8[s] !== sig[s]) return null;
+    }
+
+    var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    var sectorShift = dv.getUint16(30, true);
+    var miniSectorShift = dv.getUint16(32, true);
+    if (sectorShift < 7 || sectorShift > 16 || miniSectorShift < 4 || miniSectorShift > sectorShift) return null;
+    var sectorSize = 1 << sectorShift;
+    var miniSectorSize = 1 << miniSectorShift;
+
+    var firstDirSector = dv.getUint32(48, true);
+    var miniStreamCutoff = dv.getUint32(56, true) || 4096;
+    var firstMiniFatSector = dv.getUint32(60, true);
+    var firstDifatSector = dv.getUint32(68, true);
+    var numDifatSectors = dv.getUint32(72, true);
+
+    var totalSectors = Math.max(0, Math.floor((u8.length - sectorSize) / sectorSize));
+    var fatSecIndices = [];
+    for (var fi = 0; fi < 109; fi++) {
+      var fsIdx = dv.getUint32(76 + fi * 4, true);
+      if (fsIdx >= 0xFFFFFFFA) break;
+      fatSecIndices.push(fsIdx);
+    }
+
+    var difatSec = firstDifatSector;
+    var difatGuard = 0;
+    while (numDifatSectors > 0 && difatSec < 0xFFFFFFFA && difatGuard++ < Math.min(numDifatSectors + 2, 512)) {
+      var dOff = (difatSec + 1) * sectorSize;
+      if (dOff + sectorSize > u8.length) break;
+      var entriesPerDifat = (sectorSize >>> 2) - 1;
+      for (var di = 0; di < entriesPerDifat; di++) {
+        var fSec = dv.getUint32(dOff + di * 4, true);
+        if (fSec >= 0xFFFFFFFA) break;
+        fatSecIndices.push(fSec);
+      }
+      difatSec = dv.getUint32(dOff + entriesPerDifat * 4, true);
+    }
+
+    var entriesPerFat = sectorSize >>> 2;
+    var fat = new Uint32Array(fatSecIndices.length * entriesPerFat);
+    for (var k = 0; k < fatSecIndices.length; k++) {
+      var fOff = (fatSecIndices[k] + 1) * sectorSize;
+      if (fOff + sectorSize > u8.length) continue;
+      for (var j = 0; j < entriesPerFat; j++) {
+        fat[k * entriesPerFat + j] = dv.getUint32(fOff + j * 4, true);
+      }
+    }
+
+    function readFatChain(startSec, maxBytes) {
+      if (startSec >= 0xFFFFFFF8) return new Uint8Array(0);
+      var chunks = [];
+      var cur = startSec;
+      var steps = 0;
+      var limit = Math.max(16, totalSectors + 4);
+      var totalLen = 0;
+      while (cur < 0xFFFFFFF8 && cur < totalSectors && steps++ < limit) {
+        var secOff = (cur + 1) * sectorSize;
+        if (secOff + sectorSize > u8.length) break;
+        chunks.push(u8.subarray(secOff, secOff + sectorSize));
+        totalLen += sectorSize;
+        if (maxBytes && totalLen >= maxBytes) break;
+        cur = cur < fat.length ? fat[cur] : 0xFFFFFFFE;
+      }
+      var finalLen = maxBytes ? Math.min(maxBytes, totalLen) : totalLen;
+      var out = new Uint8Array(finalLen);
+      var pos = 0;
+      for (var c = 0; c < chunks.length && pos < finalLen; c++) {
+        var sliceLen = Math.min(chunks[c].length, finalLen - pos);
+        out.set(chunks[c].subarray(0, sliceLen), pos);
+        pos += sliceLen;
+      }
+      return out;
+    }
+
+    var dirBytes = readFatChain(firstDirSector);
+    if (dirBytes.length < 128) return null;
+    var dirDv = new DataView(dirBytes.buffer, dirBytes.byteOffset, dirBytes.byteLength);
+    var targetLower = String(targetStreamName || 'Equation Native').toLowerCase();
+
+    var rootStart = 0xFFFFFFFE;
+    var rootSize = 0;
+    var hitStart = 0xFFFFFFFE;
+    var hitSize = 0;
+    var found = false;
+
+    for (var off = 0; off + 128 <= dirBytes.length; off += 128) {
+      var objType = dirBytes[off + 66];
+      var nameByteLen = dirDv.getUint16(off + 64, true);
+      var startSec = dirDv.getUint32(off + 116, true);
+      var streamSize = dirDv.getUint32(off + 120, true);
+      if (objType === 5) {
+        rootStart = startSec;
+        rootSize = streamSize;
+      }
+      if (objType === 2 && nameByteLen >= 2 && nameByteLen <= 64) {
+        var chars = [];
+        for (var ci = 0; ci < nameByteLen - 2; ci += 2) {
+          var code = dirDv.getUint16(off + ci, true);
+          if (code === 0) break;
+          chars.push(String.fromCharCode(code));
+        }
+        var entryName = chars.join('').toLowerCase();
+        if (entryName === targetLower || entryName.indexOf(targetLower) >= 0) {
+          hitStart = startSec;
+          hitSize = streamSize;
+          found = true;
+          break;
+        }
+      }
+    }
+
+    if (!found || hitSize === 0) return null;
+    if (hitSize < miniStreamCutoff && rootStart < 0xFFFFFFF8 && firstMiniFatSector < 0xFFFFFFF8) {
+      var miniStream = readFatChain(rootStart, rootSize);
+      var miniFatBytes = readFatChain(firstMiniFatSector);
+      var miniDv = new DataView(miniFatBytes.buffer, miniFatBytes.byteOffset, miniFatBytes.byteLength);
+      var miniEntries = Math.floor(miniFatBytes.length / 4);
+      var maxMiniSectors = Math.floor(miniStream.length / miniSectorSize);
+      var outMini = new Uint8Array(Math.min(hitSize, miniStream.length));
+      var mCur = hitStart;
+      var mPos = 0;
+      var mSteps = 0;
+      while (mCur < 0xFFFFFFF8 && mCur < maxMiniSectors && mPos < outMini.length && mSteps++ < maxMiniSectors + 4) {
+        var mOff = mCur * miniSectorSize;
+        var cpLen = Math.min(miniSectorSize, outMini.length - mPos);
+        outMini.set(miniStream.subarray(mOff, mOff + cpLen), mPos);
+        mPos += cpLen;
+        mCur = mCur < miniEntries ? miniDv.getUint32(mCur * 4, true) : 0xFFFFFFFE;
+      }
+      return outMini.subarray(0, mPos);
+    }
+
+    return readFatChain(hitStart, hitSize);
+  }
+
+  var MTEF_SYMBOL_BYTE_MAP = {
+    0x20: ' ', 0x22: '\\forall ', 0x24: '\\exists ', 0x27: '\\ni ', 0x2A: '*',
+    0x2B: '+', 0x2C: ',', 0x2D: '-', 0x2E: '.', 0x2F: '/', 0x3D: '=',
+    0x40: '\\cong ', 0x44: '\\Delta ', 0x46: '\\Phi ', 0x47: '\\Gamma ',
+    0x4C: '\\Lambda ', 0x50: '\\Pi ', 0x51: '\\Theta ', 0x53: '\\Sigma ',
+    0x57: '\\Omega ', 0x58: '\\Xi ', 0x59: '\\Psi ',
+    0x61: '\\alpha ', 0x62: '\\beta ', 0x63: '\\chi ', 0x64: '\\delta ',
+    0x65: '\\varepsilon ', 0x66: '\\varphi ', 0x67: '\\gamma ', 0x68: '\\eta ',
+    0x69: '\\iota ', 0x6A: '\\phi ', 0x6B: '\\kappa ', 0x6C: '\\lambda ',
+    0x6D: '\\mu ', 0x6E: '\\nu ', 0x70: '\\pi ', 0x71: '\\theta ',
+    0x72: '\\rho ', 0x73: '\\sigma ', 0x74: '\\tau ', 0x75: '\\upsilon ',
+    0x77: '\\omega ', 0x78: '\\xi ', 0x79: '\\psi ', 0x7A: '\\zeta ',
+    0xA2: "'", 0xA3: '\\le ', 0xA4: '/', 0xA5: '\\infty ',
+    0xAB: '\\leftrightarrow ', 0xAC: '\\leftarrow ', 0xAD: '\\uparrow ',
+    0xAE: '\\to ', 0xAF: '\\downarrow ', 0xB0: '^\\circ', 0xB1: '\\pm ',
+    0xB2: "''", 0xB3: '\\ge ', 0xB4: '\\times ', 0xB5: '\\propto ',
+    0xB6: '\\partial ', 0xB7: '\\cdot ', 0xB8: '\\div ', 0xB9: '\\ne ',
+    0xBA: '\\equiv ', 0xBB: '\\approx ', 0xBC: '\\ldots ',
+    0xC5: '\\oplus ', 0xC6: '\\emptyset ', 0xC7: '\\cap ', 0xC8: '\\cup ',
+    0xC9: '\\supset ', 0xCA: '\\supseteq ', 0xCB: '\\not\\subset ',
+    0xCC: '\\subset ', 0xCD: '\\subseteq ', 0xCE: '\\in ', 0xCF: '\\notin ',
+    0xD0: '\\angle ', 0xD1: '\\nabla ', 0xD5: '\\prod ', 0xD6: '\\sqrt',
+    0xD7: '\\cdot ', 0xD9: '\\land ', 0xDA: '\\lor ', 0xDB: '\\Leftrightarrow ',
+    0xDC: '\\Leftarrow ', 0xDE: '\\Rightarrow ', 0xE1: '\\langle ', 0xE5: '\\sum ',
+    0xF1: '\\rangle ', 0xF2: '\\int '
+  };
+
+  var MTEF_UNICODE_MAP = {
+    0x221E: '\\infty ', 0x2212: '-', 0x2013: '-', 0x00B1: '\\pm ', 0x2213: '\\mp ',
+    0x00D7: '\\times ', 0x2715: '\\times ', 0x00F7: '\\div ', 0x22C5: '\\cdot ',
+    0x00B7: '\\cdot ', 0x2219: '\\cdot ', 0x2260: '\\ne ', 0x2264: '\\le ',
+    0x2A7D: '\\le ', 0x2265: '\\ge ', 0x2A7E: '\\ge ', 0x2248: '\\approx ',
+    0x2261: '\\equiv ', 0x2208: '\\in ', 0x2209: '\\notin ', 0x2282: '\\subset ',
+    0x2286: '\\subseteq ', 0x2283: '\\supset ', 0x2287: '\\supseteq ',
+    0x222A: '\\cup ', 0x2229: '\\cap ', 0x2205: '\\emptyset ', 0x2200: '\\forall ',
+    0x2203: '\\exists ', 0x2211: '\\sum ', 0x220F: '\\prod ', 0x222B: '\\int ',
+    0x2202: '\\partial ', 0x2206: '\\Delta ', 0x0394: '\\Delta ', 0x03C0: '\\pi ',
+    0x03B1: '\\alpha ', 0x03B2: '\\beta ', 0x03B3: '\\gamma ', 0x03B4: '\\delta ',
+    0x03B5: '\\varepsilon ', 0x03B8: '\\theta ', 0x03BB: '\\lambda ', 0x03BC: '\\mu ',
+    0x03C1: '\\rho ', 0x03C3: '\\sigma ', 0x03C6: '\\varphi ', 0x03C9: '\\omega ',
+    0x03A9: '\\Omega ', 0x03A3: '\\Sigma ', 0x03A0: '\\Pi ', 0x03A6: '\\Phi ',
+    0x2192: '\\to ', 0x2190: '\\leftarrow ', 0x2194: '\\leftrightarrow ',
+    0x21D2: '\\Rightarrow ', 0x21D4: '\\Leftrightarrow ', 0x2220: '\\angle ',
+    0x22A5: '\\perp ', 0x2225: '\\parallel ', 0x221A: '\\sqrt',
+    0x211D: '\\mathbb{R}', 0x2115: '\\mathbb{N}', 0x2124: '\\mathbb{Z}',
+    0x211A: '\\mathbb{Q}', 0x2102: '\\mathbb{C}',
+    0x2032: "'", 0x2033: "''", 0x00B0: '^\\circ', 0x2026: '\\ldots ',
+    0x27E8: '\\langle ', 0x27E9: '\\rangle ', 0x2227: '\\land ', 0x2228: '\\lor ',
+    0x00A0: ' '
+  };
+
+  function mapMtefChar(mtcode, encChar, typeface) {
+    if (mtcode && MTEF_UNICODE_MAP[mtcode]) return MTEF_UNICODE_MAP[mtcode];
+    if (mtcode >= 0xF020 && mtcode <= 0xF0FF) {
+      var symIdx = mtcode - 0xF000;
+      if (MTEF_SYMBOL_BYTE_MAP[symIdx]) return MTEF_SYMBOL_BYTE_MAP[symIdx];
+      if (symIdx >= 0x30 && symIdx <= 0x7E) return String.fromCharCode(symIdx);
+    }
+    if (mtcode && mtcode >= 0x20 && mtcode < 0xE000) {
+      return String.fromCharCode(mtcode);
+    }
+    if ((typeface === 6 || typeface === -6) && encChar && MTEF_SYMBOL_BYTE_MAP[encChar]) {
+      return MTEF_SYMBOL_BYTE_MAP[encChar];
+    }
+    if (encChar && encChar >= 0x20 && encChar <= 0xFF) {
+      if (encChar <= 0x7E) return String.fromCharCode(encChar);
+      if (MTEF_SYMBOL_BYTE_MAP[encChar]) return MTEF_SYMBOL_BYTE_MAP[encChar];
+    }
+    return '';
+  }
+
+  function decodeMtefToLatex(rawBytes) {
+    if (!rawBytes) return '';
+    var u8 = rawBytes instanceof Uint8Array ? rawBytes : new Uint8Array(rawBytes);
+    if (u8.length < 7) return '';
+
+    var pos = 0;
+    // Detect Equation Native 28-byte EQNOLEFILEHDR (cbHdr = 0x001C at bytes 0..1)
+    if (u8[0] === 0x1C && u8[1] === 0x00 && u8.length > 34) {
+      pos = 28;
+    }
+
+    var ver = u8[pos++];
+    if (ver !== 3 && ver !== 4 && ver !== 5) return '';
+    pos += 4; // platform, product, prodVer, prodSubVer
+    if (pos >= u8.length) return '';
+
+    // MTEF v5 header includes null-terminated application key string + equation options byte
+    if (ver >= 5) {
+      var keyLen = 0;
+      while (pos + keyLen < u8.length && keyLen < 64 && u8[pos + keyLen] !== 0) {
+        keyLen++;
+      }
+      if (pos + keyLen < u8.length && u8[pos + keyLen] === 0) {
+        pos += keyLen + 1; // skip null
+        if (pos < u8.length) pos += 1; // equation options byte
+      }
+    }
+
+    var guard = 0;
+    var maxSteps = 20000;
+
+    function readU16() {
+      if (pos + 2 > u8.length) { pos = u8.length; return 0; }
+      var v = u8[pos] | (u8[pos + 1] << 8);
+      pos += 2;
+      return v;
+    }
+    function readVarU16() {
+      if (pos >= u8.length) return 0;
+      var b0 = u8[pos++];
+      if (b0 < 128) return b0;
+      if (pos >= u8.length) return b0 & 0x7F;
+      var b1 = u8[pos++];
+      return ((b0 & 0x7F) << 8) | b1;
+    }
+    function skipNullStr() {
+      var c = 0;
+      while (pos < u8.length && c++ < 256) {
+        if (u8[pos++] === 0) break;
+      }
+    }
+    function skipNudge() {
+      if (pos + 2 > u8.length) { pos = u8.length; return; }
+      var dx = u8[pos++];
+      var dy = u8[pos++];
+      if (dx === 0x80 && dy === 0x80 && pos + 4 <= u8.length) {
+        pos += 4;
+      }
+    }
+    function skipRuler() {
+      if (pos >= u8.length) return;
+      var nStops = u8[pos++];
+      pos += Math.min(nStops * 3, Math.max(0, u8.length - pos));
+    }
+    function skipNibbleDimensions(count) {
+      for (var d = 0; d < count && pos < u8.length; d++) {
+        var safety = 0;
+        while (pos < u8.length && safety++ < 32) {
+          var b = u8[pos++];
+          if ((b & 0xF0) === 0xF0 || (b & 0x0F) === 0x0F) break;
+        }
+      }
+    }
+
+    function applyTemplateLatex(selector, variation, slots) {
+      var cleanSlots = slots.map(function (s) { return s.trim(); });
+      var nonEmpty = cleanSlots.filter(Boolean);
+      var s0 = cleanSlots[0] || '';
+      var s1 = cleanSlots[1] || '';
+      var s2 = cleanSlots[2] || '';
+
+      switch (selector) {
+        case 0: return '\\langle ' + s0 + ' \\rangle'; // tmANGLE
+        case 1: return '(' + s0 + ')'; // tmPAREN
+        case 2: { // tmBRACE
+          if (cleanSlots.length >= 1 && (variation & 0x02) === 0 && s0.indexOf('\\\\') >= 0) {
+            return '\\begin{cases}' + s0 + '\\end{cases}';
+          }
+          return '\\{' + s0 + '\\}';
+        }
+        case 3: return '[' + s0 + ']'; // tmBRACK
+        case 4: return '|' + s0 + '|'; // tmBAR
+        case 5: return '\\|' + s0 + '\\|'; // tmDBAR
+        case 6: return '\\lfloor ' + s0 + ' \\rfloor'; // tmFLOOR
+        case 7: return '\\lceil ' + s0 + ' \\rceil'; // tmCEIL
+        case 8: return '[' + s0 + '['; // tmOBRACK
+        case 9: return '(' + s0 + ']'; // tmINTERVAL
+        case 10: { // tmROOT
+          var deg = s1 || '';
+          return deg ? ('\\sqrt[' + deg + ']{' + s0 + '}') : ('\\sqrt{' + s0 + '}');
+        }
+        case 11: { // tmFRACT
+          if ((variation & 0x01) && s0.length <= 4 && s1.length <= 4) {
+            return s0 + '/' + s1;
+          }
+          return '\\dfrac{' + s0 + '}{' + s1 + '}';
+        }
+        case 12: return '\\underline{' + s0 + '}'; // tmUBAR
+        case 13: return '\\overline{' + s0 + '}'; // tmOBAR
+        case 14: // tmARROW
+        case 31: { // tmVEC
+          var body = s0 || s1 || nonEmpty[0] || '';
+          return body.length > 1 ? ('\\overrightarrow{' + body + '}') : ('\\vec{' + body + '}');
+        }
+        case 15: { // tmINTEG
+          var lo = s1 ? ('_{' + s1 + '}') : '';
+          var hi = s2 ? ('^{' + s2 + '}') : '';
+          return '\\int' + lo + hi + ' ' + s0;
+        }
+        case 16: // tmSUM
+        case 17: // tmPROD
+        case 18: // tmCOPROD
+        case 19: // tmUNION
+        case 20: { // tmINTER
+          var opMap = { 16: '\\sum', 17: '\\prod', 18: '\\coprod', 19: '\\bigcup', 20: '\\bigcap' };
+          var opLo = s1 ? ('_{' + s1 + '}') : '';
+          var opHi = s2 ? ('^{' + s2 + '}') : '';
+          return opMap[selector] + opLo + opHi + (s0 ? (' ' + s0) : '');
+        }
+        case 23: { // tmLIM
+          var subLim = s1 || s0;
+          return subLim ? ('\\lim_{' + subLim + '}') : '\\lim';
+        }
+        case 27: { // tmSUB
+          var subTxt = s0 || nonEmpty[0] || '';
+          return subTxt ? ('_{' + subTxt + '}') : '';
+        }
+        case 28: { // tmSUP
+          var supTxt = s0 || s1 || nonEmpty[0] || '';
+          return supTxt ? ('^{' + supTxt + '}') : '';
+        }
+        case 29: { // tmSUBSUP
+          var sub2 = s0 ? ('_{' + s0 + '}') : '';
+          var sup2 = s1 ? ('^{' + s1 + '}') : '';
+          return sub2 + sup2;
+        }
+        case 32: return '\\tilde{' + s0 + '}';
+        case 33: return s0.length > 1 ? ('\\widehat{' + s0 + '}') : ('\\hat{' + s0 + '}');
+        default:
+          return nonEmpty.join(' ');
+      }
+    }
+
+    function readRecordList(collectMode) {
+      var parts = [];
+      while (pos < u8.length && guard++ < maxSteps) {
+        var tag = u8[pos++];
+        if (tag === 0) break; // END
+
+        if (tag === 1) { // LINE / SLOT
+          var lOpts = u8[pos++];
+          if (lOpts & 0x08) skipNudge();
+          if (lOpts & 0x04) pos += 2; // lspace
+          if (lOpts & 0x02) {
+            if (u8[pos] === 7) pos++;
+            skipRuler();
+          }
+          if (lOpts & 0x01) {
+            parts.push('');
+          } else {
+            parts.push(readRecordList('line'));
+          }
+        } else if (tag === 2) { // CHAR
+          var cOpts = u8[pos++];
+          if (cOpts & 0x08) skipNudge();
+          var typeface = u8[pos++];
+          if (typeface & 0x80 && typeface >= 0x80) {
+            // signed int8; negative values are built-in typefaces
+          }
+          var mtcode = 0;
+          var encChar = 0;
+          if (ver >= 5) {
+            if (!(cOpts & 0x20)) mtcode = readU16();
+            if (cOpts & 0x04) encChar = u8[pos++];
+            if (cOpts & 0x10) encChar = readU16();
+          } else {
+            mtcode = readU16();
+          }
+          var ch = mapMtefChar(mtcode, encChar, typeface);
+          if (cOpts & 0x01) {
+            var emb = readRecordList('embell');
+            if (emb && ch) {
+              ch = emb.indexOf('\\wrap:') === 0
+                ? emb.slice(6).replace('__X__', ch)
+                : (ch + emb);
+            }
+          }
+          if (ch) parts.push(ch);
+        } else if (tag === 3) { // TMPL
+          var tOpts = u8[pos++];
+          if (tOpts & 0x08) skipNudge();
+          var selector = u8[pos++];
+          var variation = readVarU16();
+          if (pos < u8.length) pos += 1; // tmpl-specific options
+          var childSlots = readRecordList('slots');
+          parts.push(applyTemplateLatex(selector, variation, childSlots));
+        } else if (tag === 4) { // PILE
+          var pOpts = u8[pos++];
+          if (pOpts & 0x08) skipNudge();
+          pos += 2; // halign, valign
+          if (pOpts & 0x02) {
+            if (u8[pos] === 7) pos++;
+            skipRuler();
+          }
+          var pileLines = readRecordList('slots').filter(Boolean);
+          parts.push(pileLines.join(' \\\\ '));
+        } else if (tag === 5) { // MATRIX
+          var mOpts = u8[pos++];
+          if (mOpts & 0x08) skipNudge();
+          pos += 3; // valign, hjust, vjust
+          var rows = u8[pos++] || 0;
+          var cols = u8[pos++] || 0;
+          pos += Math.ceil((rows + 1) / 4) + Math.ceil((cols + 1) / 4);
+          var cells = readRecordList('slots');
+          if (cols > 0 && cells.length) {
+            var matRows = [];
+            for (var r = 0; r < rows; r++) {
+              matRows.push(cells.slice(r * cols, (r + 1) * cols).join(' & '));
+            }
+            parts.push('\\begin{pmatrix}' + matRows.join(' \\\\ ') + '\\end{pmatrix}');
+          }
+        } else if (tag === 6) { // EMBELL
+          var eOpts = u8[pos++];
+          if (eOpts & 0x08) skipNudge();
+          var embType = u8[pos++];
+          if (embType === 2) parts.push("'");
+          else if (embType === 3) parts.push("''");
+          else if (embType === 4) parts.push("'''");
+          else if (embType === 11 || embType === 12 || embType === 13) parts.push('\\wrap:\\overrightarrow{__X__}');
+          else if (embType === 17) parts.push('\\wrap:\\overline{__X__}');
+          else if (embType === 16) parts.push('\\wrap:\\hat{__X__}');
+          else if (embType === 15) parts.push('\\wrap:\\tilde{__X__}');
+        } else if (tag === 7) { // RULER
+          skipRuler();
+        } else if (tag === 8) { // FONT_STYLE_DEF
+          pos += 2;
+        } else if (tag === 9) { // SIZE
+          var szType = u8[pos++];
+          if (szType === 101) pos += 2;
+          else if (szType === 100) pos += 1;
+          else pos += 1;
+        } else if (tag >= 10 && tag <= 14) {
+          // FULL, SUB, SUB2, SYM, SUBSYM — 1-byte records
+        } else if (tag === 15) { // COLOR
+          readVarU16();
+        } else if (tag === 16) { // COLOR_DEF
+          var clrOpts = u8[pos++];
+          pos += (clrOpts & 0x01) ? 8 : 6;
+          if (clrOpts & 0x04) skipNullStr();
+        } else if (tag === 17) { // FONT_DEF
+          pos += 1;
+          skipNullStr();
+        } else if (tag === 18) { // EQN_PREFS
+          pos += 1; // options
+          if (pos < u8.length) {
+            var nSz = u8[pos++];
+            skipNibbleDimensions(nSz);
+          }
+          if (pos < u8.length) {
+            var nSp = u8[pos++];
+            skipNibbleDimensions(nSp);
+          }
+          if (pos < u8.length) {
+            var nSt = u8[pos++];
+            for (var si = 0; si < nSt && pos < u8.length; si++) {
+              var fdi = u8[pos++];
+              if (fdi !== 0 && pos < u8.length) pos += 1;
+            }
+          }
+        } else if (tag === 19) { // ENCODING_DEF
+          skipNullStr();
+        } else if (tag >= 100) { // FUTURE
+          var fLen = readVarU16();
+          pos += Math.min(fLen, Math.max(0, u8.length - pos));
+        } else {
+          break;
+        }
+      }
+      if (collectMode === 'slots') return parts;
+      return parts.join('');
+    }
+
+    var rawTex = readRecordList('root')
+      .replace(/\{([A-Za-z0-9])\}([_^])/g, '$1$2')
+      .replace(/[ \t]{2,}/g, ' ')
+      .replace(/\s+([,.;:)])/g, '$1')
+      .replace(/([(])\s+/g, '$1')
+      .trim();
+    return rawTex ? ('$' + rawTex + '$') : '';
+  }
+
   function extractDocxData(arrayBuffer) {
     var zipObj;
     try {
@@ -2845,18 +3426,70 @@
       var relsXml = resPair[1] ? new TextDecoder().decode(resPair[1]) : '';
 
       var relMedia = {};
-      var relRe = /<Relationship\b[^>]*?\bId="([^"]+)"[^>]*?\bTarget="([^"]+)"/gi;
-      var rm;
-      while ((rm = relRe.exec(relsXml))) {
-        var target = rm[2].replace(/^\/+/, '');
+      var extractedImagesMap = {};
+      var extractedImagesList = [];
+      var relEmbeddings = {};
+      var relTagRe = /<Relationship\b([^>]+)\/?>/gi;
+      var rmTag;
+      while ((rmTag = relTagRe.exec(relsXml))) {
+        var attrs = rmTag[1] || '';
+        var idM = /\bId="([^"]+)"/i.exec(attrs);
+        var tgtM = /\bTarget="([^"]+)"/i.exec(attrs);
+        if (!idM || !tgtM) continue;
+        var rIdAttr = idM[1];
+        var target = tgtM[1].replace(/^\/+/, '');
         if (target.indexOf('word/') !== 0) target = 'word/' + target.replace(/^\.\.\//, '');
         if (/\.(png|jpe?g|webp|gif)$/i.test(target) && zipObj.entries[target]) {
-          relMedia[rm[1]] = target;
+          relMedia[rIdAttr] = target;
+        } else if (/\.bin$/i.test(target) && zipObj.entries[target]) {
+          relEmbeddings[rIdAttr] = target;
         }
       }
 
-      var extractedImagesMap = {};
-      var extractedImagesList = [];
+      var mathTypeStats = { total: 0, decoded: 0, failed: 0 };
+      var oleMatches = [];
+      var oleBlockRe = /<w:object\b[^>]*>[\s\S]*?<o:OLEObject\b[^>]*?r:id="([^"]+)"[^>]*>[\s\S]*?<\/w:object>/gi;
+      var om;
+      while ((om = oleBlockRe.exec(docXml))) {
+        oleMatches.push({ full: om[0], rId: om[1], index: om.index, end: oleBlockRe.lastIndex });
+      }
+      if (oleMatches.length) {
+        var oleReplacements = [];
+        for (var oi = 0; oi < oleMatches.length; oi++) {
+          var oItem = oleMatches[oi];
+          var binPath = relEmbeddings[oItem.rId];
+          var repStr = ' ';
+          mathTypeStats.total++;
+          if (binPath) {
+            try {
+              var oleBytes = await readZipEntryBytes(zipObj, binPath);
+              var eqNative = extractOle2Stream(oleBytes, 'Equation Native');
+              var decodedTex = eqNative ? decodeMtefToLatex(eqNative) : '';
+              if (decodedTex) {
+                mathTypeStats.decoded++;
+                repStr = ' ' + decodedTex + ' ';
+              } else {
+                mathTypeStats.failed++;
+              }
+            } catch (_) {
+              mathTypeStats.failed++;
+            }
+          } else {
+            mathTypeStats.failed++;
+          }
+          oleReplacements.push({ start: oItem.index, end: oItem.end, str: repStr });
+        }
+        var rebuiltXml = '';
+        var cursor = 0;
+        for (var rpi = 0; rpi < oleReplacements.length; rpi++) {
+          var rep = oleReplacements[rpi];
+          rebuiltXml += docXml.slice(cursor, rep.start) + rep.str;
+          cursor = rep.end;
+        }
+        rebuiltXml += docXml.slice(cursor);
+        docXml = rebuiltXml;
+      }
+
       var imgCounter = 0;
       var relIds = Object.keys(relMedia);
       for (var ri = 0; ri < relIds.length && imgCounter < 30; ri++) {
@@ -2894,6 +3527,8 @@
         .replace(/&quot;/g, '"')
         .replace(/&apos;/g, "'")
         .replace(/&amp;/g, '&')
+        .replace(/^\s*(?:\|\s*)+\s*$/gm, '')
+        .replace(/^(?!.*\|.*\|)\s*\|\s*|\s*\|\s*$/gm, '')
         .replace(/[ ]{4,}/g, '   ')
         .replace(/ ?\n ?/g, '\n')
         .trim();
@@ -2901,7 +3536,8 @@
       return {
         text: text,
         extractedImagesMap: extractedImagesMap,
-        extractedImages: extractedImagesList
+        extractedImages: extractedImagesList,
+        mathTypeStats: mathTypeStats
       };
     });
   }
@@ -3401,7 +4037,8 @@
           pdfPages: conv.pdfPages,
           pdfPageCount: conv.pageCount,
           extractedImagesMap: d.extractedImagesMap,
-          extractedImages: d.extractedImages
+          extractedImages: d.extractedImages,
+          mathTypeStats: d.mathTypeStats
         };
       });
     }
@@ -3527,6 +4164,8 @@
     ensureOfficialNguyenDuStandardExam: ensureOfficialNguyenDuStandardExam,
     exportSqlExamToUserExam: exportSqlExamToUserExam,
     installBackendRoutes: installBackendRoutes,
+    extractOle2Stream: extractOle2Stream,
+    decodeMtefToLatex: decodeMtefToLatex,
     extractDocxData: extractDocxData,
     buildPdfFromJpegPages: buildPdfFromJpegPages,
     convertDocumentToPdfInBrowser: convertDocumentToPdfInBrowser,

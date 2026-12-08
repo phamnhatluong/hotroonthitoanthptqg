@@ -819,10 +819,16 @@
     }
 
     function openQuickAnswerModal() {
+      var codeInp = h('input', {
+        type: 'text',
+        value: mediaCtx.examCode || '',
+        placeholder: 'VD: 1221 (nếu bảng có nhiều mã đề)',
+        maxlength: 16
+      });
       var ta = h('textarea', {
         rows: 5,
         class: 'mat-paste-area',
-        placeholder: 'Ví dụ:\n1A 2C 3D 4B 5A 6D\nPHẦN II: Câu 1. Đ-S-Đ-Đ  Câu 2. S-Đ-Đ-S\nPHẦN III: Câu 1: 27   Câu 2: 450'
+        placeholder: 'Ví dụ:\n1A 2C 3D 4B 5A 6D (hoặc Câu | 1 | 2 | 3 + Đáp án | A | C | D)\nPHẦN II: Câu 1. Đ-S-Đ-Đ  Câu 2. S-Đ-Đ-S\nPHẦN III: Câu 1: 27   Câu 2: 450'
       });
       var ansFileInp = h('input', { type: 'file', accept: '.pdf,.docx,.txt,.md,.csv', style: { display: 'none' } });
       ansFileInp.addEventListener('change', function () {
@@ -837,6 +843,7 @@
 
       var mBody = h('div', { class: 'col', style: { gap: '10px' } },
         h('div', { class: 'small muted' }, 'Dán nhanh chuỗi đáp án hoặc chọn tệp đáp án rời (.pdf/.docx/.txt) để hệ thống tự khớp vào toàn bộ câu hỏi hiện có:'),
+        App.field('Mã đề cần lọc (tùy chọn)', codeInp),
         h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
           h('button', { type: 'button', class: 'btn sm', onclick: function () { ansFileInp.click(); } }, App.icon('upload'), 'Chọn tệp Bảng đáp án (.pdf/.docx/.txt)'),
           ansFileInp
@@ -851,7 +858,13 @@
           cls: 'pri',
           onclick: function (close) {
             if (!ta.value.trim()) { App.toast('Hãy nhập hoặc tải nội dung đáp án trước.', 'err'); return; }
-            var res = CM.applyQuickAnswerSheetToQuestions(questions, ta.value);
+            var activeCode = codeInp.value.trim();
+            if (activeCode) mediaCtx.examCode = activeCode;
+            var res = CM.applyQuickAnswerSheetToQuestions(questions, ta.value, activeCode);
+            if (!res.updatedCount) {
+              App.toast('Không khớp được đáp án nào — hãy kiểm tra lại Mã đề hoặc định dạng bảng đáp án (VD: 1A 2C 3D, Phần II: Câu 1. ĐSĐS, Phần III: Câu 1: 12).', 'err');
+              return;
+            }
             questions = res.questions.map(function (q, i) { return CM.normalizeQuestion(q, i + 1, grade || 12); });
             close();
             renderQuestionCards();
@@ -867,6 +880,7 @@
       App.clear(quickStrip);
       var check = CM.validateQuestionPool(questions);
       var missingFigs = questions.filter(function (q) { return CM.questionNeedsFigure(q); }).length;
+      var needsAnsCount = questions.filter(function (q) { return !!q.needsAnswerReview; }).length;
       var counts = { mcq: 0, tf: 0, short: 0, essay: 0 };
       var totalPts = 0;
       questions.forEach(function (q, qi) {
@@ -875,7 +889,7 @@
         var qc = CM.validateUserQuestion(q, qi + 1);
         var needF = CM.questionNeedsFigure(q);
         if (cardEls[qi]) {
-          cardEls[qi].classList.toggle('has-err', !qc.ok);
+          cardEls[qi].classList.toggle('has-err', !qc.ok || !!q.needsAnswerReview);
         }
         var pill = h('button', {
           type: 'button',
@@ -899,24 +913,28 @@
             App.toast('Đã tự động cân bằng công thức & điền mục thiếu cho ' + fixed.fixedCount + ' câu!', 'ok');
           }
         }, App.icon('sparkles'), 'Tự động sửa lỗi nhanh') : null,
-        !check.ok ? h('button', {
+        (!check.ok || needsAnsCount > 0) ? h('button', {
           type: 'button',
           class: 'btn sm',
           onclick: function () {
-            var firstErrIdx = questions.findIndex(function (q, i) { return !CM.validateUserQuestion(q, i + 1).ok; });
+            var firstErrIdx = questions.findIndex(function (q, i) { return !CM.validateUserQuestion(q, i + 1).ok || q.needsAnswerReview; });
             if (firstErrIdx >= 0) scrollToQuestionCard(firstErrIdx);
           }
         }, App.icon('target'), 'Đến câu cần sửa') : null
       );
 
       if (check.ok) {
-        statusBanner.appendChild(h('div', { class: 'alert good', role: 'status' },
+        statusBanner.appendChild(h('div', { class: 'alert ' + (needsAnsCount > 0 ? 'warn' : 'good'), role: 'status' },
           h('div', null,
-            App.icon('check'), ' ',
+            App.icon(needsAnsCount > 0 ? 'warn' : 'check'), ' ',
             h('b', null, 'Sẵn sàng lưu ' + questions.length + ' câu hỏi (' + fmtScore10(totalPts) + ' điểm): '),
             'Phần I: ' + counts.mcq + ' · Phần II: ' + counts.tf + ' · Phần III: ' + counts.short +
             (counts.essay ? (' · Phần IV Tự luận (chụp ảnh AI chấm): ' + counts.essay) : '') + '.'
           ),
+          needsAnsCount > 0 ? h('div', { class: 'small', style: { marginTop: '4px' } },
+            h('b', null, 'Chưa tìm thấy đáp án cho ' + needsAnsCount + ' câu (tệp đề gốc kết thúc mà không kèm Bảng đáp án): '),
+            'Hãy bấm "Nhập nhanh phiếu đáp án" để tải/dán bảng đáp án, hoặc dùng "AI Chuẩn hóa đề & Công thức Toán" ở Bước 1 để AI tự giải & điền đáp án.'
+          ) : null,
           missingFigs > 0 ? h('div', { class: 'small', style: { marginTop: '4px' } },
             h('b', null, 'Gợi ý hình vẽ: '), 'Có ' + missingFigs + ' câu nhắc đến "như hình vẽ / đồ thị bên" chưa gắn ảnh — bạn có thể bấm "Cắt hình từ trang PDF / Ảnh" ngay trong thẻ câu đó.'
           ) : null,
@@ -925,6 +943,9 @@
       } else {
         statusBanner.appendChild(h('div', { class: 'alert bad', role: 'alert' },
           h('b', null, 'Cần kiểm tra ' + check.errors.length + ' mục trước khi lưu (hoặc bấm "Tự động sửa lỗi nhanh"):'),
+          needsAnsCount > 0 ? h('div', { class: 'small', style: { marginTop: '4px' } },
+            'Phát hiện ' + needsAnsCount + ' câu đang thiếu phương án hoặc chưa có đáp án. Nếu tệp .docx/.pdf bị mất công thức MathType, hãy bấm "AI Chuẩn hóa đề & Công thức Toán" ở Bước 1 để đọc trực tiếp từ trang PDF.'
+          ) : null,
           h('ul', { style: { margin: '6px 0 0 18px' } },
             check.errors.slice(0, 5).map(function (er) { return h('li', null, er); })
           ),
@@ -2395,7 +2416,7 @@
         App.clear(tabStage);
         var isOutline = flowKind === 'outline';
         var sourceFilename = (editingDoc && editingDoc.sourceFilename) || '';
-        var mediaCtx = { pdfBuffers: [], pageImages: [], extractedImagesMap: {} };
+        var mediaCtx = { pdfBuffers: [], pageImages: [], extractedImagesMap: {}, examCode: (editingDoc && editingDoc.examCode) || '' };
         var box = h('div', { class: 'col', style: { gap: '16px' } });
 
         if (editingDoc) {
@@ -2436,6 +2457,7 @@
           'Mã đề: ' + ((editingDoc && editingDoc.examCode) || ''));
         examCodeInp.addEventListener('input', function () {
           var norm = CM.normalizeExamCode ? CM.normalizeExamCode(examCodeInp.value) : examCodeInp.value.trim().toUpperCase();
+          mediaCtx.examCode = norm || '';
           examCodeTag.textContent = norm ? ('Mã đề: ' + norm) : '';
           examCodeTag.hidden = !norm;
         });
@@ -2520,6 +2542,19 @@
                 class: 'btn sm',
                 onclick: function () { triggerPdfDownload(extracted.filename, extracted.pdfBuffer); }
               }, App.icon('file'), 'Tải file PDF')
+            ));
+          }
+          if (extracted.mathTypeStats && extracted.mathTypeStats.total > 0) {
+            mediaCtx.mathTypeStats = extracted.mathTypeStats;
+            pdfConvertStatusBox.hidden = false;
+            var mt = extracted.mathTypeStats;
+            var mtOk = mt.failed === 0;
+            pdfConvertStatusBox.appendChild(h('div', { class: 'alert ' + (mtOk ? 'good' : 'warn'), style: { padding: '8px 12px' } },
+              h('span', { class: 'small' },
+                mtOk
+                  ? ('Đã giải mã ' + mt.decoded + '/' + mt.total + ' công thức MathType sang LaTeX ($...$).')
+                  : ('Đã giải mã ' + mt.decoded + '/' + mt.total + ' công thức MathType; còn ' + mt.failed + ' công thức dạng ảnh/phức tạp — nên bấm "AI Chuẩn hóa đề & Công thức Toán" để nhận diện đầy đủ.')
+              )
             ));
           }
           if (Array.isArray(extracted.pdfPages)) {
@@ -2647,6 +2682,7 @@
               if (aiRes.title && !titleInp.value.trim()) titleInp.value = aiRes.title;
               if (aiRes.examCode && !examCodeInp.value.trim()) {
                 examCodeInp.value = aiRes.examCode;
+                mediaCtx.examCode = aiRes.examCode;
                 examCodeTag.textContent = 'Mã đề: ' + aiRes.examCode;
                 examCodeTag.hidden = false;
               }
@@ -2985,6 +3021,7 @@
             if (!titleInp.value.trim()) titleInp.value = parsed.title;
             if (parsed.examCode && !examCodeInp.value.trim()) {
               examCodeInp.value = parsed.examCode;
+              mediaCtx.examCode = parsed.examCode;
               examCodeTag.textContent = 'Mã đề: ' + parsed.examCode;
               examCodeTag.hidden = false;
             }
