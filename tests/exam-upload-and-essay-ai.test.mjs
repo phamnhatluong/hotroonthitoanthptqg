@@ -911,6 +911,64 @@ Câu | 1 | 2
   assert.equal(appliedKey.questions[2].needsAnswerReview, undefined);
   assert.equal(appliedKey.questions[3].answer, '5');
   assert.equal(appliedKey.questions[3].needsAnswerReview, undefined);
+
+  // ---------------------------------------------------------------------------
+  // 9. Firestore 1,048,487-Byte Limit Guard (Single Question > 1.3 MB Image) + MTEF Punctuation Polish
+  // ---------------------------------------------------------------------------
+  const hugePngDataUrl = 'data:image/png;base64,' + 'A'.repeat(1350000);
+  const oversizedExamDoc = Materials.createExamDocument({
+    ownerId: 'u_huge',
+    title: 'Đề chứa hình vẽ dung lượng > 1.3MB',
+    questions: [
+      {
+        type: 'mcq',
+        level: 1,
+        stem: 'Câu 1 có hình vẽ lớn hơn 1MB:',
+        figure: { kind: 'image', src: hugePngDataUrl, alt: 'BBT lớn' },
+        options: ['$M(-2; 3; -4).$', '$M(2; 3; 4).$', '$M(4; -3; 2).$', '$M(2; -3; 4).$'],
+        correct: 0,
+      },
+      {
+        type: 'short',
+        level: 2,
+        stem: 'Câu 2 bình thường',
+        answer: '42',
+      },
+    ],
+  });
+
+  const packedHuge = Materials.packForFirestore(oversizedExamDoc);
+  assert.ok(packedHuge.chunks.length >= 2, 'Oversized question must be split across multiple subcollection chunks');
+  assert.ok(Buffer.byteLength(JSON.stringify(packedHuge.mainDoc), 'utf8') < 1048487, 'mainDoc must stay strictly < 1,048,487 bytes');
+  packedHuge.chunks.forEach((ch, ci) => {
+    const chBytes = Buffer.byteLength(JSON.stringify(ch), 'utf8');
+    assert.ok(chBytes < 1048487, `Chunk ${ci} exceeds Firestore limit: ${chBytes}`);
+    assert.ok(ch.items.every((s) => typeof s === 'string' && Buffer.byteLength(s, 'utf8') < 550000), `Every string in chunk ${ci} must stay < 550 KB`);
+  });
+
+  const unpackedHuge = Materials.unpackFromFirestore(packedHuge.mainDoc, packedHuge.chunks);
+  assert.equal(unpackedHuge.questions.length, 2);
+  assert.equal(unpackedHuge.questions[0].figure.src, hugePngDataUrl, 'Reassembled huge image must match byte-for-byte');
+  assert.equal(unpackedHuge.questions[1].answer, '42');
+
+  // Verify MTEF punctuation & semicolon formatting: `M(-2;3;-4).` -> `$M(-2; 3; -4)$.`
+  const coordMtef = Buffer.concat([
+    Buffer.from([0x1C, 0x00]), Buffer.alloc(26),
+    Buffer.from([5, 1, 0, 5, 0]),
+    Buffer.from('DSMT4\0', 'ascii'),
+    Buffer.from([1, 1, 0]),
+    ...'M(-2;3;-4).'.split('').map((ch) => mtefChar(ch.charCodeAt(0))),
+    Buffer.from([0, 0]),
+  ]);
+  const coordLatex = Materials.decodeMtefToLatex(coordMtef);
+  assert.equal(coordLatex, '$M(-2; 3; -4)$.');
+
+  const katexLib2 = require(path.join(rootDir, 'vendor/katex/katex.min.js'));
+  const makeRender2 = require('../js/render.js');
+  const mdRender2 = makeRender2(katexLib2);
+  const coordHtml = mdRender2(coordLatex);
+  assert.ok(coordHtml.includes('class="katex"'));
+  assert.equal(coordHtml.replace(/<[^>]+>/g, '').includes('$'), false, 'Rendered KaTeX output must not expose raw $ signs');
 }
 
 console.log('ALL EXAM UPLOAD & ESSAY AI GRADING TESTS PASSED!');

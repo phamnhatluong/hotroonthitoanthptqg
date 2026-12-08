@@ -1179,28 +1179,34 @@
                 refreshValidationBanner();
               }
             });
+            var optPreviewEl = h('div', { class: 'mat-inline-katex' }, optVal ? App.mdInline(optVal) : null);
             var optInp = h('input', {
               type: 'text',
               value: optVal,
               placeholder: 'Phương án ' + 'ABCD'[oi],
               oninput: function () {
                 q.options[oi] = optInp.value;
+                App.clear(optPreviewEl);
+                if (optInp.value) optPreviewEl.appendChild(App.mdInline(optInp.value));
                 paintKaTeXPreview();
                 refreshValidationBanner();
               }
             });
-            optGrid.appendChild(h('div', { class: 'mat-opt-item' }, radio, h('b', null, 'ABCD'[oi] + '.'), optInp));
+            optGrid.appendChild(h('div', { class: 'mat-opt-item' }, radio, h('b', null, 'ABCD'[oi] + '.'), optInp, optPreviewEl));
           });
           answerEditor.appendChild(h('div', { class: 'small muted', style: { marginBottom: '4px' } }, 'Tích chọn 1 đáp án đúng và nhập nội dung 4 phương án (hỗ trợ $...$):'));
           answerEditor.appendChild(optGrid);
         } else if (q.type === 'tf') {
           var tfBox = h('div', { class: 'col', style: { gap: '6px' } });
           (q.statements || []).forEach(function (st, si) {
+            var stPreviewEl = h('div', { class: 'mat-inline-katex' }, st.text ? App.mdInline(st.text) : null);
             var stInp = h('input', {
               type: 'text',
               value: st.text,
               oninput: function () {
                 st.text = stInp.value;
+                App.clear(stPreviewEl);
+                if (stInp.value) stPreviewEl.appendChild(App.mdInline(stInp.value));
                 paintKaTeXPreview();
                 refreshValidationBanner();
               }
@@ -1215,7 +1221,7 @@
               h('option', { value: 'true', selected: st.truth || null }, 'Đúng'),
               h('option', { value: 'false', selected: !st.truth || null }, 'Sai')
             );
-            tfBox.appendChild(h('div', { class: 'mat-tf-row' }, h('b', null, 'abcd'[si] + ')'), stInp, trSel));
+            tfBox.appendChild(h('div', { class: 'mat-tf-row' }, h('b', null, 'abcd'[si] + ')'), stInp, trSel, stPreviewEl));
           });
           answerEditor.appendChild(tfBox);
         } else if (q.type === 'short') {

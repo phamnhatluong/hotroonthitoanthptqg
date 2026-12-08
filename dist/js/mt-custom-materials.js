@@ -1946,8 +1946,44 @@
     return out;
   }
 
+  var utf8Encoder = typeof TextEncoder === 'function' ? new TextEncoder() : null;
+  function utf8ByteLength(str) {
+    var s = String(str || '');
+    if (utf8Encoder) return utf8Encoder.encode(s).length;
+    if (typeof Buffer === 'function') return Buffer.byteLength(s, 'utf8');
+    return unescape(encodeURIComponent(s)).length;
+  }
+
+  function splitStringByUtf8Bytes(str, maxPartBytes) {
+    var s = String(str || '');
+    var limit = Math.max(4096, Number(maxPartBytes) || 350000);
+    if (utf8ByteLength(s) <= limit) return [s];
+    // Safe character-level split by conservative UTF-8 chunk size (avoiding splitting surrogate pairs)
+    var parts = [];
+    var start = 0;
+    var step = Math.max(1024, Math.floor(limit / 3));
+    while (start < s.length) {
+      var end = Math.min(s.length, start + step);
+      while (end < s.length) {
+        var nextEnd = Math.min(s.length, end + Math.max(512, Math.floor((limit - utf8ByteLength(s.slice(start, end))) / 3)));
+        if (nextEnd <= end || utf8ByteLength(s.slice(start, nextEnd)) > limit) break;
+        end = nextEnd;
+      }
+      if (end < s.length && end > start) {
+        var code = s.charCodeAt(end - 1);
+        if (code >= 0xD800 && code <= 0xDBFF) end--;
+      }
+      if (end <= start) end = Math.min(s.length, start + 1);
+      parts.push(s.slice(start, end));
+      start = end;
+    }
+    return parts;
+  }
+
   function packForFirestore(docObj, maxBytes) {
-    var limitBytes = Math.max(32000, Number(maxBytes) || 700000);
+    var limitBytes = Math.max(32000, Number(maxBytes) || 550000);
+    var maxArrayBytes = Math.min(480000, Math.max(24000, limitBytes - 8192));
+    var maxItemBytes = Math.min(350000, Math.max(16000, maxArrayBytes - 4096));
     var MAX_INLINE_ITEMS = 400;
     var MAX_CHUNK_ITEMS = 180; // Strictly <= 200 enforced in firestore.rules
     var copy = JSON.parse(JSON.stringify(docObj));
@@ -1962,14 +1998,24 @@
       delete copy.examCode;
     }
 
-    // Encode each question entry as a JSON string so questionsInline and chunks[i].items
-    // are flat 1D string arrays (preventing Firestore "Property array contains an invalid nested entity.")
-    var encodedQuestions = questions.map(function (q) {
-      return typeof q === 'string' ? q : JSON.stringify(q);
+    // Encode each question entry as a flat 1D string; split oversized items (e.g. >350 KB base64 images)
+    // so neither `questionsInline`/`items` arrays nor any Firestore document ever exceeds 1,048,487 bytes.
+    var encodedQuestions = [];
+    questions.forEach(function (q, qIdx) {
+      var qStr = typeof q === 'string' ? q : JSON.stringify(q);
+      if (utf8ByteLength(qStr) <= maxItemBytes) {
+        encodedQuestions.push(qStr);
+      } else {
+        var slices = splitStringByUtf8Bytes(qStr, maxItemBytes - 64);
+        var splitId = 'q' + qIdx + '_' + hashId(qStr.slice(0, 256));
+        slices.forEach(function (sl, pIdx) {
+          encodedQuestions.push('__MT_SPLIT__:' + splitId + ':' + pIdx + ':' + slices.length + ':' + sl);
+        });
+      }
     });
 
     var inlineTest = JSON.stringify(Object.assign({}, copy, { questionsInline: encodedQuestions, chunkCount: 0 }));
-    if (encodedQuestions.length <= MAX_INLINE_ITEMS && inlineTest.length <= limitBytes) {
+    if (encodedQuestions.length <= MAX_INLINE_ITEMS && utf8ByteLength(inlineTest) <= limitBytes) {
       copy.questionsInline = encodedQuestions;
       copy.chunkCount = 0;
       return { mainDoc: sanitizeFirestoreValue(copy, false), chunks: [] };
@@ -1977,13 +2023,13 @@
 
     var chunks = [];
     var currentItems = [];
-    var currentSize = 64;
+    var currentSize = 128;
     encodedQuestions.forEach(function (qStr) {
-      var entryLen = qStr.length + 12;
-      if (currentItems.length > 0 && (currentItems.length >= MAX_CHUNK_ITEMS || (currentSize + entryLen) > limitBytes - 4096)) {
+      var entryLen = utf8ByteLength(qStr) + 16;
+      if (currentItems.length > 0 && (currentItems.length >= MAX_CHUNK_ITEMS || (currentSize + entryLen) > maxArrayBytes)) {
         chunks.push({ idx: chunks.length, items: currentItems });
         currentItems = [];
-        currentSize = 64;
+        currentSize = 128;
       }
       currentItems.push(qStr);
       currentSize += entryLen;
@@ -2008,6 +2054,36 @@
     return restoreFirestoreValue(item);
   }
 
+  function reassemblePackedQuestionStrings(rawList) {
+    var out = [];
+    var pending = {};
+    (rawList || []).forEach(function (entry) {
+      if (typeof entry === 'string' && entry.indexOf('__MT_SPLIT__:') === 0) {
+        var m = /^__MT_SPLIT__:([^:]+):(\d+):(\d+):([\s\S]*)$/.exec(entry);
+        if (!m) return;
+        var sid = m[1];
+        var pIdx = Number(m[2]);
+        var tot = Number(m[3]);
+        var payload = m[4];
+        if (!pending[sid]) {
+          pending[sid] = { total: tot, parts: new Array(tot), count: 0, slotIdx: out.length };
+          out.push(null);
+        }
+        if (pending[sid].parts[pIdx] === undefined) {
+          pending[sid].parts[pIdx] = payload;
+          pending[sid].count++;
+        }
+        if (pending[sid].count >= pending[sid].total) {
+          out[pending[sid].slotIdx] = pending[sid].parts.join('');
+          delete pending[sid];
+        }
+      } else {
+        out.push(entry);
+      }
+    });
+    return out.filter(function (x) { return x !== null && x !== undefined; });
+  }
+
   function unpackFromFirestore(mainDoc, chunkDocs) {
     if (!mainDoc || typeof mainDoc !== 'object') return null;
     var out = restoreFirestoreValue(JSON.parse(JSON.stringify(mainDoc)));
@@ -2017,10 +2093,10 @@
       sorted.forEach(function (ch) {
         if (Array.isArray(ch.items)) merged = merged.concat(ch.items);
       });
-      out.questions = merged.map(decodePackedQuestionItem).filter(Boolean);
+      out.questions = reassemblePackedQuestionStrings(merged).map(decodePackedQuestionItem).filter(Boolean);
     } else {
       var rawList = Array.isArray(out.questionsInline) ? out.questionsInline : (Array.isArray(out.questions) ? out.questions : []);
-      out.questions = rawList.map(decodePackedQuestionItem).filter(Boolean);
+      out.questions = reassemblePackedQuestionStrings(rawList).map(decodePackedQuestionItem).filter(Boolean);
     }
     delete out.questionsInline;
     if (!out.examCode && out.matrixSnapshot && out.matrixSnapshot.examCode) {
@@ -3399,12 +3475,58 @@
     }
 
     var rawTex = readRecordList('root')
+      .replace(/\\wrap:[^\s]+/g, '')
       .replace(/\{([A-Za-z0-9])\}([_^])/g, '$1$2')
+      .replace(/([,;])(?![\s})\]])/g, '$1 ')
       .replace(/[ \t]{2,}/g, ' ')
       .replace(/\s+([,.;:)])/g, '$1')
       .replace(/([(])\s+/g, '$1')
       .trim();
-    return rawTex ? ('$' + rawTex + '$') : '';
+    if (!rawTex) return '';
+    var trailPunct = '';
+    var mTrail = /([^\\])([.,;:]+)$/.exec(' ' + rawTex);
+    if (mTrail) {
+      trailPunct = mTrail[2];
+      rawTex = rawTex.slice(0, rawTex.length - trailPunct.length).trim();
+    }
+    return rawTex ? (autoBalanceLatex('$' + rawTex + '$') + trailPunct) : trailPunct;
+  }
+
+  function compressDataUrlInBrowser(dataUrl, opts) {
+    opts = opts || {};
+    var maxBytes = Number(opts.maxBytes) || 120000;
+    if (!dataUrl || dataUrl.length <= maxBytes || typeof Image === 'undefined' || typeof document === 'undefined') {
+      return Promise.resolve(dataUrl);
+    }
+    var maxDim = Math.max(240, Number(opts.maxDim) || 1000);
+    var quality = Number(opts.quality) || 0.80;
+    return new Promise(function (resolve) {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width || 800;
+          var h = img.naturalHeight || img.height || 600;
+          if (w > maxDim || h > maxDim) {
+            var ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          var cv = document.createElement('canvas');
+          cv.width = w;
+          cv.height = h;
+          var ctx = cv.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          var outUrl = cv.toDataURL('image/jpeg', quality);
+          resolve(outUrl && outUrl.length < dataUrl.length ? outUrl : dataUrl);
+        } catch (_) {
+          resolve(dataUrl);
+        }
+      };
+      img.onerror = function () { resolve(dataUrl); };
+      img.src = dataUrl;
+    });
   }
 
   function extractDocxData(arrayBuffer) {
@@ -3501,7 +3623,8 @@
             var ext = (mPath.split('.').pop() || 'png').toLowerCase();
             var mime = ext === 'jpg' ? 'image/jpeg' : ('image/' + ext);
             imgCounter++;
-            var dataUrl = 'data:' + mime + ';base64,' + uint8ToBase64(imgBytes);
+            var rawDataUrl = 'data:' + mime + ';base64,' + uint8ToBase64(imgBytes);
+            var dataUrl = await compressDataUrlInBrowser(rawDataUrl, { maxBytes: 120000, maxDim: 1000, quality: 0.80 });
             extractedImagesMap[String(imgCounter)] = dataUrl;
             extractedImagesList.push({ index: imgCounter, rId: rId, name: mPath.split('/').pop(), dataUrl: dataUrl });
             var blipRe = new RegExp('<a:blip\\b[^>]*?r:embed="' + rId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"[^>]*?\\/?>', 'g');
