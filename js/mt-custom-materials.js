@@ -8,12 +8,14 @@
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     var ME = null;
+    var ES = null;
     try { ME = require('./mathexpr.js'); } catch (_) {}
-    module.exports = factory(root, ME);
+    try { ES = require('./mt-eduskills-vn.js'); } catch (_) {}
+    module.exports = factory(root, ME, ES);
   } else {
-    root.MTCustomMaterials = factory(root, root.MathExpr);
+    root.MTCustomMaterials = factory(root, root.MathExpr, root.MTEduSkillsVN);
   }
-})(typeof self !== 'undefined' ? self : this, function (root, MathExprRef) {
+})(typeof self !== 'undefined' ? self : this, function (root, MathExprRef, EduSkillsRef) {
   'use strict';
 
   var NGUYEN_DU_MIDTERM_TITLE = 'Đề thi giữa kì lớp 12 trường THPT Nguyễn Du năm học 2026-2027';
@@ -174,14 +176,115 @@
     return { level: level, cleanedText: cleaned };
   }
 
-  function parseQuickAnswerSheet(rawKeyText) {
+  function normalizeExamCode(raw) {
+    var s = String(raw || '').trim()
+      .replace(/^(?:mã\s*đề(?:\s*thi)?|đề\s*mã|mđ)\s*[:.\-#]?\s*/i, '')
+      .replace(/[^A-Za-z0-9_-]/g, '')
+      .toUpperCase()
+      .slice(0, 16);
+    return s;
+  }
+
+  function examCodesMatch(a, b) {
+    var ca = normalizeExamCode(a);
+    var cb = normalizeExamCode(b);
+    if (!ca || !cb) return false;
+    if (ca === cb) return true;
+    var sa = ca.replace(/^0+(?=\d)/, '');
+    var sb = cb.replace(/^0+(?=\d)/, '');
+    return sa === sb;
+  }
+
+  function extractExamCode(rawText) {
+    var head = String(rawText || '').replace(/\r\n/g, '\n').slice(0, 1600);
+    var m = /(?:^|[\n\r|\t ])(?:mã\s*đề(?:\s*thi)?|đề\s*mã|mđ)\s*[:.\-#]?\s*([A-Z0-9]{2,8})(?=\b|\s|\||$)/i.exec(head);
+    return m ? normalizeExamCode(m[1]) : '';
+  }
+
+  function isolateAnswerKeyByExamCode(text, targetExamCode) {
+    var target = normalizeExamCode(targetExamCode);
+    var raw = String(text || '').replace(/\r\n/g, '\n');
+    if (!target || !raw.trim()) return raw;
+
+    var lines = raw.split('\n');
+    var codeHeaderRe = /^(?:[-—*|\s]*)(?:bảng\s*đáp\s*án\s*)?(?:mã\s*đề(?:\s*thi)?|đề\s*mã|mđ)\s*[:.\-#]?\s*([A-Z0-9]{2,8})(.*)$/i;
+    var sectionHeaderRe = /^(?:bảng\s*đáp\s*án\s*)?(phần\s+(?:iv|iii|ii|i|[1-4])\b[^\n]*)$/i;
+
+    var distinctCodes = {};
+    var markerCount = 0;
+    var firstMarkerLine = -1;
+    var firstSectionLine = -1;
+
+    for (var i = 0; i < lines.length; i++) {
+      var tr = lines[i].trim();
+      var cm = codeHeaderRe.exec(tr);
+      if (cm) {
+        markerCount++;
+        if (firstMarkerLine < 0) firstMarkerLine = i;
+        distinctCodes[normalizeExamCode(cm[1]).replace(/^0+(?=\d)/, '')] = true;
+      } else if (firstSectionLine < 0 && sectionHeaderRe.test(tr)) {
+        firstSectionLine = i;
+      }
+    }
+
+    var distinctKeys = Object.keys(distinctCodes);
+    if (markerCount === 0) return raw;
+    var targetCanonical = target.replace(/^0+(?=\d)/, '');
+    if (distinctKeys.length <= 1 && !distinctCodes[targetCanonical]) {
+      return raw;
+    }
+    if (!distinctCodes[targetCanonical]) {
+      return raw;
+    }
+
+    // Detect if the answer key groups by PHẦN first, then Mã đề inside each PHẦN
+    var groupedBySectionFirst = firstSectionLine >= 0 && firstMarkerLine > firstSectionLine;
+    var collected = [];
+    var currentSectionHeader = '';
+    var activeCode = '';
+
+    for (var li = 0; li < lines.length; li++) {
+      var ln = lines[li].trim();
+      if (!ln) continue;
+
+      var secM = sectionHeaderRe.exec(ln);
+      if (secM) {
+        currentSectionHeader = secM[1];
+        if (groupedBySectionFirst) {
+          activeCode = '';
+          continue;
+        }
+      }
+
+      var cmLine = codeHeaderRe.exec(ln);
+      if (cmLine) {
+        activeCode = normalizeExamCode(cmLine[1]);
+        if (examCodesMatch(activeCode, target)) {
+          if (groupedBySectionFirst && currentSectionHeader) {
+            collected.push(currentSectionHeader);
+          }
+          var tail = String(cmLine[2] || '').replace(/^[:.\-\s|]+/, '').trim();
+          if (tail && !/^[-—–]+$/.test(tail)) collected.push(tail);
+        }
+        continue;
+      }
+
+      if (activeCode && examCodesMatch(activeCode, target)) {
+        collected.push(ln);
+      }
+    }
+
+    return collected.length ? collected.join('\n') : raw;
+  }
+
+  function parseQuickAnswerSheet(rawKeyText, targetExamCode) {
     var mcqAnswers = {};
     var tfAnswers = {};
     var shortAnswers = {};
     var essayRubrics = {};
     var essayPoints = {};
 
-    var text = String(rawKeyText || '').replace(/\r\n/g, '\n');
+    var text = isolateAnswerKeyByExamCode(String(rawKeyText || '').replace(/\r\n/g, '\n'), targetExamCode);
     if (!text.trim()) {
       return { mcqAnswers: mcqAnswers, tfAnswers: tfAnswers, shortAnswers: shortAnswers, essayRubrics: essayRubrics, essayPoints: essayPoints };
     }
@@ -242,7 +345,7 @@
           });
         }
         if (!matchedVerbose) {
-          var reTfCompact = /(?:Câu\s*)?(\d{1,3})\s*[.:\-)]\s*([ĐDSSTF](?:\s*[-,;/]\s*[ĐDSSTF]){3}|[TFĐDS]{4})\b/gi;
+          var reTfCompact = /(?:Câu\s*)?(\d{1,3})\s*[.:\-)]\s*([ĐDSSTF](?:\s*[-,;/]\s*[ĐDSSTF]){3}|[TFĐDS]{4})(?=\s|$|[,;|.])/gi;
           var mc;
           while ((mc = reTfCompact.exec(ln))) {
             var rawTf = mc[2].replace(/[\s\-,;/]/g, '').toUpperCase();
@@ -390,8 +493,9 @@
     return details;
   }
 
-  function parseAnswerKeySection(fullText) {
+  function parseAnswerKeySection(fullText, targetExamCode) {
     var working = String(fullText || '');
+    var detectedCode = normalizeExamCode(targetExamCode) || extractExamCode(working);
     var detailedSolutions = { mcq: {}, tf: {}, short: {}, essay: {} };
 
     // 1. Detect trailing "LỜI GIẢI CHI TIẾT (VÀ HƯỚNG DẪN CHẤM)" section when Exam Questions exist above it
@@ -409,6 +513,7 @@
     if (!keyMatch) {
       return {
         bodyText: working,
+        examCode: detectedCode,
         mcqAnswers: {},
         tfAnswers: {},
         shortAnswers: {},
@@ -420,8 +525,9 @@
 
     var bodyText = working.slice(0, keyMatch.index).trim();
     var fullKeyBlock = (keyMatch[0].split('\n')[0] || '') + '\n' + (keyMatch[2] || '');
-    var parsedSheet = parseQuickAnswerSheet(fullKeyBlock);
+    var parsedSheet = parseQuickAnswerSheet(fullKeyBlock, detectedCode);
     parsedSheet.bodyText = bodyText;
+    parsedSheet.examCode = detectedCode;
     parsedSheet.detailedSolutions = detailedSolutions;
     return parsedSheet;
   }
@@ -551,7 +657,7 @@
 
     if (type === 'mcq') {
       // Split stem vs options A, B, C, D (supports inline or multi-line, with optional leading * for correct answer)
-      var optRegex = /(?:^|\n|\s{2,}|\s(?=[BCD]\s*[.)]\s))(\*{1,2})?([ABCD])\s*[.)]\s+/g;
+      var optRegex = /(?:^|\n|\s{2,}|\s(?=\*{0,2}[ABCD]\s*[.)]\s))(\*{1,2})?([ABCD])\s*[.)]\s+/g;
       var matches = [];
       var m;
       while ((m = optRegex.exec(workText))) {
@@ -605,7 +711,7 @@
     }
 
     if (type === 'tf') {
-      var stRegex = /(?:^|\n|\s{2,})\s*(\*)?([abcd])\)\s+/gi;
+      var stRegex = /(?:^|\n|\s{2,}|\s(?=[abcd]\)\s))\s*(\*)?([abcd])\)\s+/gi;
       var stMatches = [];
       var sm;
       while ((sm = stRegex.exec(workText))) {
@@ -746,6 +852,7 @@
         var arr = Array.isArray(parsedJson) ? parsedJson : (parsedJson.questions || []);
         var normQs = arr.map(function (q, i) { return normalizeQuestion(q, i + 1, defaultGrade); });
         return {
+          examCode: normalizeExamCode(opts.examCode || parsedJson.examCode || ''),
           title: parsedJson.title || opts.fallbackTitle || 'Tài liệu Toán tải lên',
           durationMin: Math.max(5, Math.min(240, Number(parsedJson.durationMin) || 90)),
           grade: Number(parsedJson.grade) || defaultGrade,
@@ -761,6 +868,7 @@
     var normText = opts.skipClean ? str.replace(/\r\n/g, '\n') : cleanExtractedExamText(str);
     var durMatch = /thời gian(?:\s*làm bài)?\s*[:\-]?\s*(\d{1,3})\s*phút/i.exec(normText);
     var durationMin = durMatch ? Math.max(5, Math.min(240, Number(durMatch[1]))) : 90;
+    var examCode = normalizeExamCode(opts.examCode) || extractExamCode(normText);
 
     var gradeMatch = /môn(?:\s*thi)?\s*[:\-]?\s*toán\s*(9|10|11|12)\b|\btoán\s*(?:lớp\s*)?(9|10|11|12)\b/i.exec(normText.slice(0, 600));
     var detectedGrade = gradeMatch ? Number(gradeMatch[1] || gradeMatch[2]) : defaultGrade;
@@ -769,14 +877,14 @@
       return l.length > 3 &&
         !/^phần\s+[iv1-4]/i.test(l) &&
         !/^câu\s+\d/i.test(l) &&
-        !/^họ[, ]+tên|^số báo danh|^thời gian|^đề thi có/i.test(l);
+        !/^họ[, ]+tên|^số báo danh|^thời gian|^đề thi có|^mã\s*đề/i.test(l);
     });
     var examHeading = headerLines.find(function (l) { return /đề kiểm tra|đề thi|đề cương|đề ôn|khảo sát chất lượng/i.test(l); }) || headerLines[0] || '';
     var inferredTitle = opts.fallbackTitle || (examHeading && examHeading.length <= 120 ? examHeading : 'Tài liệu Toán tải lên');
 
-    var extractedKeys = parseAnswerKeySection(normText);
+    var extractedKeys = parseAnswerKeySection(normText, examCode);
     if (opts.extraAnswerKeyText) {
-      var extraSheet = parseQuickAnswerSheet(opts.extraAnswerKeyText);
+      var extraSheet = parseQuickAnswerSheet(opts.extraAnswerKeyText, examCode);
       Object.assign(extractedKeys.mcqAnswers, extraSheet.mcqAnswers);
       Object.assign(extractedKeys.tfAnswers, extraSheet.tfAnswers);
       Object.assign(extractedKeys.shortAnswers, extraSheet.shortAnswers);
@@ -811,6 +919,7 @@
     }
 
     return {
+      examCode: examCode,
       title: inferredTitle,
       durationMin: durationMin,
       grade: detectedGrade,
@@ -937,8 +1046,8 @@
     return { questions: out, fixedCount: fixedCount };
   }
 
-  function applyQuickAnswerSheetToQuestions(questions, rawAnswerText) {
-    var sheet = parseQuickAnswerSheet(rawAnswerText);
+  function applyQuickAnswerSheetToQuestions(questions, rawAnswerText, targetExamCode) {
+    var sheet = parseQuickAnswerSheet(rawAnswerText, targetExamCode);
     var updated = 0;
     var mcqIdx = 0, tfIdx = 0, shIdx = 0, esIdx = 0;
 
@@ -1484,8 +1593,12 @@
   }
 
   function buildAiExamPrompt(matrix, sampleQuestions, title) {
+    var edu = EduSkillsRef || root.MTEduSkillsVN;
+    if (edu && typeof edu.buildExamGeneratorPrompt === 'function') {
+      return edu.buildExamGeneratorPrompt(matrix, sampleQuestions, title, LEVEL_LABELS);
+    }
     var slots = [];
-    var formatOrder = { mcq: 0, tf: 1, short: 2 };
+    var formatOrder = { mcq: 0, tf: 1, short: 2, essay: 3 };
     var orderedRows = matrix.rows.slice().sort(function (a, b) {
       return (formatOrder[a.format] || 0) - (formatOrder[b.format] || 0);
     });
@@ -1692,6 +1805,7 @@
       ownerId: String(input.ownerId || 'guest_local'),
       ownerName: String(input.ownerName || 'Học sinh').slice(0, 80),
       title: String(input.title || 'Đề thi của tôi').slice(0, 140),
+      examCode: normalizeExamCode(input.examCode || ''),
       grade: grade,
       durationMin: Math.max(5, Math.min(240, Number(input.durationMin) || mat.durationMin || 90)),
       maxScore: maxScore > 0 ? maxScore : 10,
@@ -2320,6 +2434,7 @@
             var aiParsed = await parseExamWithAI({
               rawText: body && body.rawText,
               extraAnswerKeyText: body && body.extraAnswerKeyText,
+              examCode: body && body.examCode,
               images: body && body.images,
               defaultGrade: (body && body.grade) || 12,
               fallbackTitle: body && body.title,
@@ -2333,6 +2448,27 @@
               }
             });
             return { status: 200, json: aiParsed };
+          }
+          if (method === 'POST' && u.pathname === '/api/materials/ai-parse-matrix') {
+            var stMat = I.ai.status(I.env);
+            if (!stMat.ready) {
+              return { status: 503, json: { error: 'AI chưa được kết nối: ' + (stMat.reason || 'Chưa cấu hình cổng /ai.'), code: 'AI_NOT_CONFIGURED' } };
+            }
+            var matParsed = await parseMatrixWithAI({
+              rawText: body && body.rawText,
+              images: body && body.images,
+              defaultGrade: (body && body.grade) || 12,
+              title: body && body.title,
+              aiCaller: function (callOpts) {
+                return I.ai.chat({
+                  system: callOpts.system,
+                  messages: callOpts.messages,
+                  maxTokens: callOpts.maxTokens || 6000,
+                  env: I.env
+                });
+              }
+            });
+            return { status: 200, json: matParsed };
           }
           return { status: 404, json: { error: 'Không tìm thấy đường dẫn tài liệu.' } };
         } catch (err) {
@@ -2357,6 +2493,7 @@
     }
     var rawText = String(opts.rawText || '').trim();
     var extraKey = String(opts.extraAnswerKeyText || '').trim();
+    var targetExamCode = normalizeExamCode(opts.examCode || '') || extractExamCode(rawText);
     var images = Array.isArray(opts.images) ? opts.images.slice(0, 6) : [];
     var grade = Number(opts.defaultGrade) || 12;
 
@@ -2370,32 +2507,52 @@
       for (var pi = 0; pi < images.length; pi += 2) {
         var pair = images.slice(pi, pi + 2);
         var ocrOut = await aiCaller({
-          system: 'Bạn là bộ nhận diện đề Toán THPT Việt Nam chính xác tuyệt đối. Hãy chép nguyên văn câu hỏi, phương án A/B/C/D, mệnh đề a/b/c/d, tự luận, bảng số liệu và đáp án trong ảnh sang văn bản kèm công thức LaTeX $...$. Nếu câu có bảng biến thiên hoặc đồ thị, mô tả ngắn dữ kiện số trên hình trong ngoặc vuông [Hình: ...].',
+          system: 'Bạn là bộ nhận diện đề Toán THPT Việt Nam chính xác tuyệt đối. Hãy chép nguyên văn Mã đề (nếu có), câu hỏi, phương án A/B/C/D, mệnh đề a/b/c/d, tự luận, bảng số liệu và đáp án trong ảnh sang văn bản kèm công thức LaTeX $...$. Nếu câu có bảng biến thiên hoặc đồ thị, mô tả ngắn dữ kiện số trên hình trong ngoặc vuông [Hình: ...].',
           messages: [{ role: 'user', content: 'Trích xuất đầy đủ trang ' + (pi + 1) + (pair.length > 1 ? '-' + (pi + 2) : '') + ':', images: pair }],
           maxTokens: 6000
         });
         if (ocrOut && ocrOut.text) pageTexts.push(ocrOut.text);
       }
       rawText = (rawText ? rawText + '\n\n' : '') + pageTexts.join('\n\n');
+      if (!targetExamCode) targetExamCode = extractExamCode(rawText);
     }
 
-    var sysPrompt = [
+    var edu = EduSkillsRef || root.MTEduSkillsVN;
+    var promptSpec = edu && typeof edu.buildExamParserPrompt === 'function'
+      ? edu.buildExamParserPrompt({ grade: grade, targetExamCode: targetExamCode })
+      : null;
+
+    var sysPrompt = promptSpec ? promptSpec.system : [
       'Bạn là chuyên gia số hóa đề thi Toán THPT Việt Nam theo chuẩn cấu trúc mới (Phần I trắc nghiệm 4 lựa chọn, Phần II đúng/sai 4 ý, Phần III trả lời ngắn, Phần IV tự luận).',
-      'NHIỆM VỤ: Chuyển văn bản đề thi (có thể bị lỗi xuống dòng/ký hiệu Toán khi copy từ PDF/Word) thành JSON chuẩn xác 100%, giữ NGUYÊN VẸN nội dung từng câu hỏi của người dùng (KHÔNG tự bịa đề khác, chỉ khôi phục công thức LaTeX chuẩn $...$ bị vỡ).',
+      'NHIỆM VỤ: Chuyển văn bản đề thi (có thể bị lỗi xuống dòng/ký hiệu Toán khi copy từ PDF/Word) thành JSON chuẩn xác 100%, giữ NGUYÊN VẸN nội dung từng câu hỏi của người dùng (KHÔNG tự bịa đề khác, chỉ khôi phục công thức LaTeX chuẩn $...$ bị vỡ) và nhận diện chính xác Mã đề ("examCode").',
       'QUY TẮC BẮT BUỘC:',
-      '1. CHỈ trả về DUY NHẤT một đối tượng JSON hợp lệ: {"title":"...","durationMin":90,"grade":12,"questions":[...]}',
+      '1. CHỈ trả về DUY NHẤT một đối tượng JSON hợp lệ: {"examCode":"...","title":"...","durationMin":90,"grade":12,"questions":[...]}',
       '2. Mỗi câu thuộc 1 trong 4 loại: "mcq" (4 options không kèm tiền tố A./B., correct 0..3), "tf" (4 statements {"text":"...","truth":true|false,"explain":"..."}), "short" (answer là số hoặc phân số tối giản dạng "7.46" dùng dấu chấm), hoặc "essay" (câu tự luận trình bày).',
       '3. Công thức Toán bọc trong $...$ với ngoặc nhọn { } cân bằng tuyệt đối. Nếu đề chưa có đáp án/lời giải, hãy tự giải chính xác để điền đáp án đúng và lời giải ngắn gọn vào "solution": [{"title":"Lời giải chi tiết","md":"..."}].'
     ].join('\n');
 
-    var combinedInput = rawText.slice(0, 24000) + (extraKey ? ('\n\nBẢNG ĐÁP ÁN BỔ SUNG:\n' + extraKey.slice(0, 4000)) : '');
-    var resp = await aiCaller({
-      system: sysPrompt,
-      messages: [{ role: 'user', content: 'Hãy chuẩn hóa đề thi sau sang JSON hợp lệ:\n\n' + combinedInput }],
-      maxTokens: 8192
-    });
+    var filteredKey = extraKey && targetExamCode ? isolateAnswerKeyByExamCode(extraKey, targetExamCode) : extraKey;
+    var combinedInput = (targetExamCode ? ('MÃ ĐỀ CẦN ĐỌC: ' + targetExamCode + '\n\n') : '') +
+      rawText.slice(0, 24000) +
+      (filteredKey ? ('\n\nBẢNG ĐÁP ÁN BỔ SUNG' + (targetExamCode ? (' (ưu tiên Mã đề ' + targetExamCode + ')') : '') + ':\n' + filteredKey.slice(0, 4000)) : '');
 
-    var parsedObj = extractJsonObject(resp && resp.text);
+    var msgs = [{ role: 'user', content: 'Hãy chuẩn hóa đề thi sau sang JSON hợp lệ:\n\n' + combinedInput }];
+    var resp = null;
+    var parsedObj = null;
+    for (var tryIdx = 0; tryIdx < 2; tryIdx++) {
+      resp = await aiCaller({
+        system: sysPrompt,
+        messages: msgs,
+        maxTokens: 8192
+      });
+      parsedObj = extractJsonObject(resp && resp.text);
+      if (parsedObj && Array.isArray(parsedObj.questions) && parsedObj.questions.length) break;
+      if (tryIdx === 0) {
+        msgs.push({ role: 'assistant', content: String((resp && resp.text) || '').slice(0, 8000) });
+        msgs.push({ role: 'user', content: 'Kết quả vừa rồi chưa phải JSON hợp lệ có mảng "questions". Hãy trả về DUY NHẤT JSON {"examCode":"...","title":"...","durationMin":90,"grade":' + grade + ',"questions":[...]} không kèm lời dẫn.' });
+      }
+    }
+
     if (!parsedObj || !Array.isArray(parsedObj.questions) || !parsedObj.questions.length) {
       throw new Error('AI chưa trích xuất được cấu trúc JSON câu hỏi từ nội dung này. Bạn có thể bấm "Phân tích đề" thường hoặc chia nhỏ nội dung.');
     }
@@ -2404,15 +2561,96 @@
     var title = String(parsedObj.title || opts.fallbackTitle || 'Đề thi đã chuẩn hóa AI').slice(0, 140);
     var dur = Math.max(5, Math.min(240, Number(parsedObj.durationMin) || 90));
     var outGrade = [9, 10, 11, 12].indexOf(Number(parsedObj.grade)) >= 0 ? Number(parsedObj.grade) : grade;
+    var outExamCode = normalizeExamCode(parsedObj.examCode || targetExamCode || extractExamCode(rawText));
 
     return {
+      examCode: outExamCode,
       title: title,
       durationMin: dur,
       grade: outGrade,
       aiModel: (resp && resp.model) || 'gemini',
+      pedagogyNotes: String(parsedObj.pedagogyNotes || '').slice(0, 600),
       rawTranscribedText: rawText,
       matrix: deriveMatrixFromQuestions(fixed.questions, title, dur),
       questions: fixed.questions
+    };
+  }
+
+  async function parseMatrixWithAI(opts) {
+    opts = opts || {};
+    var aiCaller = opts.aiCaller;
+    if (typeof aiCaller !== 'function') {
+      throw new Error('Chưa kết nối cổng AI máy chủ (/ai).');
+    }
+    var rawText = String(opts.rawText || '').trim();
+    var images = Array.isArray(opts.images) ? opts.images.slice(0, 4) : [];
+    var grade = [9, 10, 11, 12].indexOf(Number(opts.defaultGrade)) >= 0 ? Number(opts.defaultGrade) : 12;
+    var titleHint = String(opts.title || '').trim();
+
+    if (!rawText && !images.length) {
+      throw new Error('Hãy tải tệp/ảnh bảng ma trận hoặc dán bảng đặc tả trước khi phân tích bằng AI.');
+    }
+
+    var workingText = rawText;
+    var directImgs = images.slice(0, 2);
+    if (images.length > 2 && workingText.length < 100) {
+      var extraOcr = [];
+      for (var pi = 2; pi < images.length; pi += 2) {
+        var pair = images.slice(pi, pi + 2);
+        var oRes = await aiCaller({
+          system: 'Bạn là bộ OCR bảng Ma trận đề thi Toán THPT. Hãy trích xuất chính xác từng dòng chuyên đề, dạng câu (Phần I/II/III/IV), số câu theo mức độ NB/TH/VD/VDC và số điểm.',
+          messages: [{ role: 'user', content: 'Chép lại bảng ma trận từ ảnh sau:', images: pair }],
+          maxTokens: 4000
+        });
+        if (oRes && oRes.text) extraOcr.push(oRes.text);
+      }
+      workingText = (workingText ? workingText + '\n\n' : '') + extraOcr.join('\n\n');
+    }
+
+    var edu = EduSkillsRef || root.MTEduSkillsVN;
+    var spec = edu && typeof edu.buildMatrixAnalysisPrompt === 'function'
+      ? edu.buildMatrixAnalysisPrompt({ grade: grade, title: titleHint })
+      : null;
+
+    var sysPrompt = spec ? spec.system : [
+      'Bạn là Chuyên gia khảo thí Toán THPT chuẩn QĐ 764/QĐ-BGDĐT & EduSkills-VN.',
+      'Chuyển bảng ma trận đề thi thành JSON: {"matrix":{"title":"...","durationMin":90,"rows":[{"lessonCode":"g12-ung-dung-dao-ham","topic":"...","format":"mcq|tf|short|essay","pointsEach":0.25,"counts":{"1":2,"2":1,"3":0,"4":0}}]},"analysis":{"grade":12,"semester":"HK1","chapters":[],"qd764Match":true,"levelRatio":{},"warnings":[],"teachingTips":[]}}',
+      'CHỈ trả về DUY NHẤT đối tượng JSON hợp lệ.'
+    ].join('\n');
+
+    var userMsgText = (spec ? spec.userIntro : 'Hãy phân tích ma trận đặc tả sau sang JSON:') +
+      (workingText ? ('\n\n' + workingText.slice(0, 16000)) : '\n\n(Xem bảng ma trận trong ảnh đính kèm)');
+
+    var msgObj = { role: 'user', content: userMsgText };
+    if (directImgs.length) msgObj.images = directImgs;
+
+    var resp = await aiCaller({
+      system: sysPrompt,
+      messages: [msgObj],
+      maxTokens: 6000
+    });
+    var parsed = extractJsonObject(resp && resp.text);
+    if (!parsed || !parsed.matrix || !Array.isArray(parsed.matrix.rows) || !parsed.matrix.rows.length) {
+      throw new Error('AI chưa trích xuất được các dòng chuyên đề từ bảng ma trận này. Hãy kiểm tra lại ảnh/nội dung ma trận.');
+    }
+
+    var normMat = normalizeMatrix(parsed.matrix);
+    var matSum = computeMatrixSummary(normMat);
+    var an = (parsed.analysis && typeof parsed.analysis === 'object') ? parsed.analysis : {};
+
+    return {
+      matrix: normMat,
+      analysis: {
+        grade: [9, 10, 11, 12].indexOf(Number(an.grade)) >= 0 ? Number(an.grade) : grade,
+        semester: String(an.semester || '').slice(0, 60),
+        chapters: (Array.isArray(an.chapters) ? an.chapters : []).slice(0, 10).map(function (x) { return String(x).slice(0, 120); }),
+        qd764Match: an.qd764Match !== undefined ? !!an.qd764Match : (matSum.byFormat.mcq === 12 && matSum.byFormat.tf === 4 && matSum.byFormat.short === 6),
+        levelRatio: an.levelRatio || matSum.byLevel,
+        warnings: (Array.isArray(an.warnings) ? an.warnings : []).slice(0, 6).map(function (x) { return String(x).slice(0, 220); }),
+        teachingTips: (Array.isArray(an.teachingTips) ? an.teachingTips : []).slice(0, 6).map(function (x) { return String(x).slice(0, 220); })
+      },
+      rawTranscribedText: workingText,
+      aiModel: (resp && resp.model) || 'gemini'
     };
   }
 
@@ -2821,6 +3059,9 @@
     checkLatexBalance: checkLatexBalance,
     autoBalanceLatex: autoBalanceLatex,
     cleanExtractedExamText: cleanExtractedExamText,
+    normalizeExamCode: normalizeExamCode,
+    extractExamCode: extractExamCode,
+    isolateAnswerKeyByExamCode: isolateAnswerKeyByExamCode,
     parseQuickAnswerSheet: parseQuickAnswerSheet,
     applyQuickAnswerSheetToQuestions: applyQuickAnswerSheetToQuestions,
     questionNeedsFigure: questionNeedsFigure,
@@ -2842,6 +3083,7 @@
 
     generateExamWithAI: generateExamWithAI,
     parseExamWithAI: parseExamWithAI,
+    parseMatrixWithAI: parseMatrixWithAI,
     createOutlineDocument: createOutlineDocument,
     createExamDocument: createExamDocument,
     packForFirestore: packForFirestore,

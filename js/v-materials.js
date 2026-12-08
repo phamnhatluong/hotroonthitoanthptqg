@@ -2426,6 +2426,19 @@
         var gradeSel = h('select', null,
           [12, 11, 10, 9].map(function (g) { return h('option', { value: g, selected: initGrade === g || null }, 'Toán Lớp ' + g); })
         );
+        var examCodeInp = h('input', {
+          type: 'text',
+          value: (editingDoc && editingDoc.examCode) || '',
+          placeholder: 'Tự nhận diện hoặc nhập VD: 101, 1221…',
+          maxlength: 16
+        });
+        var examCodeTag = h('span', { class: 'tag ok', hidden: !(editingDoc && editingDoc.examCode) },
+          'Mã đề: ' + ((editingDoc && editingDoc.examCode) || ''));
+        examCodeInp.addEventListener('input', function () {
+          var norm = CM.normalizeExamCode ? CM.normalizeExamCode(examCodeInp.value) : examCodeInp.value.trim().toUpperCase();
+          examCodeTag.textContent = norm ? ('Mã đề: ' + norm) : '';
+          examCodeTag.hidden = !norm;
+        });
         var visPicker = createVisibilityPicker((editingDoc && editingDoc.visibility) || (query.visibility === 'public' ? 'public' : 'private'));
         var durInp = h('input', { type: 'number', min: 5, max: 240, value: (editingDoc && editingDoc.durationMin) || 90 });
 
@@ -2592,17 +2605,23 @@
               var aiRes = await App.post('/api/materials/ai-parse-exam', {
                 rawText: rawTa.value,
                 extraAnswerKeyText: extraKeyTa.value,
+                examCode: examCodeInp.value.trim(),
                 images: imgsForAi,
                 grade: Number(gradeSel.value) || 12,
                 title: titleInp.value.trim()
               });
 
               if (aiRes.title && !titleInp.value.trim()) titleInp.value = aiRes.title;
+              if (aiRes.examCode && !examCodeInp.value.trim()) {
+                examCodeInp.value = aiRes.examCode;
+                examCodeTag.textContent = 'Mã đề: ' + aiRes.examCode;
+                examCodeTag.hidden = false;
+              }
               if (!isOutline && aiRes.durationMin) durInp.value = aiRes.durationMin;
               if (aiRes.matrix) matrixEditor.setMatrix(aiRes.matrix);
-              mountReviewSection(aiRes.questions || []);
+              mountReviewSection(aiRes.questions || [], aiRes.pedagogyNotes);
               reviewSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              App.toast('AI đã bóc tách & chuẩn hóa ' + (aiRes.questions || []).length + ' câu hỏi Toán học!', 'ok');
+              App.toast('AI đã bóc tách & chuẩn hóa ' + (aiRes.questions || []).length + ' câu hỏi' + (aiRes.examCode ? (' (Mã đề ' + aiRes.examCode + ')') : '') + '!', 'ok');
             }).catch(function (e) {
               App.toast(e.message || 'Chưa gọi được AI chuẩn hóa đề.', 'err');
             });
@@ -2631,14 +2650,27 @@
 
         var step1Card = h('section', { class: 'card col', style: { gap: '12px' } },
           h('div', { class: 'row sp', style: { flexWrap: 'wrap', gap: '8px' } },
-            h('h2', { style: { margin: 0 } }, isOutline ? 'Bước 1 · Tải tệp hoặc dán câu hỏi Đề cương' : 'Bước 1 · Tải tệp đề (.pdf / .docx / ảnh) hoặc dán Đề thi'),
+            h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', alignItems: 'center' } },
+              h('h2', { style: { margin: 0 } }, isOutline ? 'Bước 1 · Tải tệp hoặc dán câu hỏi Đề cương' : 'Bước 1 · Tải tệp đề (.pdf / .docx / ảnh) hoặc dán Đề thi'),
+              !isOutline ? examCodeTag : null
+            ),
             h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, manualStartBtn, loadSampleBtn)
           ),
-          h('div', { class: 'grid ' + (isOutline ? 'g2' : 'g3') },
-            App.field(isOutline ? 'Tên đề cương' : 'Tên đề thi', titleInp),
-            App.field('Khối lớp', gradeSel),
-            !isOutline ? App.field('Thời gian (phút)', durInp) : null
-          ),
+          isOutline
+            ? h('div', { class: 'grid g2' },
+                App.field('Tên đề cương', titleInp),
+                App.field('Khối lớp', gradeSel)
+              )
+            : h('div', { class: 'col', style: { gap: '10px' } },
+                h('div', { class: 'grid g2' },
+                  App.field('Tên đề thi', titleInp),
+                  App.field('Mã đề (tùy chọn · tự khớp bảng đáp án)', examCodeInp)
+                ),
+                h('div', { class: 'grid g2' },
+                  App.field('Khối lớp', gradeSel),
+                  App.field('Thời gian (phút)', durInp)
+                )
+              ),
           App.field('Chế độ chia sẻ (Riêng tư hoặc Công khai để mọi người cùng giải)', visPicker.el),
           h('div', { class: 'mat-upload-grid' },
             dz ? dz.el : h('div'),
@@ -2669,49 +2701,145 @@
         var initialMatForFlow = (editingDoc && (isOutline ? editingDoc.matrix : editingDoc.matrixSnapshot)) || CM.createDefaultThpt2025Matrix();
         var matrixEditor = createMatrixEditorWidget(initialMatForFlow, function () { syncMatrixCollapseSummary(); });
         var matrixMode = 'custom';
+        var matrixMediaImgs = [];
+        var matrixFileNote = h('div', { class: 'small muted', hidden: true });
+        var matrixAiAnalysisBox = h('div', { class: 'col', style: { gap: '8px' }, hidden: true });
         var matrixPasteTa = h('textarea', {
           rows: 4,
-          placeholder: 'Dán bảng ma trận theo dạng: Chuyên đề | Phần I/II/III/IV | NB | TH | VD | VDC | Điểm/câu\nVí dụ:\nỨng dụng đạo hàm | Phần I | 4 | 2 | 0 | 0 | 0.25'
+          placeholder: 'Dán bảng ma trận theo dạng: Chuyên đề | Phần I/II/III/IV | NB | TH | VD | VDC | Điểm/câu\nHoặc tải ảnh chụp / PDF / Word ma trận rồi bấm "AI Phân tích Ma trận (EduSkills-VN)"'
         });
-        var matrixFileInp = h('input', { type: 'file', accept: '.pdf,.docx,.txt,.md,.csv,.tsv,.json', style: { display: 'none' } });
+        var matrixFileInp = h('input', { type: 'file', accept: '.pdf,.docx,.txt,.md,.csv,.tsv,.json,.png,.jpg,.jpeg,.webp', multiple: true, style: { display: 'none' } });
         matrixFileInp.addEventListener('change', function () {
-          var f = matrixFileInp.files && matrixFileInp.files[0];
-          if (!f) return;
-          CM.readUploadedFileInBrowser(f, App).then(function (ext) {
-            matrixPasteTa.value = ext.text;
-            var parsedMat = CM.parseMatrixFromText(ext.text);
-            matrixEditor.setMatrix(parsedMat);
-            App.toast('Đã đọc tệp ma trận đính kèm vào bảng cấu hình!', 'ok');
-          }).catch(function (e) { App.toast(e.message, 'err'); });
+          var files = Array.prototype.slice.call(matrixFileInp.files || []).slice(0, 4);
           matrixFileInp.value = '';
+          if (!files.length) return;
+          matrixMediaImgs = [];
+          Promise.all(files.map(function (f) { return CM.readUploadedFileInBrowser(f, App); })).then(function (exts) {
+            var texts = [];
+            exts.forEach(function (ext) {
+              if (ext.text && ext.text.trim()) texts.push(ext.text.trim());
+              if (ext.pageImage && ext.pageImage.base64) {
+                matrixMediaImgs.push({ mime: ext.pageImage.mime || 'image/jpeg', base64: ext.pageImage.base64 });
+              }
+              if (Array.isArray(ext.pdfPages)) {
+                ext.pdfPages.forEach(function (pg) {
+                  if (pg && pg.base64) matrixMediaImgs.push({ mime: pg.mime || 'image/jpeg', base64: pg.base64 });
+                });
+              }
+            });
+            if (texts.length) matrixPasteTa.value = texts.join('\n\n');
+            if (matrixMediaImgs.length) {
+              matrixFileNote.textContent = 'Đã nạp ' + matrixMediaImgs.length + ' ảnh/trang ma trận — bấm "AI Phân tích Ma trận (EduSkills-VN)" để tự đọc bảng & gợi ý tạo đề.';
+              matrixFileNote.hidden = false;
+            } else {
+              matrixFileNote.hidden = true;
+            }
+            try {
+              if (matrixPasteTa.value.trim()) {
+                var parsedMat = CM.parseMatrixFromText(matrixPasteTa.value);
+                matrixEditor.setMatrix(parsedMat);
+                syncMatrixCollapseSummary();
+                App.toast('Đã đọc tệp ma trận đính kèm vào bảng cấu hình!', 'ok');
+              } else if (matrixMediaImgs.length) {
+                App.toast('Đã tải ảnh ma trận. Hãy bấm "AI Phân tích Ma trận (EduSkills-VN)"!', 'ok');
+              }
+            } catch (e) {
+              if (matrixMediaImgs.length || matrixPasteTa.value.trim()) {
+                App.toast('Đã nạp nội dung tệp ma trận. Bấm "AI Phân tích Ma trận (EduSkills-VN)" để AI bóc tách tự động!', 'ok');
+              } else {
+                App.toast(e.message, 'err');
+              }
+            }
+          }).catch(function (e) { App.toast(e.message, 'err'); });
         });
+
+        function renderMatrixAnalysisBox(an) {
+          App.clear(matrixAiAnalysisBox);
+          if (!an) {
+            matrixAiAnalysisBox.hidden = true;
+            return;
+          }
+          matrixAiAnalysisBox.hidden = false;
+          var card = h('div', { class: 'alert good col', style: { gap: '8px' } },
+            h('div', { class: 'row sp', style: { gap: '8px', flexWrap: 'wrap' } },
+              h('b', null, 'Phân tích Ma trận chuẩn EduSkills-VN · Lớp ' + (an.grade || 12) + (an.semester ? (' · ' + an.semester) : '')),
+              an.qd764Match
+                ? h('span', { class: 'tag ok' }, 'Khớp chuẩn QĐ 764 (22 câu)')
+                : h('span', { class: 'tag warn' }, 'Cấu trúc tùy chỉnh')
+            ),
+            (an.chapters && an.chapters.length) ? h('div', { class: 'small' }, h('b', null, 'Phạm vi chương: '), an.chapters.join(' · ')) : null,
+            (an.warnings && an.warnings.length) ? h('div', { class: 'small' }, h('b', null, 'Lưu ý ranh giới & trọng số: '), an.warnings.join(' | ')) : null,
+            (an.teachingTips && an.teachingTips.length) ? h('ul', { class: 'small', style: { margin: '2px 0 0 18px' } }, an.teachingTips.map(function (tp) { return h('li', null, tp); })) : null,
+            h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', marginTop: '4px' } },
+              h('button', {
+                type: 'button',
+                class: 'btn sm pri',
+                onclick: function () {
+                  openAiGeneratorModal({
+                    matrix: matrixEditor.getMatrix(),
+                    visibility: visPicker.getValue(),
+                    onCreated: function () { App.render(); }
+                  });
+                }
+              }, App.icon('sparkles'), 'AI tạo đề ngay theo ma trận này')
+            )
+          );
+          matrixAiAnalysisBox.appendChild(card);
+        }
+
+        var aiAnalyzeMatrixBtn = h('button', {
+          type: 'button',
+          class: 'btn sm pri',
+          onclick: function () {
+            if (App.requireAuth && !App.requireAuth('Đăng nhập hoặc đăng ký để dùng AI Phân tích Ma trận (Gemini + EduSkills-VN).')) return;
+            App.btnBusy(aiAnalyzeMatrixBtn, async function () {
+              var res = await App.post('/api/materials/ai-parse-matrix', {
+                rawText: matrixPasteTa.value,
+                images: matrixMediaImgs.slice(0, 4),
+                grade: Number(gradeSel.value) || 12,
+                title: titleInp.value.trim()
+              });
+              matrixEditor.setMatrix(res.matrix);
+              syncMatrixCollapseSummary();
+              renderMatrixAnalysisBox(res.analysis);
+              App.toast('AI đã phân tích ma trận và chuẩn hóa ' + res.matrix.rows.length + ' chuyên đề!', 'ok');
+            }).catch(function (e) {
+              App.toast(e.message || 'Không phân tích được ma trận bằng AI.', 'err');
+            });
+          }
+        }, App.icon('sparkles'), 'AI Phân tích Ma trận (EduSkills-VN)');
 
         var attachBox = h('div', { class: 'col', style: { gap: '10px' }, hidden: true },
           h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
-            h('button', { type: 'button', class: 'btn sm', onclick: function () { matrixFileInp.click(); } }, App.icon('clip'), 'Chọn tệp ma trận (.pdf/.docx/.csv/.txt/.json)'),
+            h('button', { type: 'button', class: 'btn sm', onclick: function () { matrixFileInp.click(); } }, App.icon('clip'), 'Chọn tệp/ảnh ma trận (.pdf/.docx/.png/.jpg/.csv/.txt)'),
+            aiAnalyzeMatrixBtn,
             h('button', {
               type: 'button',
               class: 'btn sm',
               onclick: function () {
                 matrixPasteTa.value = SAMPLE_MATRIX_TABLE;
                 matrixEditor.setMatrix(CM.parseMatrixFromText(SAMPLE_MATRIX_TABLE));
+                syncMatrixCollapseSummary();
                 App.toast('Đã nạp bảng ma trận mẫu vào trình chỉnh sửa!', 'ok');
               }
             }, 'Dán mẫu bảng ma trận'),
             h('button', {
               type: 'button',
-              class: 'btn sm pri',
+              class: 'btn sm',
               onclick: function () {
                 try {
                   var pm = CM.parseMatrixFromText(matrixPasteTa.value);
                   matrixEditor.setMatrix(pm);
+                  syncMatrixCollapseSummary();
                   App.toast('Đã chuyển bảng ma trận thành các dòng cấu hình!', 'ok');
                 } catch (e) { App.toast(e.message, 'err'); }
               }
-            }, App.icon('check'), 'Phân tích ma trận vào bảng'),
+            }, App.icon('check'), 'Phân tích bảng văn bản'),
             matrixFileInp
           ),
-          matrixPasteTa
+          matrixFileNote,
+          matrixPasteTa,
+          matrixAiAnalysisBox
         );
 
         var matModeSeg = App.seg([
@@ -2762,7 +2890,7 @@
         var reviewSection = h('section', { class: 'card col', style: { gap: '14px' }, hidden: true });
         var reviewWidget = null;
 
-        function mountReviewSection(questionsList) {
+        function mountReviewSection(questionsList, pedagogyNotes) {
           App.clear(reviewSection);
           reviewSection.hidden = false;
           reviewSection.appendChild(h('div', { class: 'row sp', style: { flexWrap: 'wrap', gap: '8px' } },
@@ -2779,6 +2907,9 @@
               }
             }, App.icon('refresh'), 'Đồng bộ Ma trận theo câu hỏi')
           ));
+          if (pedagogyNotes) {
+            reviewSection.appendChild(h('div', { class: 'alert good small' }, h('b', null, 'Ghi chú EduSkills-VN: '), pedagogyNotes));
+          }
 
           var saveBar = h('div', { class: 'row', style: { gap: '10px', flexWrap: 'wrap' } });
           var saveOnlyBtn = h('button', {
@@ -2813,10 +2944,16 @@
             var parsed = CM.parseExamOrOutlineText(rawTa.value, {
               defaultGrade: Number(gradeSel.value) || 12,
               fallbackTitle: titleInp.value.trim() || (isOutline ? 'Đề cương Toán tải lên' : 'Đề thi Toán tải lên'),
+              examCode: examCodeInp.value.trim(),
               extraAnswerKeyText: extraKeyTa.value,
               extractedImagesMap: mediaCtx.extractedImagesMap
             });
             if (!titleInp.value.trim()) titleInp.value = parsed.title;
+            if (parsed.examCode && !examCodeInp.value.trim()) {
+              examCodeInp.value = parsed.examCode;
+              examCodeTag.textContent = 'Mã đề: ' + parsed.examCode;
+              examCodeTag.hidden = false;
+            }
             if (parsed.grade && !editingDoc) gradeSel.value = String(parsed.grade);
             if (!isOutline && parsed.durationMin) durInp.value = parsed.durationMin;
             if (!isOutline && parsed.matrix) {
@@ -2825,7 +2962,7 @@
             }
             mountReviewSection(parsed.questions);
             if (!opts.silentToast) {
-              App.toast('Đã nhận diện ' + parsed.questions.length + ' câu hỏi!', 'ok');
+              App.toast('Đã nhận diện ' + parsed.questions.length + ' câu hỏi' + (parsed.examCode ? (' · Mã đề ' + parsed.examCode) : '') + '!', 'ok');
             }
           } catch (err) {
             App.toast(err.message || 'Không phân tích được nội dung.', 'err');
@@ -2882,6 +3019,7 @@
                 createdAt: editingDoc ? editingDoc.createdAt : undefined,
                 ownerName: learner.name,
                 title: titleInp.value.trim() || 'Đề thi tải lên',
+                examCode: examCodeInp.value.trim(),
                 grade: Number(gradeSel.value) || 12,
                 durationMin: durVal,
                 sourceType: (editingDoc && editingDoc.sourceType) || 'uploaded_exam',

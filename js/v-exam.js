@@ -671,8 +671,18 @@
             h('span', { class: 'small muted' }, 'Đề xuất tự động bởi Gia sư AI')
           ),
           g.transcribed ? h('div', { class: 'essay-ai-read' }, h('b', null, 'Đọc từ ảnh bài làm: '), App.mdInline(fmtAiMath(g.transcribed))) : null,
+          (Array.isArray(g.stepBreakdown) && g.stepBreakdown.length) ? h('ul', { class: 'small', style: { margin: '6px 0 0 18px', listStyle: 'none', paddingLeft: '0' } }, g.stepBreakdown.map(function (st) {
+            var badgeTxt = st.status === 'ok' ? 'Đạt' : st.status === 'partial' ? 'Thiếu ý' : 'Sai';
+            var badgeCls = st.status === 'ok' ? 'ok' : st.status === 'partial' ? 'warn' : 'bad';
+            return h('li', { style: { marginBottom: '4px' } },
+              h('span', { class: 'tag ' + badgeCls, style: { marginRight: '6px' } }, badgeTxt),
+              h('b', null, (st.step || 'Bước') + ': '),
+              App.mdInline(st.note || '')
+            );
+          })) : null,
           g.comment ? h('div', { style: { marginTop: '6px' } }, App.mdInline(g.comment)) : null,
           g.errors && g.errors.length ? h('ul', { class: 'small', style: { margin: '6px 0 0 18px' } }, g.errors.map(function (x) { return h('li', null, App.mdInline(x)); })) : null,
+          g.nextTip ? h('div', { class: 'small', style: { marginTop: '6px', paddingTop: '6px', borderTop: '1px dashed var(--line)' } }, h('b', null, 'Mẹo EduSkills-VN: '), App.mdInline(g.nextTip)) : null,
           h('div', { class: 'row', style: { gap: '8px', marginTop: '8px', flexWrap: 'wrap' } },
             h('button', { class: 'btn sm pri', type: 'button', onclick: function () { openPhotoRegradeModal(slot, row); } }, App.icon('camera'), 'Chụp / Gửi lại ảnh để AI chấm'),
             h('button', { class: 'btn sm', type: 'button', onclick: function () { selfUI(slot, row); } }, 'Tự chấm lại')

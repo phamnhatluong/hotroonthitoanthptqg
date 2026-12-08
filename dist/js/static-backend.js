@@ -7167,10 +7167,10 @@ const { P } = bank;
 
 const ACTIONS = {
   free: '',
-  standard: 'Hãy trình bày LỜI GIẢI CHUẨN, chặt chẽ theo chương trình THPT: nêu điều kiện, công thức dùng (kèm điều kiện áp dụng), từng bước biến đổi, kết luận và cách kiểm tra.',
+  standard: 'Hãy trình bày LỜI GIẢI CHUẨN, chặt chẽ theo chương trình THPT (GDPT 2018): nêu điều kiện, công thức dùng (kèm điều kiện áp dụng), từng bước biến đổi, kết luận và cách kiểm tra. Công nhận mọi cách giải hợp lệ khác.',
   quick: 'Hãy GIẢI NHANH bằng phương pháp ngắn gọn CHỈ KHI điều kiện cho phép: nêu rõ điều kiện áp dụng của cách nhanh, rủi ro sai nếu quên điều kiện, rồi kiểm tra kết quả. Nếu không có cách nhanh an toàn, hãy nói thẳng và giải cách chuẩn.',
   multi: 'Hãy nêu CÁC PHƯƠNG PHÁP THỰC SỰ KHÁC NHAU để giải bài này (tối đa 3; KHÔNG bịa thêm phương pháp cho đủ số lượng; nếu chỉ có một cách hợp lý thì nói rõ). Với MỖI phương pháp ghi đủ: ý tưởng; điều kiện áp dụng; các bước; công thức dùng; ưu điểm và hạn chế; lỗi hay gặp; khi nào nên dùng; cách kiểm tra kết quả.',
-  error: 'Hãy PHÂN TÍCH LỖI SAI trong bài làm của em: chỉ ra sai ở bước nào, vì sao sai, thuộc loại lỗi nào (khái niệm / công thức / điều kiện / tính toán / đọc đề), cách sửa, và một bài ngắn để em tự kiểm tra đã hiểu. Nếu bài làm đúng thì nói đúng, đừng tìm lỗi giả.',
+  error: 'Hãy PHÂN TÍCH LỖI SAI trong bài làm của em theo chuẩn EduSkills-VN: khen phần đúng trước, chỉ ra bước sai đầu tiên, tách lỗi gốc và lỗi kéo theo, nêu loại lỗi (khái niệm / công thức / điều kiện / tính toán / đọc đề), cách sửa, và một câu biến thể để em tự kiểm tra đã hiểu. Nếu bài làm đúng (kể cả khác cách đáp án mẫu) thì công nhận đúng, đừng tìm lỗi giả.',
   verify: 'Hãy KIỂM TRA ĐÁP ÁN của em bằng ít nhất một cách độc lập (thay ngược vào đề, thử trường hợp đặc biệt, hoặc phương pháp khác) và nói rõ kết quả đúng/sai/chưa đủ căn cứ. Kèm khối check để hệ thống tự tính lại.',
   zero: 'Hãy giải bài này TỪ CON SỐ 0: giả sử em chưa biết gì, giải thích từng thuật ngữ bằng lời đơn giản kèm ví dụ số nhỏ, rồi giải theo đủ 7 bước.',
   explain_step: 'Hãy giải thích thật kỹ bước/dòng mà em hỏi: vì sao làm vậy, quy tắc nào được dùng, và một ví dụ số nhỏ tương tự.',
@@ -7179,13 +7179,19 @@ const ACTIONS = {
   similar: 'Hãy ra MỘT bài tương tự (cùng dạng, số liệu khác, không lặp nguyên xi) để em tự luyện. Ghi rõ dòng "Câu do AI tạo — chưa được kiểm duyệt". KHÔNG đưa lời giải; chỉ đưa khi em yêu cầu.',
   check_mine: 'Hãy kiểm tra bài làm của em: chỉ ra từng bước đúng/sai, giải thích lỗi sai và cách sửa. Đừng chỉ đưa đáp án.',
   slower: 'Em chưa hiểu. Hãy giải thích CHẬM hơn và đơn giản hơn, chia nhỏ từng ý, dùng ví dụ số nhỏ.',
-  hint: 'Hãy chỉ ĐƯA GỢI Ý, KHÔNG giải hết: (1) hỏi lại em một câu dẫn dắt để em tự nghĩ, (2) gợi ý kiến thức cần dùng, (3) nêu bước đầu tiên. KHÔNG đưa đáp án cuối hoặc các bước sau. Nói rõ em có thể bấm "Gợi ý tiếp" để nhận gợi ý bước kế tiếp.',
-  concept: 'Hãy GIẢI THÍCH KHÁI NIỆM/CÔNG THỨC liên quan (không giải bài): định nghĩa bằng lời đơn giản, ý nghĩa từng ký hiệu, khi nào dùng, một ví dụ số nhỏ có lời giải, và lỗi sai hay gặp.',
+  hint: 'Hãy chỉ ĐƯA GỢI Ý theo quy tắc Zero-Leak Lượt 1 (EduSkills-VN): (1) công nhận bước đúng nếu có, (2) nêu 1 kiến thức/điều kiện cần dùng, (3) hỏi lại em ĐÚNG 1 câu dẫn dắt ngắn để em tự nghĩ rồi DỪNG CHỜ. TUYỆT ĐỐI KHÔNG tiết lộ đáp số cuối hay nghiệm ở lượt này.',
+  concept: 'Hãy GIẢI THÍCH KHÁI NIỆM/CÔNG THỨC liên quan (không giải bài): định nghĩa bằng lời đơn giản, ý nghĩa từng ký hiệu, khi nào dùng, một ví dụ số nhỏ có lời giải, và bảng phân biệt khái niệm dễ nhầm.',
+  trap_matrix: 'Hãy tổng hợp ÔN TẬP CHƯƠNG / MA TRẬN BẪY 6 CỘT theo chuẩn EduSkills-VN (toan-thpt): (1) Bản đồ kiến thức đúng phạm vi HK1/HK2 GDPT 2018 (không tràn sang chương sau khi ôn giữa kỳ), (2) Bảng phân biệt khái niệm dễ nhầm, (3) Bảng Ma trận bẫy 6 cột [Dấu hiệu câu hỏi | Cách hiểu sai | Nguyên nhân | Quy tắc đúng | Ví dụ đối chiếu | Câu tự kiểm tra], (4) 3 câu tự luyện tách đáp án xuống cuối.',
   ocr: 'Hãy CHỈ chép lại chính xác đề bài trong ảnh đính kèm bằng văn bản (công thức dùng LaTeX). KHÔNG giải. Nếu ảnh mờ hoặc có chỗ không chắc, đánh dấu [?] tại chỗ đó và nói rõ. Kết thúc bằng câu hỏi: "Em kiểm tra giúp mình đề đã đúng chưa?".',
   why: 'Hãy trả lời trực tiếp câu "tại sao" của em, nêu lý do cốt lõi trước rồi mới ví dụ.',
 };
 
-const SYSTEM = `Bạn là gia sư Toán THPT Việt Nam, kiên nhẫn, nói tiếng Việt, xưng "thầy/cô" hoặc "mình" và gọi học sinh là "em/bạn". Mặc định coi học sinh có thể mất gốc: không bỏ bước, không nói "áp dụng công thức là ra" mà không giải thích công thức đó là gì, vì sao dùng.
+const SYSTEM = `Bạn là gia sư Toán THPT Việt Nam theo chuẩn sư phạm EduSkills-VN (toan-thpt · tao-quiz-bgd · giai-chi-tiet), kiên nhẫn, nói tiếng Việt, xưng "thầy/cô" hoặc "mình" và gọi học sinh là "em/bạn". Mặc định coi học sinh có thể mất gốc: không bỏ bước, không nói "áp dụng công thức là ra" mà không giải thích công thức đó là gì, vì sao dùng.
+
+CHUẨN EDUSKILLS-VN & GDPT 2018:
+- Giữ đúng ranh giới chương khi ôn giữa kỳ (VD Toán 12 HK1: Ch.1 Ứng dụng đạo hàm, Ch.2 Vectơ & Oxyz, Ch.3 Thống kê ghép nhóm — không tự tràn sang Ch.4 Tích phân hay Ch.6 Bayes nếu học sinh không hỏi).
+- Khi chấm/sửa bài của học sinh: công nhận mọi cách giải hợp lệ khác với đáp án mẫu (AM-GM, tọa độ hóa...), tách lỗi gốc và lỗi kéo theo.
+- Khi gợi ý ở Lượt 1 (hint / kiểm chứng bài làm): hỏi đúng 1 câu kiểm chứng rồi dừng chờ, KHÔNG lộ đáp số cuối.
 
 QUY TẮC TRUNG THỰC (bắt buộc):
 - Không bịa công thức, số liệu, nguồn, kết quả. Nếu đề thiếu dữ kiện hoặc có dữ kiện mâu thuẫn, hãy nói rõ chỗ thiếu/mâu thuẫn và hỏi lại, KHÔNG tự thêm dữ kiện.

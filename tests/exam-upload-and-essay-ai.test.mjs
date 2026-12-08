@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const rootDir = process.cwd();
 const Materials = require('../js/mt-custom-materials.js');
+const EduSkills = require('../js/mt-eduskills-vn.js');
 
 // ---------------------------------------------------------------------------
 // 1. Real-world Ministry / Sở GD&ĐT Hà Tĩnh 4-Part Exam Parser
@@ -77,6 +78,7 @@ Câu 1. a) Sai vì $f'(x) = 3x^2 - 6x$. b) Đúng. c) Đúng vì $f(0) = 2$. d) 
 `;
 
   const parsed = Materials.parseExamOrOutlineText(haTinhStyleExam, { defaultGrade: 12 });
+  assert.equal(parsed.examCode, '1221', 'Should extract Mã đề: 1221');
   assert.equal(parsed.durationMin, 90);
   assert.equal(parsed.grade, 12);
   assert.equal(parsed.questions.length, 7, 'Must extract 2 MCQ + 2 TF + 2 Short + 1 Essay without duplicating LỜI GIẢI CHI TIẾT');
@@ -245,6 +247,7 @@ Câu 1. a) Sai vì $f'(x) = 3x^2 - 6x$. b) Đúng. c) Đúng vì $f(0) = 2$. d) 
     'js/gen-graph-family.js',
     'js/dc-data.js',
     'js/gen-dccuong.js',
+    'js/mt-eduskills-vn.js',
     'js/static-backend.js',
     'js/ext-backend.js',
     'js/nd-backend.js',
@@ -263,15 +266,18 @@ Câu 1. a) Sai vì $f'(x) = 3x^2 - 6x$. b) Đúng. c) Đúng vì $f(0) = 2$. d) 
   // Mock AI Gateway (`backend.internals.ai`) to inspect vision payloads
   const capturedAiCalls = [];
   backend.internals.ai.status = () => ({ ready: true, provider: 'gemini', model: 'gemini-2.5-flash' });
-  backend.internals.ai.chat = async (opts) => {
+  const routerMockChat = async (opts) => {
     capturedAiCalls.push(opts);
-    if (String(opts.system || '').includes('chuyên gia số hóa đề thi')) {
+    const sys = String(opts.system || '');
+    if (sys.includes('số hóa đề thi')) {
       return {
         model: 'gemini-2.5-flash',
         text: JSON.stringify({
+          examCode: '204',
           title: 'Đề AI Chuẩn Hóa Học Kỳ 1',
           durationMin: 90,
           grade: 12,
+          pedagogyNotes: 'Phạm vi GDPT 2018 HK1: Ch.1 Ứng dụng đạo hàm.',
           questions: [
             {
               type: 'mcq',
@@ -294,17 +300,48 @@ Câu 1. a) Sai vì $f'(x) = 3x^2 - 6x$. b) Đúng. c) Đúng vì $f(0) = 2$. d) 
         }),
       };
     }
+    if (sys.includes('Chuyên gia khảo thí')) {
+      return {
+        model: 'gemini-2.5-flash',
+        text: JSON.stringify({
+          matrix: {
+            title: 'Ma trận Giữa kì 1 Toán 12 chuẩn EduSkills-VN',
+            durationMin: 90,
+            rows: [
+              { lessonCode: 'g12-ung-dung-dao-ham', topic: 'Đơn điệu & Cực trị hàm số', format: 'mcq', pointsEach: 0.25, counts: { 1: 4, 2: 2, 3: 0, 4: 0 } },
+              { lessonCode: 'g12-toa-do-khong-gian', topic: 'Vectơ & Oxyz', format: 'tf', pointsEach: 1.0, counts: { 1: 0, 2: 1, 3: 1, 4: 0 } },
+              { lessonCode: 'g12-ung-dung-dao-ham', topic: 'Bài toán tối ưu thực tiễn', format: 'short', pointsEach: 0.5, counts: { 1: 0, 2: 0, 3: 2, 4: 0 } },
+            ],
+          },
+          analysis: {
+            grade: 12,
+            semester: 'HK1',
+            chapters: ['Ch.1: Ứng dụng đạo hàm', 'Ch.2: Vectơ và Oxyz'],
+            qd764Match: false,
+            levelRatio: { 1: 4, 2: 3, 3: 3, 4: 0 },
+            warnings: ['Ôn giữa kì I Toán 12 đúng ranh giới Ch.1-3, không tràn sang Tích phân.'],
+            teachingTips: ['Nhấn mạnh phân biệt điểm cực trị x0 và giá trị cực trị y0.'],
+          },
+        }),
+      };
+    }
     // Vision Essay Grading response
     return {
       model: 'gemini-2.5-flash',
       text: JSON.stringify({
         fraction: 0.75,
         transcribed: 'Ta có $y\' = 1 - \\frac{4}{x^2} = 0 \\iff x = 2$ (vì $x > 0$). Suy ra $\\min_{(0;+\\infty)} y = y(2) = 4$.',
+        stepBreakdown: [
+          { step: 'ĐKXĐ & Tính đạo hàm', status: 'ok', note: 'Tính đúng $y\' = 1 - 4/x^2$ và tìm $x = 2$.' },
+          { step: 'Bảng biến thiên & Kết luận', status: 'partial', note: 'Thiếu lập bảng biến thiên trên $(0; +\\infty)$.' },
+        ],
         comment: 'Bạn biến đổi đạo hàm và tìm đúng $\\min y = 4$ tại $x = 2$, nhưng chưa lập bảng biến thiên để kết luận chặt chẽ trên $(0; +\\infty)$.',
         errors: ['Thiếu bảng biến thiên hoặc xét dấu $y\'$ trên $(0; +\\infty)$ (-0,25 điểm).'],
+        nextTip: 'Khi tìm GTNN trên khoảng mở $(0; +\\infty)$, luôn kiểm tra dấu của $y\'$ bằng BBT.',
       }),
     };
   };
+  backend.internals.ai.chat = routerMockChat;
 
   // Test 3A: `/api/materials/ai-parse-exam`
   const aiParseRes = await backend.request('POST', '/api/materials/ai-parse-exam', {
@@ -446,6 +483,126 @@ Câu 1. a) Sai vì $f'(x) = 3x^2 - 6x$. b) Đúng. c) Đúng vì $f(0) = 2$. d) 
 
   const finalResult = await backend.request('GET', `/api/attempts/${attId}/result`);
   assert.equal(finalResult.json.attempt.score10, 10, 'After full-credit regrade, total exam score must update to 10/10');
+
+  // ---------------------------------------------------------------------------
+  // 4. EduSkills-VN Integration: Multi-Code Answer Isolation, AI Matrix Analysis & Exam Code Parsing
+  // ---------------------------------------------------------------------------
+  assert.ok(EduSkills.GDPT_2018_MAP[12].hk1.length === 3);
+  assert.equal(EduSkills.QD764_MATH_STRUCTURE.totalQuestions, 22);
+  assert.ok(EduSkills.buildEssayGradingPrompt().includes('AM-GM'));
+
+  const multiCodeKey = `
+BẢNG ĐÁP ÁN CÁC MÃ ĐỀ
+MÃ ĐỀ 101
+PHẦN I: 1A 2B
+PHẦN II: Câu 1. Đ-S-Đ-S
+PHẦN III: Câu 1: 15
+
+MÃ ĐỀ 102
+PHẦN I: 1C 2D
+PHẦN II: Câu 1. S-Đ-S-Đ
+PHẦN III: Câu 1: 42
+`;
+  const isolated102 = Materials.parseQuickAnswerSheet(multiCodeKey, '102');
+  assert.equal(isolated102.mcqAnswers[1], 2, 'Code 102 Q1 must be C (2), not A (0) from Code 101');
+  assert.equal(isolated102.mcqAnswers[2], 3, 'Code 102 Q2 must be D (3)');
+  assert.deepEqual(isolated102.tfAnswers[1], [false, true, false, true]);
+  assert.equal(isolated102.shortAnswers[1], '42');
+
+  const multiExamText = `
+TRƯỜNG THPT NGUYỄN DU
+ĐỀ THI THỬ GIỮA KÌ 1 TOÁN 12
+Mã đề: 0102
+Thời gian làm bài: 60 phút
+PHẦN I.
+Câu 1. Đạo hàm của $x^2$ là: A. $x$  B. $2$  C. $2x$  D. $x^3$
+Câu 2. Giá trị $\\ln e$ bằng: A. $0$  B. $e$  C. $2$  D. $1$
+PHẦN II.
+Câu 1. Xét $f(x)=x^2$: a) $f(0)=1$. b) $f'(x)=2x$. c) $f(-1)=0$. d) $f(2)=4$.
+PHẦN III.
+Câu 1. Tính $6 \\times 7$.
+`;
+  const parsedMulti = Materials.parseExamOrOutlineText(multiExamText, {
+    extraAnswerKeyText: multiCodeKey,
+  });
+  assert.equal(parsedMulti.examCode, '0102');
+  assert.equal(parsedMulti.questions[0].correct, 2, '0102 must match Mã đề 102 Q1=C');
+  assert.equal(parsedMulti.questions[1].correct, 3, '0102 must match Mã đề 102 Q2=D');
+  assert.equal(parsedMulti.questions[3].answer, '42', '0102 must match Mã đề 102 Short Q1=42');
+
+  // Test `/api/materials/ai-parse-exam` returns examCode + pedagogyNotes
+  backend.internals.ai.chat = routerMockChat;
+  const aiParseCodeRes = await backend.request('POST', '/api/materials/ai-parse-exam', {
+    rawText: 'Mã đề: 204\nCâu 1. Đạo hàm x^3...',
+    examCode: '204',
+    grade: 12,
+  });
+  assert.equal(aiParseCodeRes.status, 200);
+  assert.equal(aiParseCodeRes.json.examCode, '204');
+  assert.ok(aiParseCodeRes.json.pedagogyNotes.includes('GDPT 2018'));
+
+  // Test `/api/materials/ai-parse-matrix` with image matrix capture
+  const matAiRes = await backend.request('POST', '/api/materials/ai-parse-matrix', {
+    rawText: 'Chuyên đề Đạo hàm | Phần I | 4 | 2 | 0 | 0 | 0.25',
+    images: [{ mime: 'image/png', base64: fakeHandwrittenPage1 }],
+    grade: 12,
+    title: 'Ma trận test',
+  });
+  assert.equal(matAiRes.status, 200, JSON.stringify(matAiRes.json));
+  assert.equal(matAiRes.json.matrix.rows.length, 3);
+  assert.equal(matAiRes.json.analysis.semester, 'HK1');
+  assert.ok(matAiRes.json.analysis.warnings.length >= 1);
+
+  // ---------------------------------------------------------------------------
+  // 5. Standalone Per-Question Photo Essay Grading (`/api/nd/ai-grade-standalone`)
+  // ---------------------------------------------------------------------------
+  const emptyStandalone = await backend.request('POST', '/api/nd/ai-grade-standalone', {
+    questionNo: 1,
+    maxPoints: 2.0,
+    stem: 'Giải phương trình $x^2 - 5x + 6 = 0$.',
+    answerText: '',
+    studentImages: [],
+  });
+  assert.equal(emptyStandalone.status, 400, 'Must reject standalone essay grade when neither photo nor text is provided');
+
+  backend.internals.ai.chat = async (opts) => {
+    capturedAiCalls.push(opts);
+    return {
+      model: 'gemini-2.5-flash',
+      text: JSON.stringify({
+        fraction: 0.75,
+        transcribed: '$y\' = 1 - \\frac{4}{x^2} = 0 \\iff x = 2$',
+        stepBreakdown: [
+          { step: 'Tính đạo hàm & nghiệm', status: 'ok', note: 'Đúng hoàn toàn.' },
+          { step: 'Lập BBT & kết luận', status: 'partial', note: 'Thiếu BBT.' },
+        ],
+        comment: 'Làm đúng hướng, cần bổ sung bảng biến thiên.',
+        errors: ['Thiếu bảng biến thiên (-0,5đ).'],
+        nextTip: 'Kiểm tra dấu đạo hàm trên từng khoảng.',
+      }),
+    };
+  };
+
+  capturedAiCalls.length = 0;
+  const standaloneRes = await backend.request('POST', '/api/nd/ai-grade-standalone', {
+    questionNo: 2,
+    maxPoints: 2.0,
+    stem: '',
+    promptImages: [{ mime: 'image/png', base64: fakeHandwrittenPage1 }],
+    answerText: '',
+    studentImages: [
+      { mime: 'image/png', base64: fakeHandwrittenPage1 },
+      { mime: 'image/png', base64: fakeHandwrittenPage2 },
+    ],
+  });
+  assert.equal(standaloneRes.status, 200, JSON.stringify(standaloneRes.json));
+  assert.equal(standaloneRes.json.questionNo, 2);
+  assert.equal(standaloneRes.json.score, 1.5, '0.75 * 2.0 points = 1.5 points');
+  assert.equal(standaloneRes.json.maxPoints, 2.0);
+  assert.equal(standaloneRes.json.stepBreakdown.length, 2);
+  assert.ok(standaloneRes.json.nextTip.includes('đạo hàm'));
+  assert.equal(capturedAiCalls.length, 1);
+  assert.ok(capturedAiCalls[0].messages.every((m) => !m.images || m.images.length <= 2));
 }
 
 console.log('ALL EXAM UPLOAD & ESSAY AI GRADING TESTS PASSED!');

@@ -1,7 +1,25 @@
 (function () {
   'use strict';
   var h = App.h;
-  var QUICK = [['hint', 'Gợi ý từng bước'], ['concept', 'Giải thích khái niệm'], ['ocr', 'Đọc đề từ ảnh'], ['zero', 'Mất gốc: từ con số 0'], ['standard', 'Lời giải chuẩn'], ['quick', 'Giải nhanh'], ['multi', 'Nhiều phương pháp'], ['error', 'Phân tích lỗi sai'], ['verify', 'Kiểm tra đáp án'], ['similar', 'Tự luyện (câu tương tự)'], ['casio', 'Hướng dẫn bấm Casio'], ['explain_step', 'Giải thích bước này']];
+  var QUICK = [['hint', 'Gợi ý từng bước'], ['concept', 'Giải thích khái niệm'], ['trap_matrix', 'Ma trận bẫy & ôn chương'], ['ocr', 'Đọc đề từ ảnh'], ['zero', 'Mất gốc: từ con số 0'], ['standard', 'Lời giải chuẩn'], ['quick', 'Giải nhanh'], ['multi', 'Nhiều phương pháp'], ['error', 'Phân tích lỗi sai'], ['verify', 'Kiểm tra đáp án'], ['similar', 'Tự luyện (câu tương tự)'], ['casio', 'Hướng dẫn bấm Casio'], ['explain_step', 'Giải thích bước này']];
+
+  function fmtNum(n) {
+    return String(Math.round((Number(n) || 0) * 100) / 100).replace('.', ',');
+  }
+
+  function compressStandalonePhoto(file) {
+    if (App.compressPhotoFile) return App.compressPhotoFile(file, 1400, 0.82);
+    return new Promise(function (resolve, reject) {
+      var rd = new FileReader();
+      rd.onload = function () {
+        var s = String(rd.result || '');
+        var idx = s.indexOf(',');
+        resolve({ mime: file.type || 'image/jpeg', base64: idx >= 0 ? s.slice(idx + 1) : s, dataUrl: s });
+      };
+      rd.onerror = function () { reject(new Error('Không đọc được ảnh.')); };
+      rd.readAsDataURL(file);
+    });
+  }
 
   function badge(meta) {
     if (!meta) return null; var out = h('div', { class: 'row', style: { marginTop: '6px' } });
@@ -19,8 +37,27 @@
     return Promise.all(tasks).then(function (rr) {
       var convs = rr[0].conversations; var ctxQ = rr[1];
       var root = h('div');
-      if (!u && App.authNoticeBanner) root.appendChild(App.authNoticeBanner('Bạn đang xem giao diện Gia sư AI. Đăng nhập hoặc đăng ký để hỏi bài, gửi ảnh đề bài và lưu lịch sử trò chuyện.', '/tutor'));
-      root.appendChild(h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Gia sư AI'), h('p', { class: 'muted' }, 'Giải từng bước từ con số 0, hướng dẫn Casio, kiểm tra bài làm.'))));
+      if (!u && App.authNoticeBanner) root.appendChild(App.authNoticeBanner('Bạn đang xem giao diện Gia sư AI & Chấm tự luận. Đăng nhập hoặc đăng ký để hỏi bài, gửi ảnh đề bài và chấm bài tự luận từng câu.', '/tutor'));
+      root.appendChild(h('div', { class: 'page-head' },
+        h('div', null,
+          h('h1', null, 'Gia sư AI & Chấm tự luận'),
+          h('p', { class: 'muted' }, 'Giải từng bước chuẩn EduSkills-VN, phân tích ma trận bẫy, hoặc chụp ảnh bài tự luận theo từng câu để AI chấm điểm ngay.')
+        )
+      ));
+
+      var activeMode = (q.tab === 'essay-grade' || q.mode === 'essay') ? 'essay-grade' : 'chat';
+      var chatWrap = h('div', { hidden: activeMode !== 'chat' });
+      var essayWrap = h('div', { hidden: activeMode !== 'essay-grade' });
+
+      var modeSeg = App.seg([
+        ['chat', 'Gia sư AI (EduSkills-VN)'],
+        ['essay-grade', 'Chấm tự luận từng câu (Chụp ảnh)']
+      ], activeMode, function (m) {
+        activeMode = m;
+        chatWrap.hidden = m !== 'chat';
+        essayWrap.hidden = m !== 'essay-grade';
+      }, 'Chọn chế độ Gia sư AI');
+      root.appendChild(h('div', { style: { marginBottom: '14px' } }, modeSeg));
       var state = { conversationId: null, history: [], images: [], busy: false };
       if (!ai || !ai.ready) {
         var ms = window.MTAi && window.MTAi.state ? window.MTAi.state() : null;
@@ -82,7 +119,7 @@
           ta.value = ''; grow(); state.images = []; file.value = ''; imgInfo.textContent = '';
         }).catch(function (e) { wait.remove(); var box = h('div', { class: 'alert bad', role: 'alert', style: { alignSelf: 'stretch' } }, h('b', null, e.status === 0 ? 'Mất kết nối. ' : 'Gia sư chưa trả lời được. '), e.message, h('div', { style: { marginTop: '10px' } }, h('button', { class: 'btn sm', type: 'button', onclick: function () { box.remove(); send(action); } }, App.icon('refresh'), 'Thử lại'))); chat.appendChild(box); chat.scrollTop = chat.scrollHeight; }).then(function () { state.busy = false; buttons.forEach(function (b) { b.disabled = false; }); });
       }
-      var PRIMARY_KEYS = ['hint', 'zero', 'error', 'casio'];
+      var PRIMARY_KEYS = ['hint', 'zero', 'error', 'trap_matrix', 'casio'];
       var quick = h('div', { class: 'quick' });
       QUICK.filter(function (x) { return PRIMARY_KEYS.indexOf(x[0]) >= 0; }).forEach(function (x) {
         var b = h('button', { class: 'btn', type: 'button', onclick: function () { send(x[0]); } }, x[1]);
@@ -105,7 +142,287 @@
       } }, c.title)); });
       if (convs.length) hist.appendChild(h('button', { class: 'btn sm bad', onclick: function () { App.modal('Xóa toàn bộ lịch sử?', h('p', null, 'Không thể khôi phục.'), [{ label: 'Hủy' }, { label: 'Xóa', cls: 'bad', onclick: function (c) { App.api('DELETE', '/api/me/history').then(function () { c(); App.render(); }); } }]); } }, 'Xóa lịch sử'));
       side.appendChild(hist);
-      var two = h('div', { class: 'exam-layout tutor-l' }, main, side); root.appendChild(two);
+      var two = h('div', { class: 'exam-layout tutor-l' }, main, side);
+      chatWrap.appendChild(two);
+      root.appendChild(chatWrap);
+      root.appendChild(essayWrap);
+
+      // =====================================================================
+      // CHẾ ĐỘ 2: CHẤM TỰ LUẬN THEO TỪNG CÂU (CHỤP ẢNH BÀI LÀM VIẾT TAY)
+      // =====================================================================
+      var essayItems = [{ no: 1, maxPoints: 1.0, stem: '', promptImages: [], answerText: '', studentImages: [], result: null, busy: false, error: '' }];
+      var essaySummaryEl = h('div', { class: 'card row sp', style: { marginBottom: '12px', gap: '10px', flexWrap: 'wrap' } });
+      var essayListEl = h('div', { class: 'col', style: { gap: '14px' } });
+      essayWrap.appendChild(essaySummaryEl);
+      essayWrap.appendChild(essayListEl);
+
+      function gradeOneEssayItem(item) {
+        if (App.requireAuth && !App.requireAuth('Đăng nhập hoặc đăng ký để sử dụng Gia sư AI chấm ảnh tự luận.', '/tutor?tab=essay-grade')) return Promise.resolve();
+        if (!item.studentImages.length && item.answerText.trim().length < 2) {
+          App.toast('Câu ' + item.no + ': Hãy chụp hoặc chọn ít nhất 1 ảnh bài làm trước khi chấm.', 'err');
+          return Promise.resolve();
+        }
+        item.busy = true;
+        item.error = '';
+        renderEssayStudio();
+        return App.post('/api/nd/ai-grade-standalone', {
+          questionNo: item.no,
+          maxPoints: item.maxPoints,
+          stem: item.stem,
+          promptImages: item.promptImages.map(function (im) { return { mime: im.mime, base64: im.base64 }; }),
+          answerText: item.answerText,
+          studentImages: item.studentImages.map(function (im) { return { mime: im.mime, base64: im.base64 }; })
+        }).then(function (res) {
+          item.busy = false;
+          item.result = res;
+          renderEssayStudio();
+          App.toast('Đã chấm xong Câu ' + item.no + ': ' + fmtNum(res.score) + '/' + fmtNum(res.maxPoints) + ' điểm!', 'ok');
+        }).catch(function (err) {
+          item.busy = false;
+          item.error = (err && err.message) || 'Không chấm được câu này.';
+          renderEssayStudio();
+          App.toast(item.error, 'err');
+        });
+      }
+
+      function renderEssayStudio() {
+        App.clear(essaySummaryEl);
+        App.clear(essayListEl);
+
+        var totalMax = essayItems.reduce(function (s, it) { return s + (Number(it.maxPoints) || 1); }, 0);
+        var gradedItems = essayItems.filter(function (it) { return !!it.result; });
+        var totalScore = gradedItems.reduce(function (s, it) { return s + (Number(it.result.score) || 0); }, 0);
+        var readyCount = essayItems.filter(function (it) { return it.studentImages.length > 0 || it.answerText.trim().length >= 2; }).length;
+
+        essaySummaryEl.appendChild(h('div', { class: 'col', style: { gap: '2px' } },
+          h('b', null, 'Chấm tự luận từng câu bằng ảnh chụp (' + gradedItems.length + '/' + essayItems.length + ' câu đã chấm)'),
+          h('span', { class: 'small muted' }, 'Tổng điểm hiện tại: ' + fmtNum(totalScore) + ' / ' + fmtNum(totalMax) + ' điểm · Chỉ cần chụp ảnh bài viết tay cho từng câu (hỗ trợ tối đa 2 trang/câu).')
+        ));
+        essaySummaryEl.appendChild(h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
+          h('button', {
+            type: 'button',
+            class: 'btn sm',
+            onclick: function () {
+              essayItems.push({ no: essayItems.length + 1, maxPoints: 1.0, stem: '', promptImages: [], answerText: '', studentImages: [], result: null, busy: false, error: '' });
+              renderEssayStudio();
+            }
+          }, App.icon('plus'), 'Thêm câu tự luận'),
+          h('button', {
+            type: 'button',
+            class: 'btn sm pri',
+            disabled: readyCount === 0 || null,
+            onclick: function () {
+              var queue = essayItems.filter(function (it) { return it.studentImages.length > 0 || it.answerText.trim().length >= 2; });
+              var ch = Promise.resolve();
+              queue.forEach(function (it) { ch = ch.then(function () { return gradeOneEssayItem(it); }); });
+            }
+          }, App.icon('sparkles'), 'Chấm tất cả câu đã có ảnh (' + readyCount + ')')
+        ));
+
+        var isCoarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+
+        essayItems.forEach(function (item, idx) {
+          item.no = idx + 1;
+          var card = h('section', { class: 'card col', style: { gap: '12px' } });
+
+          var ptsSel = h('select', {
+            'aria-label': 'Điểm tối đa Câu ' + item.no,
+            style: { width: 'auto', minHeight: '36px' },
+            onchange: function () { item.maxPoints = Number(ptsSel.value) || 1.0; renderEssayStudio(); }
+          }, [0.5, 0.75, 1.0, 1.5, 2.0, 2.5, 3.0].map(function (v) {
+            return h('option', { value: v, selected: Math.abs(item.maxPoints - v) < 0.01 || null }, 'Thang ' + fmtNum(v) + ' điểm');
+          }));
+
+          card.appendChild(h('div', { class: 'row sp', style: { gap: '8px', flexWrap: 'wrap' } },
+            h('div', { class: 'row', style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap' } },
+              h('h3', { style: { margin: 0 } }, 'Câu ' + item.no),
+              ptsSel,
+              item.result ? h('span', { class: 'tag ' + (item.result.fraction >= 0.5 ? 'ok' : 'warn') }, fmtNum(item.result.score) + ' / ' + fmtNum(item.result.maxPoints) + 'đ (' + Math.round(item.result.fraction * 100) + '%)') : null
+            ),
+            essayItems.length > 1 ? h('button', {
+              type: 'button',
+              class: 'btn sm',
+              onclick: function () {
+                essayItems.splice(idx, 1);
+                renderEssayStudio();
+              }
+            }, App.icon('x'), 'Xóa câu') : null
+          ));
+
+          // Ảnh & văn bản đề bài (tùy chọn)
+          var promptTa = h('textarea', {
+            rows: 2,
+            value: item.stem,
+            placeholder: 'Dán/nhập đề bài Câu ' + item.no + ' (hoặc chụp ảnh đề bài bên cạnh nếu không muốn gõ)…',
+            oninput: function () { item.stem = promptTa.value; }
+          });
+          var promptCamInp = h('input', { type: 'file', accept: 'image/*', capture: 'environment', style: { display: 'none' } });
+          var promptFileInp = h('input', { type: 'file', accept: 'image/*', style: { display: 'none' } });
+          function handlePromptFiles(fl) {
+            var arr = Array.prototype.slice.call(fl || []).slice(0, 1);
+            if (!arr.length) return;
+            compressStandalonePhoto(arr[0]).then(function (p) {
+              item.promptImages = [p];
+              renderEssayStudio();
+            }).catch(function (e) { App.toast(e.message, 'err'); });
+          }
+          promptCamInp.addEventListener('change', function () { handlePromptFiles(promptCamInp.files); promptCamInp.value = ''; });
+          promptFileInp.addEventListener('change', function () { handlePromptFiles(promptFileInp.files); promptFileInp.value = ''; });
+
+          var promptThumbBox = h('div', { class: 'essay-thumbs', hidden: item.promptImages.length === 0 });
+          item.promptImages.forEach(function (im, pi) {
+            var src = im.dataUrl || ('data:' + (im.mime || 'image/jpeg') + ';base64,' + im.base64);
+            promptThumbBox.appendChild(h('div', { class: 'essay-thumb-card' },
+              h('img', { src: src, alt: 'Đề câu ' + item.no, onclick: function () { App.openImageZoomModal && App.openImageZoomModal(src, 'Ảnh đề Câu ' + item.no); } }),
+              h('div', { class: 'essay-thumb-bar' },
+                h('span', null, 'Đề #' + (pi + 1)),
+                h('button', { type: 'button', class: 'essay-thumb-rm', onclick: function () { item.promptImages.splice(pi, 1); renderEssayStudio(); } }, App.icon('x'))
+              )
+            ));
+          });
+
+          card.appendChild(h('div', { class: 'col', style: { gap: '6px' } },
+            h('div', { class: 'row sp', style: { gap: '8px', flexWrap: 'wrap' } },
+              h('span', { class: 'small muted', style: { fontWeight: 600 } }, 'Đề bài câu ' + item.no + ' (gõ chữ hoặc chụp ảnh đề)'),
+              h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap' } },
+                h('button', { type: 'button', class: 'btn sm', onclick: function () { promptFileInp.click(); } }, App.icon('image'), 'Ảnh đề bài'),
+                promptCamInp, promptFileInp
+              )
+            ),
+            promptTa,
+            promptThumbBox
+          ));
+
+          // Ảnh bài làm tự luận viết tay (trọng tâm)
+          var stuCamInp = h('input', { type: 'file', accept: 'image/*', capture: 'environment', style: { display: 'none' } });
+          var stuGalInp = h('input', { type: 'file', accept: 'image/*', multiple: true, style: { display: 'none' } });
+          function handleStuFiles(fl) {
+            var arr = Array.prototype.slice.call(fl || []).slice(0, 2);
+            if (!arr.length) return;
+            Promise.all(arr.map(compressStandalonePhoto)).then(function (list) {
+              list.forEach(function (p) {
+                if (item.studentImages.length >= 2) item.studentImages[1] = p;
+                else item.studentImages.push(p);
+              });
+              renderEssayStudio();
+              App.toast('Đã gắn ảnh bài làm Câu ' + item.no + '!', 'ok');
+            }).catch(function (e) { App.toast(e.message, 'err'); });
+          }
+          stuCamInp.addEventListener('change', function () { handleStuFiles(stuCamInp.files); stuCamInp.value = ''; });
+          stuGalInp.addEventListener('change', function () { handleStuFiles(stuGalInp.files); stuGalInp.value = ''; });
+
+          var stuThumbs = h('div', { class: 'essay-thumbs', hidden: item.studentImages.length === 0 });
+          item.studentImages.forEach(function (im, si) {
+            var src = im.dataUrl || ('data:' + (im.mime || 'image/jpeg') + ';base64,' + im.base64);
+            stuThumbs.appendChild(h('div', { class: 'essay-thumb-card' },
+              h('img', { src: src, alt: 'Bài làm Câu ' + item.no + ' trang ' + (si + 1), onclick: function () { App.openImageZoomModal && App.openImageZoomModal(src, 'Bài làm Câu ' + item.no + ' · Trang ' + (si + 1)); } }),
+              h('div', { class: 'essay-thumb-bar' },
+                h('span', null, 'Trang ' + (si + 1)),
+                h('button', { type: 'button', class: 'essay-thumb-rm', onclick: function () { item.studentImages.splice(si, 1); renderEssayStudio(); } }, App.icon('x'))
+              )
+            ));
+          });
+
+          var noteTa = h('textarea', {
+            rows: 2,
+            value: item.answerText,
+            placeholder: 'Ghi chú bổ sung nếu cần (không bắt buộc khi đã chụp ảnh vở)…',
+            oninput: function () { item.answerText = noteTa.value; }
+          });
+
+          card.appendChild(h('div', { class: 'essay-photo-box' },
+            h('div', { class: 'row sp', style: { gap: '8px', flexWrap: 'wrap' } },
+              h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
+                h('button', {
+                  type: 'button',
+                  class: 'btn sm pri',
+                  onclick: function () {
+                    if (isCoarse || !App.openCameraCaptureModal) stuCamInp.click();
+                    else App.openCameraCaptureModal(function (p) {
+                      if (item.studentImages.length >= 2) item.studentImages[1] = p;
+                      else item.studentImages.push(p);
+                      renderEssayStudio();
+                      App.toast('Đã chụp ảnh bài làm Câu ' + item.no + '!', 'ok');
+                    }, stuCamInp);
+                  }
+                }, App.icon('camera'), 'Chụp ảnh bài làm Câu ' + item.no),
+                h('button', { type: 'button', class: 'btn sm', onclick: function () { stuGalInp.click(); } }, App.icon('image'), 'Chọn ảnh từ máy (tối đa 2 trang)'),
+                stuCamInp, stuGalInp
+              ),
+              h('span', { class: 'small muted' }, 'Hoặc dán ảnh Ctrl+V thẳng vào thẻ câu này')
+            ),
+            stuThumbs
+          ));
+          card.appendChild(noteTa);
+
+          card.addEventListener('paste', function (ev) {
+            var items = ev.clipboardData && ev.clipboardData.items;
+            if (!items) return;
+            var imgFiles = [];
+            for (var pi = 0; pi < items.length; pi++) {
+              if (items[pi].type && items[pi].type.indexOf('image/') === 0) {
+                var blob = items[pi].getAsFile();
+                if (blob) imgFiles.push(blob);
+              }
+            }
+            if (imgFiles.length) {
+              ev.preventDefault();
+              handleStuFiles(imgFiles);
+            }
+          });
+
+          card.appendChild(h('div', { class: 'row sp', style: { gap: '8px', flexWrap: 'wrap' } },
+            h('button', {
+              type: 'button',
+              class: 'btn pri',
+              disabled: item.busy || null,
+              onclick: function () { gradeOneEssayItem(item); }
+            }, App.icon('sparkles'), item.busy ? ('Đang chấm Câu ' + item.no + '…') : ('Chấm Câu ' + item.no + ' bằng AI'))
+          ));
+
+          if (item.error) {
+            card.appendChild(h('div', { class: 'alert bad', role: 'alert' }, item.error));
+          }
+
+          if (item.result) {
+            var g = item.result;
+            card.appendChild(h('div', { class: 'alert ' + (g.fraction >= 0.5 ? 'good' : 'warn'), 'aria-live': 'polite' },
+              h('div', { class: 'row sp', style: { gap: '8px', flexWrap: 'wrap' } },
+                h('b', null, 'Kết quả AI chấm Câu ' + item.no + ': ' + fmtNum(g.score) + ' / ' + fmtNum(g.maxPoints) + ' điểm (' + Math.round(g.fraction * 100) + '%)'),
+                h('span', { class: 'small muted' }, g.model || 'gemini')
+              ),
+              g.transcribed ? h('div', { class: 'essay-ai-read' }, h('b', null, 'Đọc từ ảnh bài làm: '), App.mdInline(g.transcribed)) : null,
+              (Array.isArray(g.stepBreakdown) && g.stepBreakdown.length) ? h('ul', { class: 'small', style: { margin: '6px 0 0 0', listStyle: 'none', paddingLeft: 0 } }, g.stepBreakdown.map(function (st) {
+                var bt = st.status === 'ok' ? 'Đạt' : st.status === 'partial' ? 'Thiếu ý' : 'Sai';
+                var bc = st.status === 'ok' ? 'ok' : st.status === 'partial' ? 'warn' : 'bad';
+                return h('li', { style: { marginBottom: '4px' } }, h('span', { class: 'tag ' + bc, style: { marginRight: '6px' } }, bt), h('b', null, (st.step || 'Bước') + ': '), App.mdInline(st.note || ''));
+              })) : null,
+              g.comment ? h('div', { style: { marginTop: '6px' } }, App.mdInline(g.comment)) : null,
+              (g.errors && g.errors.length) ? h('ul', { class: 'small', style: { margin: '6px 0 0 18px' } }, g.errors.map(function (er) { return h('li', null, App.mdInline(er)); })) : null,
+              g.nextTip ? h('div', { class: 'small', style: { marginTop: '6px', paddingTop: '6px', borderTop: '1px dashed var(--line)' } }, h('b', null, 'Mẹo EduSkills-VN: '), App.mdInline(g.nextTip)) : null,
+              h('div', { class: 'row', style: { gap: '8px', marginTop: '8px', flexWrap: 'wrap' } },
+                h('button', {
+                  type: 'button',
+                  class: 'btn sm',
+                  onclick: function () {
+                    activeMode = 'chat';
+                    modeSeg.querySelectorAll('button').forEach(function (b, bi) { b.setAttribute('aria-pressed', String(bi === 0)); });
+                    chatWrap.hidden = false;
+                    essayWrap.hidden = true;
+                    ta.value = 'Giảng lại giúp em Câu ' + item.no + ':\n' + (item.stem || g.transcribed || '(Xem bài làm vừa chấm)') + '\nNhận xét lỗi vừa rồi: ' + (g.comment || '');
+                    grow();
+                    ta.focus();
+                  }
+                }, App.icon('bulb'), 'Hỏi Gia sư giảng lại câu này')
+              )
+            ));
+          }
+
+          essayListEl.appendChild(card);
+        });
+      }
+      renderEssayStudio();
+
       if (q.action && qid && ai && ai.ready) setTimeout(function () { send(q.action); }, 100);
       return root;
     });

@@ -278,9 +278,9 @@
         var curText = (ans && ans.text) || '';
         var curImgs = (ans && Array.isArray(ans.images)) ? ans.images.slice(0, 2) : [];
         var inpEs = h('textarea', {
-          'aria-label': 'Bài làm tự luận',
-          rows: 4,
-          placeholder: opts.readOnly ? 'Không có phần gõ chữ.' : 'Viết lời giải tự luận tại đây (hoặc chụp / tải ảnh trang vở viết tay bên dưới để Gia sư AI chấm điểm)…'
+          'aria-label': 'Ghi chú hoặc lời giải tự luận bổ sung',
+          rows: 2,
+          placeholder: opts.readOnly ? 'Không có phần gõ chữ.' : 'Ghi chú thêm nếu cần (không bắt buộc nếu đã chụp ảnh rõ nét bài làm phía trên)…'
         });
         inpEs.value = curText;
         if (opts.readOnly) inpEs.disabled = true;
@@ -396,12 +396,12 @@
             }
           });
 
-          if (curText || !opts.readOnly) area.appendChild(inpEs);
           area.appendChild(photoBox);
+          if (curText || !opts.readOnly) area.appendChild(inpEs);
         } else {
+          area.appendChild(thumbsHost);
           if (curText) area.appendChild(inpEs);
           else if (!curImgs.length) area.appendChild(h('div', { class: 'small muted' }, '(Chưa nộp nội dung hoặc ảnh bài làm tự luận)'));
-          area.appendChild(thumbsHost);
         }
         renderEssayThumbs();
       } else {
