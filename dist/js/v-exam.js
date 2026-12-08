@@ -378,11 +378,14 @@
       var guard = function (e) { if (!submitted) { e.preventDefault(); e.returnValue = ''; } };
       window.addEventListener('beforeunload', guard); App.onLeave(function () { window.removeEventListener('beforeunload', guard); closeList(true); });
 
+      var pendingSaves = {};
       function save(qid) {
         status.textContent = 'Đang lưu…'; status.style.color = ''; var body = { questionId: qid, answer: answers[qid] === null ? undefined : answers[qid], flagged: flags[qid] };
-        return App.api('PUT', '/api/attempts/' + p.id + '/answer', body).then(function () { delete dirty[qid]; status.textContent = 'Đã lưu ' + new Date().toLocaleTimeString('vi-VN'); status.style.color = ''; }).catch(function (e) {
+        var req = App.api('PUT', '/api/attempts/' + p.id + '/answer', body).then(function () { delete dirty[qid]; status.textContent = 'Đã lưu ' + new Date().toLocaleTimeString('vi-VN'); status.style.color = ''; }).catch(function (e) {
           dirty[qid] = true; status.textContent = 'Lưu thất bại – sẽ tự thử lại'; status.style.color = 'var(--bad)'; if (e.status === 409) { App.toast(e.message, 'err'); App.go('#/result/' + p.id); }
         });
+        pendingSaves[qid] = req;
+        return req;
       }
       var retry = setInterval(function () { Object.keys(dirty).forEach(function (q) { save(Number(q)); }); }, 5000); App.onLeave(function () { clearInterval(retry); });
       var nAns = 0;
@@ -411,8 +414,43 @@
         updateGrid(); window.scrollTo(0, 0);
       }
       function doSubmit() {
-        submitted = true; Object.keys(dirty).forEach(function (q) { save(Number(q)); });
-        return App.post('/api/attempts/' + p.id + '/submit').then(function () { App.toast('Đã nộp bài', 'ok'); App.go('#/result/' + p.id); }).catch(function (e) { submitted = false; App.toast(e.message, 'err'); });
+        submitted = true;
+        clearInterval(retry);
+        Object.keys(dirty).forEach(function (q) { save(Number(q)); });
+        var waitSaves = Object.keys(pendingSaves).map(function (k) { return pendingSaves[k]; });
+        return Promise.all(waitSaves)
+          .then(function () { return App.post('/api/attempts/' + p.id + '/submit'); })
+          .then(async function () {
+            var essayItems = items.filter(function (it) { return it.question && it.question.type === 'essay'; });
+            if (essayItems.length) {
+              var progMsg = h('div', { class: 'small' }, 'Đang gửi ' + essayItems.length + ' câu tự luận cho Gia sư AI chấm điểm chính xác…');
+              var progBarWait = h('div', { class: 'bar' }, h('i', { style: { width: '10%' } }));
+              var progDetail = h('div', { class: 'small muted' }, 'Hệ thống đang đọc chữ viết & ảnh bài làm tự luận để cộng điểm trực tiếp vào tổng kết.');
+              var closeWait = App.modal('Đang chấm tự luận bằng Gia sư AI', h('div', { class: 'col', style: { gap: '10px' } }, progMsg, progBarWait, progDetail), []);
+              var gradedOk = 0;
+              for (var ei = 0; ei < essayItems.length; ei++) {
+                var eIt = essayItems[ei];
+                progMsg.textContent = 'Đang chấm Câu ' + eIt.position + ' (' + (ei + 1) + '/' + essayItems.length + ')…';
+                progBarWait.firstChild.style.width = Math.round(((ei + 0.5) / essayItems.length) * 100) + '%';
+                try {
+                  await App.post('/api/nd/ai-grade', { attemptId: p.id, questionId: eIt.question.id });
+                  gradedOk++;
+                } catch (_) {}
+              }
+              progBarWait.firstChild.style.width = '100%';
+              closeWait();
+              App.toast(
+                gradedOk === essayItems.length
+                  ? ('Đã nộp bài & AI chấm xong ' + gradedOk + '/' + essayItems.length + ' câu tự luận — tổng điểm đã cập nhật!')
+                  : ('Đã nộp bài (' + gradedOk + '/' + essayItems.length + ' câu tự luận đã được AI chấm; câu còn lại xem trên Kết quả).'),
+                gradedOk > 0 ? 'ok' : 'warn'
+              );
+            } else {
+              App.toast('Đã nộp bài', 'ok');
+            }
+            App.go('#/result/' + p.id);
+          })
+          .catch(function (e) { submitted = false; App.toast(e.message, 'err'); });
       }
       function submit() {
         closeList();
@@ -481,7 +519,7 @@
         h('div', { class: 'card' }, h('div', { class: 'muted small' }, 'Chế độ'), h('div', { class: 'stat', style: { fontSize: '1.2rem' } }, a.mode === 'strict' ? 'Thi nghiêm túc' : 'Luyện tập')));
       root.appendChild(sum);
       if (a.status === 'expired') root.appendChild(h('div', { class: 'alert warn' }, 'Bài được nộp tự động do hết giờ.'));
-      var pendNote = r.pendingSelfGrade ? h('div', { class: 'alert warn' }, 'Có ' + r.pendingSelfGrade + ' câu tự luận cần tự chấm; điểm chưa tính các câu này.') : null;
+      var pendNote = r.pendingSelfGrade ? h('div', { class: 'alert warn' }, 'Gia sư AI đang chấm ' + r.pendingSelfGrade + ' câu tự luận để cập nhật tổng điểm chính xác…') : null;
       if (pendNote) root.appendChild(pendNote);
       var wrong = r.wrongQuestionIds.length;
       var acts = h('div', { class: 'row', style: { margin: '14px 0', flexWrap: 'wrap', gap: '8px' } });
@@ -553,6 +591,12 @@
             else pendNote.remove();
           }
           if (window.MTScores) MTScores.push(r2).catch(function () {});
+          if (window.MTPlatform && window.MTPlatform.materialsRepo) {
+            try {
+              var lrn2 = window.MTPlatform.currentLearner();
+              window.MTPlatform.materialsRepo.recordAttemptFromResult(lrn2.uid, lrn2.name, r2).catch(function () {});
+            } catch (_) {}
+          }
         }).catch(function () {});
       }
 
@@ -762,6 +806,12 @@
             else pendNote.remove();
           }
           if (window.MTScores) MTScores.push(r2).catch(function () {});
+          if (window.MTPlatform && window.MTPlatform.materialsRepo) {
+            try {
+              var lrn3 = window.MTPlatform.currentLearner();
+              window.MTPlatform.materialsRepo.recordAttemptFromResult(lrn3.uid, lrn3.name, r2).catch(function () {});
+            } catch (_) {}
+          }
           App.toast('Đã cập nhật tổng điểm sau khi AI chấm tự luận', 'ok');
         }).catch(function () {});
       });

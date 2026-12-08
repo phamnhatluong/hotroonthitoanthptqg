@@ -12,6 +12,9 @@
   function cleanTex(tex) {
     return String(tex == null ? '' : tex)
       .replace(/−/g, '-')
+      .replace(/∖/g, '\\setminus ')
+      .replace(/(\S)\s*\\\\\{([^{}]+)\\\}/g, '$1 \\setminus \\{$2\\}')
+      .replace(/\\mathbb\{([A-Z])\}\s*\\\\\s*(?=\\?\{|[A-Z])/g, '\\mathbb{$1} \\setminus ')
       .replace(/×/g, '\\times ')
       .replace(/≤/g, '\\le ')
       .replace(/≥/g, '\\ge ')
@@ -51,8 +54,97 @@
   var RE_BARE_CMD = /\\(?:frac|dfrac|tfrac|sqrt|overrightarrow|overleftarrow|widehat|overline|underline|vec|bar|hat|tilde|mathbb|mathcal|mathbf|mathrm|text|textrm|textit|lim|int|sum|prod)(?:\s*\[[^\]\n]*\])?(?:\s*(?:_\{[^{}]+\}|\^\{[^{}]+\}))*(?:\s*\{[^{}]*\})+/g;
   var RE_BARE_SYM = /(?:[+\-−]{1,2}\s*)?\\infty(?:\s*∞)*|\\(?:le|leq|ge|geq|ne|neq|approx|equiv|pm|mp|times|cdot|div|iff|Leftrightarrow|Rightarrow|Leftarrow|rightarrow|leftarrow|to|mapsto|in|notin|subset|subseteq|supset|cup|cap|setminus|emptyset|varnothing|forall|exists|partial|nabla|perp|parallel|angle|triangle|pi|alpha|beta|gamma|delta|Delta|omega|Omega|theta|varphi)\b/g;
 
+  function autoBuildGroupedTables(srcText) {
+    if (typeof window !== 'undefined' && window.MTCustomMaterials && typeof window.MTCustomMaterials.formatGroupedDataTables === 'function') {
+      return window.MTCustomMaterials.formatGroupedDataTables(srcText);
+    }
+    var s = String(srcText == null ? '' : srcText).replace(/\r\n/g, '\n');
+    if (s.indexOf('\n') < 0) return s;
+    var lines = s.split('\n');
+    var out = [];
+    var reInterval = /^\$?\s*[\[\(]\s*[-+]?\d+(?:[.,]\d+)?\s*[;,]\s*[-+]?\d+(?:[.,]\d+)?\s*[\]\)]\s*\$?$/;
+    var reNumCell = /^\$?\s*[-+]?\d+(?:[.,]\d+)?(?:\s*%|\s*\/\s*\d+)?\s*\$?$/;
+    var reSkipLabel = /^(?:Câu|Bài|PHẦN\b|[ABCD]\s*[.)]|[abcd]\)|\|>|[-*]\s|\d+[.)]\s)/i;
+    var reQuestionTail = /^(?:Khoảng|Tìm|Tính|Xác định|Chọn|Hãy|Biết|Hỏi|Số trung|Trung vị|Mốt|Tứ phân|Phương sai|Độ lệch)/i;
+    var isLabel = function (line) {
+      var t = String(line || '').trim();
+      return !!t && t.length <= 72 && !reSkipLabel.test(t) && !reInterval.test(t) && !reNumCell.test(t) && /[A-Za-zÀ-ỹ]/.test(t);
+    };
+    var wrapCell = function (cell, isInt) {
+      var c = String(cell || '').trim();
+      if (!c || c.indexOf('$') >= 0) return c;
+      if (isInt) return '$' + c.replace(/\s*[;,]\s*/g, '; ') + '$';
+      return reNumCell.test(c) ? ('$' + c + '$') : c;
+    };
+    var i = 0;
+    while (i < lines.length) {
+      var hdr = (lines[i] || '').trim();
+      if (isLabel(hdr) && !reQuestionTail.test(hdr) && i + 4 < lines.length) {
+        var intervals = [], j = i + 1;
+        while (j < lines.length && intervals.length < 15) {
+          var cand = (lines[j] || '').trim();
+          if (!cand && intervals.length === 0) { j++; continue; }
+          if (!reInterval.test(cand)) break;
+          intervals.push(wrapCell(cand, true));
+          j++;
+        }
+        if (intervals.length >= 2) {
+          var k = intervals.length, dataRows = [], scan = j;
+          while (dataRows.length < 5 && scan < lines.length) {
+            while (scan < lines.length && !(lines[scan] || '').trim()) scan++;
+            if (scan >= lines.length) break;
+            var rLbl = (lines[scan] || '').trim();
+            if (!isLabel(rLbl) || reQuestionTail.test(rLbl)) break;
+            var vals = [], vs = scan + 1;
+            while (vs < lines.length && vals.length < k) {
+              var vc = (lines[vs] || '').trim();
+              if (!vc && vals.length === 0) { vs++; continue; }
+              if (!reNumCell.test(vc)) break;
+              vals.push(wrapCell(vc, false));
+              vs++;
+            }
+            if (vals.length === k) { dataRows.push([rLbl].concat(vals)); scan = vs; }
+            else break;
+          }
+          if (dataRows.length >= 1) {
+            if (out.length && out[out.length - 1].trim() !== '') out.push('');
+            out.push('| ' + [hdr].concat(intervals).join(' | ') + ' |');
+            out.push('| ' + new Array(k + 1).fill('---').join(' | ') + ' |');
+            dataRows.forEach(function (dr) { out.push('| ' + dr.join(' | ') + ' |'); });
+            out.push('');
+            i = scan;
+            continue;
+          }
+        }
+      }
+      if ((lines[i] || '').indexOf('|') >= 0 && i + 1 < lines.length && (lines[i + 1] || '').indexOf('|') >= 0) {
+        var parseP = function (ln) { return ln.trim().replace(/^\||\|$/g, '').split('|').map(function (c) { return c.trim(); }); };
+        var c0 = parseP(lines[i]), c1raw = lines[i + 1].trim();
+        var hasSep = /^\|\s*[-:]+(?:\s*\|\s*[-:]+)+\s*\|?$/.test(c1raw);
+        if (!hasSep && c0.length >= 3 && !c0.some(function (x) { return /^[ABCD]\s*[.)]/.test(x) || /^Câu\s+\d/i.test(x); })) {
+          var c1 = parseP(lines[i + 1]);
+          if (c1.length === c0.length && (c0.some(function (x) { return reInterval.test(x); }) || c1.some(function (x) { return reNumCell.test(x); }))) {
+            var rows = [c0, c1], tk = i + 2;
+            while (tk < lines.length && lines[tk].indexOf('|') >= 0 && rows.length < 12) {
+              var ct = parseP(lines[tk]); if (ct.length !== c0.length) break; rows.push(ct); tk++;
+            }
+            if (out.length && out[out.length - 1].trim() !== '') out.push('');
+            out.push('| ' + rows[0].map(function (x) { return wrapCell(x, reInterval.test(x)); }).join(' | ') + ' |');
+            out.push('| ' + new Array(c0.length).fill('---').join(' | ') + ' |');
+            for (var r = 1; r < rows.length; r++) out.push('| ' + rows[r].map(function (x) { return wrapCell(x, reInterval.test(x)); }).join(' | ') + ' |');
+            out.push('');
+            i = tk;
+            continue;
+          }
+        }
+      }
+      out.push(lines[i]); i++;
+    }
+    return out.join('\n').replace(/\n{3,}/g, '\n\n');
+  }
+
   function render(src) {
-    src = String(src == null ? '' : src);
+    src = autoBuildGroupedTables(src);
     var store = [];
     var pushMath = function (t, disp) { store.push(math(t, disp)); return '\u0000' + (store.length - 1) + '\u0000'; };
     var pushCode = function (raw) { store.push('<code>' + esc(raw) + '</code>'); return '\u0000' + (store.length - 1) + '\u0000'; };

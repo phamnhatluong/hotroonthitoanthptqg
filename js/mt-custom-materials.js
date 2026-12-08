@@ -572,6 +572,123 @@
     return parsedSheet;
   }
 
+  function formatGroupedDataTables(rawText) {
+    var src = String(rawText || '').replace(/\r\n/g, '\n');
+    if (!src.trim()) return src;
+    var lines = src.split('\n');
+    var out = [];
+    var reInterval = /^\$?\s*[\[\(]\s*[-+]?\d+(?:[.,]\d+)?\s*[;,]\s*[-+]?\d+(?:[.,]\d+)?\s*[\]\)]\s*\$?$/;
+    var reNumCell = /^\$?\s*[-+]?\d+(?:[.,]\d+)?(?:\s*%|\s*\/\s*\d+)?\s*\$?$/;
+    var reSkipLabel = /^(?:Câu|Bài|PHẦN\b|[ABCD]\s*[.)]|[abcd]\)|\|>|[-*]\s|\d+[.)]\s)/i;
+    var reQuestionTail = /^(?:Khoảng|Tìm|Tính|Xác định|Chọn|Hãy|Biết|Hỏi|Số trung|Trung vị|Mốt|Tứ phân|Phương sai|Độ lệch)/i;
+
+    function isGoodRowLabel(line) {
+      var t = String(line || '').trim();
+      if (!t || t.length > 72) return false;
+      if (reSkipLabel.test(t) || reInterval.test(t) || reNumCell.test(t)) return false;
+      if (!/[A-Za-zÀ-ỹ]/.test(t)) return false;
+      return true;
+    }
+
+    function wrapMathCell(cell, isInterval) {
+      var c = String(cell || '').trim();
+      if (!c) return '';
+      if (c.indexOf('$') >= 0) return c;
+      if (isInterval) return '$' + c.replace(/\s*[;,]\s*/g, '; ') + '$';
+      return reNumCell.test(c) ? ('$' + c + '$') : c;
+    }
+
+    var i = 0;
+    while (i < lines.length) {
+      var hdr = (lines[i] || '').trim();
+      if (isGoodRowLabel(hdr) && !reQuestionTail.test(hdr) && i + 4 < lines.length) {
+        var intervals = [];
+        var j = i + 1;
+        while (j < lines.length && intervals.length < 15) {
+          var cand = (lines[j] || '').trim();
+          if (!cand && intervals.length === 0) { j++; continue; }
+          if (!reInterval.test(cand)) break;
+          intervals.push(wrapMathCell(cand, true));
+          j++;
+        }
+        if (intervals.length >= 2) {
+          var k = intervals.length;
+          var dataRows = [];
+          var scan = j;
+          while (dataRows.length < 5 && scan < lines.length) {
+            while (scan < lines.length && !(lines[scan] || '').trim()) scan++;
+            if (scan >= lines.length) break;
+            var rLbl = (lines[scan] || '').trim();
+            if (!isGoodRowLabel(rLbl) || reQuestionTail.test(rLbl)) break;
+            var vals = [];
+            var vs = scan + 1;
+            while (vs < lines.length && vals.length < k) {
+              var vc = (lines[vs] || '').trim();
+              if (!vc && vals.length === 0) { vs++; continue; }
+              if (!reNumCell.test(vc)) break;
+              vals.push(wrapMathCell(vc, false));
+              vs++;
+            }
+            if (vals.length === k) {
+              dataRows.push([rLbl].concat(vals));
+              scan = vs;
+            } else {
+              break;
+            }
+          }
+          if (dataRows.length >= 1) {
+            var headerRow = '| ' + [hdr].concat(intervals).join(' | ') + ' |';
+            var sepRow = '| ' + new Array(k + 1).fill('---').join(' | ') + ' |';
+            if (out.length && out[out.length - 1].trim() !== '') out.push('');
+            out.push(headerRow);
+            out.push(sepRow);
+            dataRows.forEach(function (dr) { out.push('| ' + dr.join(' | ') + ' |'); });
+            out.push('');
+            i = scan;
+            continue;
+          }
+        }
+      }
+
+      // Normalize unheaded pipe rows (2+ consecutive pipe rows with >= 3 cols and an interval/numeric row) into valid GFM tables
+      if ((lines[i] || '').indexOf('|') >= 0 && i + 1 < lines.length && (lines[i + 1] || '').indexOf('|') >= 0) {
+        var parsePipe = function (ln) {
+          var cells = ln.trim().replace(/^\||\|$/g, '').split('|').map(function (c) { return c.trim(); });
+          return cells;
+        };
+        var c0 = parsePipe(lines[i]);
+        var c1raw = lines[i + 1].trim();
+        var alreadyGfm = /^\|\s*[-:]+(?:\s*\|\s*[-:]+)+\s*\|?$/.test(c1raw);
+        if (!alreadyGfm && c0.length >= 3 && !c0.some(function (x) { return /^[ABCD]\s*[.)]/.test(x) || /^Câu\s+\d/i.test(x); })) {
+          var c1 = parsePipe(lines[i + 1]);
+          if (c1.length === c0.length && (c0.some(function (x) { return reInterval.test(x); }) || c1.some(function (x) { return reNumCell.test(x); }))) {
+            var tblRows = [c0, c1];
+            var tk = i + 2;
+            while (tk < lines.length && lines[tk].indexOf('|') >= 0 && tblRows.length < 12) {
+              var ct = parsePipe(lines[tk]);
+              if (ct.length !== c0.length) break;
+              tblRows.push(ct);
+              tk++;
+            }
+            if (out.length && out[out.length - 1].trim() !== '') out.push('');
+            out.push('| ' + tblRows[0].map(function (x) { return wrapMathCell(x, reInterval.test(x)); }).join(' | ') + ' |');
+            out.push('| ' + new Array(c0.length).fill('---').join(' | ') + ' |');
+            for (var r = 1; r < tblRows.length; r++) {
+              out.push('| ' + tblRows[r].map(function (x) { return wrapMathCell(x, reInterval.test(x)); }).join(' | ') + ' |');
+            }
+            out.push('');
+            i = tk;
+            continue;
+          }
+        }
+      }
+
+      out.push(lines[i]);
+      i++;
+    }
+    return out.join('\n').replace(/\n{3,}/g, '\n\n');
+  }
+
   function cleanExtractedExamText(rawText) {
     var s = String(rawText || '')
       .replace(/\r\n/g, '\n')
@@ -630,7 +747,7 @@
       }
       fixedLines.push(cur);
     }
-    return fixedLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    return formatGroupedDataTables(fixedLines.join('\n')).replace(/\n{3,}/g, '\n\n').trim();
   }
 
   function parseSingleQuestionBlock(blockText, qNo, sectionFormat, answerMaps, defaultGrade, extraOpts) {
@@ -3139,6 +3256,7 @@
   };
 
   var MTEF_UNICODE_MAP = {
+    0x005C: '\\setminus ', 0x2216: '\\setminus ',
     0x221E: '\\infty ', 0x2212: '-', 0x2013: '-', 0x00B1: '\\pm ', 0x2213: '\\mp ',
     0x00D7: '\\times ', 0x2715: '\\times ', 0x00F7: '\\div ', 0x22C5: '\\cdot ',
     0x00B7: '\\cdot ', 0x2219: '\\cdot ', 0x2260: '\\ne ', 0x2264: '\\le ',
@@ -3637,6 +3755,44 @@
         return ' ' + convertOmmlNodeToLatex(inner) + ' ';
       });
 
+      // Preserve Word data tables (<w:tbl>) as clean GFM Markdown tables when >= 2 rows & >= 3 uniform columns (grouped frequency tables, etc.)
+      withMath = withMath.replace(/<w:tbl\b[^>]*>([\s\S]*?)<\/w:tbl>/g, function (tblXml) {
+        var rowMatches = tblXml.match(/<w:tr\b[^>]*>[\s\S]*?<\/w:tr>/g);
+        if (!rowMatches || rowMatches.length < 2) return tblXml;
+        var parsedRows = rowMatches.map(function (tr) {
+          var cells = tr.match(/<w:tc\b[^>]*>[\s\S]*?<\/w:tc>/g) || [];
+          return cells.map(function (tc) {
+            return tc
+              .replace(/<w:p\b[^>]*>/g, ' ')
+              .replace(/<m:t[^>]*>([^<]*)<\/m:t>/g, '$1')
+              .replace(/<[^>]+>/g, '')
+              .replace(/&lt;/g, '<')
+              .replace(/&gt;/g, '>')
+              .replace(/&quot;/g, '"')
+              .replace(/&apos;/g, "'")
+              .replace(/&amp;/g, '&')
+              .replace(/\s+/g, ' ')
+              .trim();
+          });
+        }).filter(function (r) { return r.length > 0; });
+        var colCount = parsedRows[0] ? parsedRows[0].length : 0;
+        var uniform = colCount >= 3 && parsedRows.every(function (r) { return r.length === colCount; });
+        var isMcqLayout = parsedRows.some(function (r) { return r.some(function (c) { return /^[ABCD]\s*[.)]/.test(c) || /^Câu\s+\d/i.test(c); }); });
+        var hasDataOrInterval = parsedRows.some(function (r) {
+          return r.some(function (c) { return /[\[\(]\s*[-+]?\d+(?:[.,]\d+)?\s*[;,]\s*[-+]?\d+(?:[.,]\d+)?\s*[\]\)]/.test(c); });
+        }) || (parsedRows.length >= 2 && parsedRows[1].slice(1).every(function (c) { return /^\$?[-+]?\d+(?:[.,]\d+)?%?\s*\$?$/.test(c); }));
+        if (uniform && !isMcqLayout && hasDataOrInterval) {
+          var sep = new Array(colCount).fill('---').join(' | ');
+          var mdLines = ['\n', '| ' + parsedRows[0].join(' | ') + ' |', '| ' + sep + ' |'];
+          for (var pr = 1; pr < parsedRows.length; pr++) {
+            mdLines.push('| ' + parsedRows[pr].join(' | ') + ' |');
+          }
+          mdLines.push('\n');
+          return mdLines.join('\n');
+        }
+        return tblXml;
+      });
+
       var text = withMath
         .replace(/<w:tab[^>]*\/>/g, '   ')
         .replace(/<\/w:p>/g, '\n')
@@ -3651,7 +3807,8 @@
         .replace(/&apos;/g, "'")
         .replace(/&amp;/g, '&')
         .replace(/^\s*(?:\|\s*)+\s*$/gm, '')
-        .replace(/^(?!.*\|.*\|)\s*\|\s*|\s*\|\s*$/gm, '')
+        .replace(/^([^\n|]*?)\s*\|\s*$/gm, '$1')
+        .replace(/^\s*\|\s*([^\n|]*)$/gm, '$1')
         .replace(/[ ]{4,}/g, '   ')
         .replace(/ ?\n ?/g, '\n')
         .trim();
@@ -4249,6 +4406,7 @@
     normalizeMathDelimiters: normalizeMathDelimiters,
     checkLatexBalance: checkLatexBalance,
     autoBalanceLatex: autoBalanceLatex,
+    formatGroupedDataTables: formatGroupedDataTables,
     cleanExtractedExamText: cleanExtractedExamText,
     normalizeExamCode: normalizeExamCode,
     extractExamCode: extractExamCode,

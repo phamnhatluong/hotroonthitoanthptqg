@@ -969,6 +969,76 @@ Câu | 1 | 2
   const coordHtml = mdRender2(coordLatex);
   assert.ok(coordHtml.includes('class="katex"'));
   assert.equal(coordHtml.replace(/<[^>]+>/g, '').includes('$'), false, 'Rendered KaTeX output must not expose raw $ signs');
+
+  // ---------------------------------------------------------------------------
+  // 10. Grouped Frequency Table Auto-Builder, Word <w:tbl> Preservation & Set-Difference (`\\{1\}`) Fix
+  // ---------------------------------------------------------------------------
+  const verticalGroupedStem = `Khảo sát thời gian tập thể dục trong ngày (đơn vị: phút) của một số học sinh khối 12 thu được mẫu số liệu ghép nhóm như sau:
+Thời gian (phút)
+[0; 20)
+[20; 40)
+[40; 60)
+[60; 80)
+[80; 100)
+Số học sinh
+5
+12
+15
+8
+2
+Khoảng biến thiên của mẫu số liệu ghép nhóm trên bằng`;
+
+  const formattedMd = Materials.formatGroupedDataTables(verticalGroupedStem);
+  assert.ok(formattedMd.includes('| Thời gian (phút) | $[0; 20)$ | $[20; 40)$ | $[40; 60)$ | $[60; 80)$ | $[80; 100)$ |'));
+  assert.ok(formattedMd.includes('| Số học sinh | $5$ | $12$ | $15$ | $8$ | $2$ |'));
+
+  const renderedGroupedHtml = mdRender2(verticalGroupedStem);
+  assert.ok(renderedGroupedHtml.includes('<div class="tbl-wrap"><table>'), 'Vertical grouped data must auto-render as HTML table');
+  assert.ok(renderedGroupedHtml.includes('Thời gian (phút)'));
+  assert.ok(renderedGroupedHtml.includes('Số học sinh'));
+
+  // Word <w:tbl> horizontal table extraction check
+  const tblDocx = makeZipBuf([
+    { name: 'word/_rels/document.xml.rels', data: '<Relationships/>' },
+    {
+      name: 'word/document.xml',
+      data: `<w:document><w:body>
+        <w:p><w:r><w:t>PHẦN I.</w:t></w:r></w:p>
+        <w:p><w:r><w:t>Câu 11. Cho mẫu số liệu ghép nhóm:</w:t></w:r></w:p>
+        <w:tbl>
+          <w:tr><w:tc><w:p><w:r><w:t>Thời gian (phút)</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>[0; 20)</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>[20; 40)</w:t></w:r></w:p></w:tc></w:tr>
+          <w:tr><w:tc><w:p><w:r><w:t>Số học sinh</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>5</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>12</w:t></w:r></w:p></w:tc></w:tr>
+        </w:tbl>
+        <w:p><w:r><w:t>A. 20   B. 40   C. 60   D. 80</w:t></w:r></w:p>
+      </w:body></w:document>`,
+    },
+  ]);
+  const tblDocxRes = await Materials.extractDocxData(
+    tblDocx.buffer.slice(tblDocx.byteOffset, tblDocx.byteOffset + tblDocx.byteLength)
+  );
+  assert.ok(tblDocxRes.text.includes('| Thời gian (phút) | [0; 20) | [20; 40) |'), 'Word <w:tbl> grouped table must stay horizontal with GFM separator');
+  assert.ok(tblDocxRes.text.includes('| --- | --- | --- |'));
+
+  // Set-difference `D=\mathbb{R}\\{1\}` KaTeX repair + MTEF 0x5C mapping
+  const setDiffHtml = mdRender2('Tập xác định của hàm số đã cho là $D=\\mathbb{R}\\\\{1\\}$.');
+  assert.ok(setDiffHtml.includes('class="katex"'), 'Set difference must render via KaTeX');
+  assert.equal(setDiffHtml.includes('katex-error'), false, 'Must not produce katex-error');
+  assert.equal(setDiffHtml.includes('#cc0000'), false, 'Must not fall back to raw red KaTeX error text');
+  assert.ok(setDiffHtml.includes('\\setminus'), 'MathML annotation must use \\setminus');
+
+  const setDiffMtef = Buffer.concat([
+    Buffer.from([0x1C, 0x00]), Buffer.alloc(26),
+    Buffer.from([5, 1, 0, 5, 0]),
+    Buffer.from('DSMT4\0', 'ascii'),
+    Buffer.from([1, 1, 0]),
+    mtefChar(0x44), mtefChar(0x3D), mtefChar(0x211D), mtefChar(0x5C), // D = R \
+    Buffer.from([3, 0, 2, 0, 0]), // TMPL tmBRACE (2)
+    Buffer.from([1, 0]), mtefChar(0x31), Buffer.from([0]), // {1}
+    Buffer.from([0]),
+    Buffer.from([0, 0]),
+  ]);
+  const setDiffLatex = Materials.decodeMtefToLatex(setDiffMtef);
+  assert.ok(setDiffLatex.includes('\\setminus'), 'MTEF backslash between sets must decode to \\setminus: ' + setDiffLatex);
 }
 
 console.log('ALL EXAM UPLOAD & ESSAY AI GRADING TESTS PASSED!');
