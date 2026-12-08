@@ -61,11 +61,16 @@
   };
   function doSave(u, name, cls, sch) {
     var old = readLocal(u.uid), rec = { className: cls, school: sch, createdAt: (old && old.createdAt) || Date.now(), pendingSync: false };
+    if (window.MT_CUR) window.MT_CUR.name = name;
     return App.api('PATCH', '/api/me', { name: name }).then(function (x) { App.state.user = x.user; if (cloudOn()) MTCloud.setDisplayName(name).catch(function () {}); }).catch(function () {}).then(function () {
-      var cur = App.state.user; cur.name = name;
+      var cur = App.state.user || u; cur.name = String(name || cur.name || 'Học sinh');
       return (cloudOn() ? MTCloud.saveProfile(u.uid, payload(cur, rec)).then(function () { return true; }).catch(function () { rec.pendingSync = true; return false; }) : Promise.resolve(false));
     }).then(function (synced) {
-      writeLocal(u.uid, rec); var cu = App.state.user; cu.profile = rec; cu.profileOk = true; if (App.renderHeader) App.renderHeader();
+      writeLocal(u.uid, rec); var cu = App.state.user; if (cu) { cu.profile = rec; cu.profileOk = true; }
+      if (synced && window.MTSocial && MTSocial.api && MTSocial.ensurePublic) {
+        MTSocial.api().then(function (A) { return MTSocial.ensurePublic(A); }).catch(function () {});
+      }
+      if (App.renderHeader) App.renderHeader();
       return { synced: synced };
     });
   }

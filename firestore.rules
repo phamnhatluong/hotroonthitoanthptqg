@@ -572,6 +572,19 @@ service cloud.firestore {
       allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
     }
 
+    // ----- Cấu hình giao diện mặc định (QTV) & Thư viện giao diện chia sẻ -----
+    match /siteConfig/theme {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+    match /sharedThemes/{themeId} {
+      allow read: if true;
+      allow create, update: if signedIn()
+        && request.resource.data.code is string && request.resource.data.code.size() <= 900
+        && request.resource.data.title is string && request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 80;
+      allow delete: if isAdmin() || (signedIn() && resource.data.authorUid == request.auth.uid);
+    }
+
     match /{document=**} { allow read, write: if false; }
   }
 }

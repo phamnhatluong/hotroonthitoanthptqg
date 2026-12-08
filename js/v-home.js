@@ -70,7 +70,13 @@
 
       var styleSwitcher = buildStudyStyleSwitcher();
 
-      var hello = h('section', { class: 'hello ux u425-cd', 'aria-label': 'Bàn học hôm nay' },
+      var stageEl = h('div', {
+        class: 'hello-3d-stage',
+        role: 'region',
+        'aria-label': 'Mô hình hình học không gian 3D tương tác'
+      });
+
+      var helloMain = h('div', { class: 'hello-main' },
         todayStr ? h('div', { class: 'small muted', style: { marginBottom: '6px' } }, todayStr) : null,
         h('h1', null, greeting),
         h('p', { class: 'sub' }, subText),
@@ -82,6 +88,10 @@
           h('span', { class: 'small muted' }, 'Kiểu bàn học:'),
           styleSwitcher
         ) : null
+      );
+
+      var hello = h('section', { class: 'hello ux u425-cd', 'aria-label': 'Bàn học hôm nay' },
+        h('div', { class: 'hello-grid' }, helloMain, stageEl)
       );
       root.appendChild(hello);
 
@@ -163,6 +173,17 @@
       t.appendChild(deskTile('bulb', 'Gia sư AI từng bước', 'Hỏi chỗ chưa hiểu, kiểm tra bước giải hoặc chấm ảnh tự luận.', '#/tutor'));
       t.appendChild(deskTile('target', 'Phòng khắc phục & Thư viện', 'Ôn lại dạng hay sai hoặc mở không gian 3D sau giờ học.', '#/remedial'));
       root.appendChild(t);
+
+      // Stagger entrance & Three.js 3D hero / subtle tilt
+      var animTargets = root.querySelectorAll('.dash .card, .tiles .tile');
+      for (var ai = 0; ai < animTargets.length; ai++) {
+        animTargets[ai].classList.add('mt-stagger-in');
+        animTargets[ai].style.setProperty('--stagger-i', String(ai));
+      }
+      if (window.MTHero3D) {
+        if (window.MTHero3D.mount) window.MTHero3D.mount(stageEl);
+        if (window.MTHero3D.attachCardTilt) window.MTHero3D.attachCardTilt(root);
+      }
 
       return root;
     });

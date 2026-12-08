@@ -87,9 +87,23 @@
           renderDistanceChunks: isMob ? 4 : 6,
           userPalette: {
             custom: false,
+            studyStyle: 'phieu-thi',
             presetId: 'bang-xanh',
             primary: '#1B5E43',
             secondary: '#1D4ED8',
+            pageBg: null,
+            darkPageBg: null,
+            surfaceBg: null,
+            darkSurfaceBg: null,
+            inkColor: null,
+            darkInkColor: null,
+            btnInk: null,
+            borderColor: null,
+            darkBorderColor: null,
+            paperPattern: 'ruled',
+            btnStyle: 'soft',
+            cardRadius: 'md',
+            themeName: '',
             boardTint: true,
             hudSync: true,
             paperGrid: true,
@@ -203,18 +217,50 @@
         userPalette: (function (up) {
           if (!up || typeof up !== 'object') return base.playerState.settings.userPalette;
           var rxHex = /^#[0-9A-Fa-f]{6}$/;
-          var pri = typeof up.primary === 'string' && rxHex.test(up.primary.trim()) ? up.primary.trim().toUpperCase() : '#1B5E43';
-          var sec = typeof up.secondary === 'string' && rxHex.test(up.secondary.trim()) ? up.secondary.trim().toUpperCase() : '#1D4ED8';
+          var optHex = function (v) { return (typeof v === 'string' && rxHex.test(v.trim())) ? v.trim().toUpperCase() : null; };
+          var stIds = ['phieu-thi', 'vo-highlight', 'bang-phan', 'ngoc-cam'];
+          var st = stIds.indexOf(up.studyStyle) >= 0 ? up.studyStyle : 'phieu-thi';
+          var pri = optHex(up.primary) || '#1B5E43';
+          var sec = optHex(up.secondary) || '#1D4ED8';
+          var pageBg = optHex(up.pageBg);
+          var darkPageBg = optHex(up.darkPageBg);
+          var surfaceBg = optHex(up.surfaceBg);
+          var darkSurfaceBg = optHex(up.darkSurfaceBg);
+          var inkColor = optHex(up.inkColor);
+          var darkInkColor = optHex(up.darkInkColor);
+          var btnInk = optHex(up.btnInk);
+          var borderColor = optHex(up.borderColor);
+          var darkBorderColor = optHex(up.darkBorderColor);
+          var patIds = ['ruled', 'grid', 'dots', 'plain'];
+          var paperPattern = patIds.indexOf(up.paperPattern) >= 0 ? up.paperPattern : (up.paperGrid === false ? 'plain' : 'ruled');
+          var btnStyle = ['soft', 'pill', 'sharp', 'tactile'].indexOf(up.btnStyle) >= 0 ? up.btnStyle : 'soft';
+          var cardRadius = ['sm', 'md', 'lg'].indexOf(up.cardRadius) >= 0 ? up.cardRadius : 'md';
+          var themeName = String(up.themeName || '').trim().slice(0, 48);
           var bTint = up.boardTint !== false;
           var hSync = up.hudSync !== false;
-          var pGrid = up.paperGrid !== false;
-          var isDef = pri === '#1B5E43' && sec === '#1D4ED8' && bTint && hSync && pGrid;
-          var isCust = up.custom !== undefined ? (!!up.custom && !isDef) : !isDef;
+          var pGrid = paperPattern !== 'plain';
+          var hasSlotOv = !!(pageBg || darkPageBg || surfaceBg || darkSurfaceBg || inkColor || darkInkColor || btnInk || borderColor || darkBorderColor || paperPattern !== 'ruled' || btnStyle !== 'soft' || cardRadius !== 'md');
+          var isDef = pri === '#1B5E43' && sec === '#1D4ED8' && bTint && hSync && pGrid && !hasSlotOv;
+          var isCust = up.custom !== undefined ? ((!!up.custom || hasSlotOv) && !isDef) : !isDef;
           return {
             custom: isCust,
+            studyStyle: st,
             presetId: String(up.presetId || (isCust ? 'custom' : 'bang-xanh')).slice(0, 32),
             primary: isCust ? pri : '#1B5E43',
             secondary: isCust ? sec : '#1D4ED8',
+            pageBg: isCust ? pageBg : null,
+            darkPageBg: isCust ? darkPageBg : null,
+            surfaceBg: isCust ? surfaceBg : null,
+            darkSurfaceBg: isCust ? darkSurfaceBg : null,
+            inkColor: isCust ? inkColor : null,
+            darkInkColor: isCust ? darkInkColor : null,
+            btnInk: isCust ? btnInk : null,
+            borderColor: isCust ? borderColor : null,
+            darkBorderColor: isCust ? darkBorderColor : null,
+            paperPattern: isCust ? paperPattern : 'ruled',
+            btnStyle: isCust ? btnStyle : 'soft',
+            cardRadius: isCust ? cardRadius : 'md',
+            themeName: themeName,
             boardTint: isCust ? bTint : true,
             hudSync: isCust ? hSync : true,
             paperGrid: isCust ? pGrid : true,
@@ -760,7 +806,7 @@
       return flushNow(optsSync.syncLeaderboard !== false);
     }
 
-    async function updateDebounced(mutatorFn, customDelayMs) {
+    async function updateDebounced(mutatorFn, customDelayMs, optsSync) {
       var doc = await ensureLoaded();
       mutatorFn(doc);
       doc.meta.deviceType = detectDeviceType(win);
@@ -771,7 +817,7 @@
       if (debounceTimer) clearTimeout(debounceTimer);
       debounceTimer = setTimeout(function () {
         debounceTimer = null;
-        flushNow(false);
+        flushNow(!!(optsSync && optsSync.syncLeaderboard));
       }, customDelayMs || debounceMs);
       return doc;
     }
@@ -891,9 +937,8 @@
       }
       try {
         await win.MTCloud.init();
-        // If no user is signed in yet, automatically sign in via Firebase Anonymous Auth!
-        if (!win.MTCloud.state.user && win.MTCloud.ensureAnonymousOrCurrentUser) {
-          await win.MTCloud.ensureAnonymousOrCurrentUser();
+        if (win.MTCloud.whenAuthReady) {
+          await win.MTCloud.whenAuthReady();
         }
         if (!win.MTCloud.state.user) return null;
         return await win.MTCloud.fsApi();
@@ -976,6 +1021,8 @@
           var uApp = (win && win.App && win.App.state && win.App.state.user) || {};
           var pf = uApp.profile || {};
           var mp = docObj.mathProgress;
+          var up = (docObj.playerState && docObj.playerState.settings && docObj.playerState.settings.userPalette) || null;
+          var themeCode = (up && win && win.MTUserPalette && win.MTUserPalette.encodeShareCode) ? win.MTUserPalette.encodeShareCode(up) : '';
           var pubDoc = {
             uid: uid,
             hidden: false,
@@ -991,6 +1038,8 @@
             drillsCleared: Math.round(Number(mp.drillsCleared) || 0),
             bestAccuracyStreak: Math.round(Number(mp.bestAccuracyStreak) || 0),
             tier: Math.floor(privilegeMilestoneForRate(mp.perfectionRate) / 20),
+            themeCode: String(themeCode || '').slice(0, 900),
+            themeName: String((up && up.themeName) || '').slice(0, 48),
             exams: mp.completedExams || {},
             updatedAt: Date.now()
           };

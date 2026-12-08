@@ -6,20 +6,34 @@
 /* ---------- 1. Unify app.css variables with Lucian --ux-* tokens ---------- */
 :root{
   color-scheme:light;
-  --bg:var(--ux-page,#F7F9FC);
-  --surface:var(--ux-surface,#FFFFFF);
-  --surface2:var(--ux-surface-2,#EEF2F7);
-  --surface3:var(--ux-surface-3,#E2E8F0);
-  --ink:var(--ux-ink,#111827);
-  --text:var(--ux-ink,#111827);
-  --muted:var(--ux-ink-2,#4B5563);
-  --line:var(--ux-line,#D8E0EC);
-  --line-strong:var(--ux-line-2,#B8C4D8);
-  --accent:var(--ux-accent,#1E40AF);
-  --accent-hover:color-mix(in srgb,var(--accent) 84%,#000);
-  --accent-ink:var(--ux-accent-ink,#FFFFFF);
-  --accent-soft:var(--ux-accent-soft,#E8EEFC);
-  --accent2:var(--ux-accent-2,#0F5257);
+  --ux-page:#F3F6FA;
+  --ux-surface:#FCFDFE;
+  --ux-surface-2:#EDF2F8;
+  --ux-surface-3:#E1E8F1;
+  --ux-ink:#1A2233;
+  --ux-ink-2:#4A5568;
+  --ux-ink-3:#5A667A;
+  --ux-line:#DCE3EC;
+  --ux-line-2:#C3CEDC;
+  --ux-accent:#1D4ED8;
+  --ux-accent-ink:#FFFFFF;
+  --ux-accent-soft:#E3EBFD;
+  --ux-accent-2:#C2410C;
+  --ux-glass:rgba(243,246,250,.88);
+  --bg:var(--ux-page);
+  --surface:var(--ux-surface);
+  --surface2:var(--ux-surface-2);
+  --surface3:var(--ux-surface-3);
+  --ink:var(--ux-ink);
+  --text:var(--ux-ink);
+  --muted:var(--ux-ink-2);
+  --line:var(--ux-line);
+  --line-strong:var(--ux-line-2);
+  --accent:var(--ux-accent);
+  --accent-hover:#1E40AF;
+  --accent-ink:var(--ux-accent-ink);
+  --accent-soft:var(--ux-accent-soft);
+  --accent2:var(--ux-accent-2);
   --accent2-soft:color-mix(in srgb,var(--accent2) 11%,transparent);
   --good:#15803D;
   --good-soft:#DCFCE7;
@@ -27,12 +41,12 @@
   --warn-soft:#FEF3C7;
   --bad:#B91C1C;
   --bad-soft:#FEE2E2;
-  --highlight-bg:#FEF08A;
+  --highlight-bg:#FEF3A0;
   --highlight-ink:#854D0E;
-  --shadow-sm:0 1px 2px rgba(17,24,39,.04);
-  --shadow:0 2px 8px rgba(17,24,39,.06);
-  --shadow-lg:0 12px 32px -12px rgba(17,24,39,.22);
-  --focus:0 0 0 3px rgba(30,64,175,.28);
+  --shadow-sm:0 1px 2px rgba(26,34,51,.04);
+  --shadow:0 2px 8px rgba(26,34,51,.06);
+  --shadow-lg:0 12px 32px -12px rgba(26,34,51,.18);
+  --focus:0 0 0 3px rgba(29,78,216,.28);
   --r:12px;
   --r-sm:6px;
   --r-lg:16px;
@@ -42,20 +56,34 @@
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --bg:var(--ux-page,#11141B);
-  --surface:var(--ux-surface,#181C26);
-  --surface2:var(--ux-surface-2,#212736);
-  --surface3:var(--ux-surface-3,#2B3347);
-  --ink:var(--ux-ink,#E8ECF4);
-  --text:var(--ux-ink,#E8ECF4);
-  --muted:var(--ux-ink-2,#9AA5BA);
-  --line:var(--ux-line,#293246);
-  --line-strong:var(--ux-line-2,#3B4761);
-  --accent:var(--ux-accent,#60A5FA);
-  --accent-hover:color-mix(in srgb,var(--accent) 82%,#fff);
-  --accent-ink:var(--ux-accent-ink,#0B1120);
-  --accent-soft:var(--ux-accent-soft,#1E293B);
-  --accent2:var(--ux-accent-2,#5EEAD4);
+  --ux-page:#10141C;
+  --ux-surface:#171C27;
+  --ux-surface-2:#1F2633;
+  --ux-surface-3:#283041;
+  --ux-ink:#E6EAF2;
+  --ux-ink-2:#A3ADBF;
+  --ux-ink-3:#8B96AB;
+  --ux-line:#283041;
+  --ux-line-2:#3A4558;
+  --ux-accent:#7AA7FF;
+  --ux-accent-ink:#0B1530;
+  --ux-accent-soft:#1B2846;
+  --ux-accent-2:#FDBA74;
+  --ux-glass:rgba(16,20,28,.88);
+  --bg:var(--ux-page);
+  --surface:var(--ux-surface);
+  --surface2:var(--ux-surface-2);
+  --surface3:var(--ux-surface-3);
+  --ink:var(--ux-ink);
+  --text:var(--ux-ink);
+  --muted:var(--ux-ink-2);
+  --line:var(--ux-line);
+  --line-strong:var(--ux-line-2);
+  --accent:var(--ux-accent);
+  --accent-hover:#A5C4FF;
+  --accent-ink:var(--ux-accent-ink);
+  --accent-soft:var(--ux-accent-soft);
+  --accent2:var(--ux-accent-2);
   --accent2-soft:color-mix(in srgb,var(--accent2) 14%,transparent);
   --good:#4ADE80;
   --good-soft:rgba(74,222,128,.13);
@@ -68,35 +96,55 @@
   --shadow-sm:0 1px 2px rgba(0,0,0,.35);
   --shadow:0 4px 14px -4px rgba(0,0,0,.45);
   --shadow-lg:0 16px 40px -12px rgba(0,0,0,.65);
-  --focus:0 0 0 3px rgba(96,165,250,.36);
+  --focus:0 0 0 3px rgba(122,167,255,.36);
 }
 /* Hướng 2: Vở Ô Ly & Bút Highlight */
 :root[data-study-style="vo-highlight"]{
-  --bg:#F6F6F2;--surface:#FFFFFF;--surface2:#EEEEE8;--surface3:#E2E2DA;
-  --ink:#18181B;--text:#18181B;--muted:#52525B;--line:#DCDCD2;--line-strong:#C2C2B6;
-  --accent:#0F5257;--accent-hover:#0B3D41;--accent-ink:#FFFFFF;--accent-soft:#E3F0F0;
-  --accent2:#A16207;--font-display:"Newsreader","Source Serif 4","Be Vietnam Pro",Georgia,serif;
-  --grid-ink:rgba(15,82,87,.055);
+  --ux-page:#F7F6F0;--ux-surface:#FFFEFA;--ux-surface-2:#EFEEE6;--ux-surface-3:#E3E2D8;
+  --ux-ink:#1C1F1E;--ux-ink-2:#525A57;--ux-ink-3:#636C69;--ux-line:#DDDCD0;--ux-line-2:#C4C3B5;
+  --ux-accent:#0F5E63;--ux-accent-ink:#FFFFFF;--ux-accent-soft:#E1EFEF;--ux-accent-2:#A16207;
+  --ux-glass:rgba(247,246,240,.88);
+  --accent-hover:#0B4649;--hl-soft:#FEF3A0;--font-display:"Newsreader","Source Serif 4","Be Vietnam Pro",Georgia,serif;
+  --grid-ink:rgba(15,94,99,.055);
 }
 :root[data-theme="dark"][data-study-style="vo-highlight"]{
-  --bg:#121617;--surface:#191F21;--surface2:#222A2D;--surface3:#2D373B;
-  --ink:#ECEEE9;--text:#ECEEE9;--muted:#A1ABA8;--line:#2B3438;--line-strong:#3E4A4F;
-  --accent:#5EEAD4;--accent-hover:#99F6E4;--accent-ink:#072422;--accent-soft:#143133;
-  --accent2:#FACC15;--grid-ink:rgba(94,234,212,.04);
+  --ux-page:#111617;--ux-surface:#182022;--ux-surface-2:#212A2D;--ux-surface-3:#2C373B;
+  --ux-ink:#ECEEE9;--ux-ink-2:#A3ADAA;--ux-ink-3:#8C9794;--ux-line:#2A3437;--ux-line-2:#3D4A4E;
+  --ux-accent:#5EEAD4;--ux-accent-ink:#062320;--ux-accent-soft:#133133;--ux-accent-2:#FACC15;
+  --ux-glass:rgba(17,22,23,.88);
+  --accent-hover:#99F6E4;--grid-ink:rgba(94,234,212,.04);
 }
 /* Hướng 3: Bảng Từ & Phấn Màu */
 :root[data-study-style="bang-phan"]{
-  --bg:#F2F4F3;--surface:#FFFFFF;--surface2:#E6ECE9;--surface3:#D7E0DC;
-  --ink:#141D1A;--text:#141D1A;--muted:#4B5752;--line:#CFD9D4;--line-strong:#B1C1B9;
-  --accent:#1E3F35;--accent-hover:#152E26;--accent-ink:#FFFFFF;--accent-soft:#E3EDE9;
-  --accent2:#B45309;--font-display:"Bricolage Grotesque","Be Vietnam Pro",sans-serif;
-  --grid-ink:rgba(30,63,53,.045);
+  --ux-page:#EFF3F1;--ux-surface:#FBFCFB;--ux-surface-2:#E4EBE7;--ux-surface-3:#D5DFDA;
+  --ux-ink:#141D1A;--ux-ink-2:#475450;--ux-ink-3:#5A6863;--ux-line:#CDD8D3;--ux-line-2:#AFC0B8;
+  --ux-accent:#1F4D3F;--ux-accent-ink:#FFFFFF;--ux-accent-soft:#E1ECE7;--ux-accent-2:#B45309;
+  --ux-glass:rgba(239,243,241,.88);
+  --accent-hover:#163A2F;--chalk-bg:#1E3F35;--chalk-ink:#F2F5F3;--font-display:"Bricolage Grotesque","Be Vietnam Pro",sans-serif;
+  --grid-ink:rgba(31,77,63,.045);
 }
 :root[data-theme="dark"][data-study-style="bang-phan"]{
-  --bg:#0F1715;--surface:#16221F;--surface2:#1E2E29;--surface3:#273B35;
-  --ink:#E6ECE8;--text:#E6ECE8;--muted:#A2B3AC;--line:#293B35;--line-strong:#3A524A;
-  --accent:#74C69D;--accent-hover:#95D5B2;--accent-ink:#0B1E17;--accent-soft:#19352A;
-  --accent2:#FBBF24;--grid-ink:rgba(116,198,157,.035);
+  --ux-page:#0E1614;--ux-surface:#15211E;--ux-surface-2:#1D2D28;--ux-surface-3:#263A34;
+  --ux-ink:#E6ECE8;--ux-ink-2:#A2B3AC;--ux-ink-3:#8A9D95;--ux-line:#283A34;--ux-line-2:#395149;
+  --ux-accent:#7FD1A8;--ux-accent-ink:#0A1D15;--ux-accent-soft:#183429;--ux-accent-2:#FBBF24;
+  --ux-glass:rgba(14,22,20,.88);
+  --accent-hover:#A3E0C1;--grid-ink:rgba(127,209,168,.035);
+}
+/* Hướng 4: Ngọc & Cam (ui-ux-pro-max Productivity Teal focus + Action Orange) */
+:root[data-study-style="ngoc-cam"]{
+  --ux-page:#F1F8F7;--ux-surface:#FCFEFE;--ux-surface-2:#E4F1EF;--ux-surface-3:#D3E7E4;
+  --ux-ink:#133B38;--ux-ink-2:#3F5F5C;--ux-ink-3:#527370;--ux-line:#CFE3E0;--ux-line-2:#A9CBC6;
+  --ux-accent:#0F766E;--ux-accent-ink:#FFFFFF;--ux-accent-soft:#DDF1EE;--ux-accent-2:#C2410C;
+  --ux-glass:rgba(241,248,247,.88);
+  --accent-hover:#115E59;--font-display:"Bricolage Grotesque","Be Vietnam Pro",sans-serif;
+  --grid-ink:rgba(15,118,110,.05);
+}
+:root[data-theme="dark"][data-study-style="ngoc-cam"]{
+  --ux-page:#0C1716;--ux-surface:#122220;--ux-surface-2:#1A2E2B;--ux-surface-3:#233C38;
+  --ux-ink:#E3F2EF;--ux-ink-2:#9FBDB8;--ux-ink-3:#86A6A1;--ux-line:#22403B;--ux-line-2:#315852;
+  --ux-accent:#2DD4BF;--ux-accent-ink:#04201D;--ux-accent-soft:#123532;--ux-accent-2:#FB923C;
+  --ux-glass:rgba(12,23,22,.88);
+  --accent-hover:#5EEAD4;--grid-ink:rgba(45,212,191,.04);
 }
 
 /* ---------- 2. Base, Typography & Browser Surfaces ---------- */

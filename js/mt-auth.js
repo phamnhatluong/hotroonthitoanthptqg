@@ -75,7 +75,9 @@
   (function () {
     var cur = App.state.user || null;
     Object.defineProperty(App.state, 'user', { configurable: true, enumerable: true, get: function () { return cur; }, set: function (v) {
-      if (v && cur && cur.uid && !v.uid && lower(v.email) === lower(cur.email)) v = Object.assign({}, v, { uid: cur.uid, emailVerified: cur.emailVerified, profile: cur.profile, profileOk: cur.profileOk });
+      if (v && cur && cur.uid && !v.uid && (lower(v.email) === lower(cur.email) || (cur.isAnonymous && /@anon\.local$/.test(lower(v.email))) || !cur.email)) {
+        v = Object.assign({}, v, { uid: cur.uid, isAnonymous: cur.isAnonymous, emailVerified: cur.emailVerified, profile: cur.profile, profileOk: cur.profileOk });
+      }
       cur = v;
     } });
   })();
@@ -135,7 +137,21 @@
   };
   function afterAuth() { return new Promise(function (res) { var t = setTimeout(res, 6000); waiters.push(function () { clearTimeout(t); res(); }); }); }
   A.signIn = function (email, pw) { var w = afterAuth(); return MTCloud.signIn(email, pw).then(function () { return w; }); };
-  A.signUp = function (name, email, pw) { var w = afterAuth(); return MTCloud.signUp(email, pw, name).then(function () { MTCloud.sendVerification().catch(function () {}); return w; }); };
+  A.signUp = function (name, email, pw) {
+    var cleanName = String(name || '').trim();
+    var w = afterAuth();
+    return MTCloud.signUp(email, pw, cleanName).then(function () {
+      MTCloud.sendVerification().catch(function () {});
+      return w;
+    }).then(function () {
+      if (cleanName && App.state.user && App.state.user.name !== cleanName) {
+        if (window.MT_CUR) window.MT_CUR.name = cleanName;
+        return App.api('PATCH', '/api/me', { name: cleanName }).then(function (r) {
+          if (r && r.user) App.state.user = r.user;
+        }).catch(function () {});
+      }
+    });
+  };
   A.google = function () { var w = afterAuth(); return MTCloud.signInGoogle().then(function () { return w; }); };
   A.guest = function () { var w = afterAuth(); return MTCloud.signInAnonymous().then(function () { return w; }); };
   A.linkEmail = function (name, email, pw) { return MTCloud.linkWithEmail(email, pw, name).then(function () { return apply(MTCloud.state.user); }); };

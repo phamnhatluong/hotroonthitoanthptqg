@@ -57,6 +57,11 @@
   }
   var AUTH_MSG = { 'auth/invalid-credential': 'Email hoặc mật khẩu không đúng.', 'auth/wrong-password': 'Email hoặc mật khẩu không đúng.', 'auth/user-not-found': 'Email hoặc mật khẩu không đúng.', 'auth/invalid-email': 'Email không hợp lệ.',
     'auth/email-already-in-use': 'Email này đã có tài khoản. Hãy đăng nhập.', 'auth/weak-password': 'Mật khẩu quá yếu (cần ít nhất 6 ký tự).', 'auth/too-many-requests': 'Thử quá nhiều lần. Hãy đợi một lúc rồi thử lại.',
+    'auth/admin-restricted-operation': 'Đăng nhập Khách (Anonymous) chưa bật trong Firebase Console → Authentication → Sign-in method.',
+    'auth/credential-already-in-use': 'Thông tin đăng nhập này đã gắn với một tài khoản khác. Hãy đăng nhập trực tiếp bằng tài khoản đó.',
+    'auth/provider-already-linked': 'Tài khoản này đã được liên kết với phương thức đăng nhập trên.',
+    'auth/requires-recent-login': 'Phiên đăng nhập đã cũ. Hãy đăng xuất và đăng nhập lại để thực hiện thao tác này.',
+    'auth/missing-password': 'Vui lòng nhập mật khẩu.',
     'auth/popup-closed-by-user': 'Bạn đã đóng cửa sổ đăng nhập.', 'auth/popup-blocked': 'Trình duyệt chặn cửa sổ đăng nhập Google. Hãy cho phép cửa sổ bật lên.', 'auth/network-request-failed': 'Lỗi mạng. Hãy kiểm tra kết nối.',
     'auth/unauthorized-domain': 'Tên miền này chưa được thêm vào "Authorized domains" trong Firebase Console.', 'auth/operation-not-allowed': 'Cách đăng nhập này chưa được bật trong Firebase Console.', 'auth/user-disabled': 'Tài khoản này đã bị vô hiệu hóa.',
     'storage/unauthorized': 'Không có quyền truy cập Firebase Storage (kiểm tra storage.rules và đã đăng nhập).', 'storage/object-not-found': 'Không tìm thấy dữ liệu.', 'storage/retry-limit-exceeded': 'Mạng chậm, hết thời gian chờ.', 'storage/quota-exceeded': 'Đã hết dung lượng Firebase Storage.' };
@@ -107,6 +112,7 @@
   function signUp(email, pw, name) { return wrapAuth(function (A, a) { return A.createUserWithEmailAndPassword(a, email, pw).then(function (cr) { return name ? A.updateProfile(cr.user, { displayName: String(name).slice(0, 60) }).then(function () { setUser(a.currentUser); }) : null; }); }); }
   function signInGoogle() { return wrapAuth(function (A, a) { return A.signInWithPopup(a, new A.GoogleAuthProvider()); }); }
   function signInAnonymous() { return wrapAuth(function (A, a) { if (!A.signInAnonymously) throw new Error('Anonymous Auth chưa bật.'); return A.signInAnonymously(a); }); }
+  function whenAuthReady() { return init().then(function () { return authReadyP; }).then(function () { return state.user; }); }
   function ensureAnonymousOrCurrentUser() {
     return init().then(function () { return authReadyP; }).then(function () {
       if (state.user) return state.user;
@@ -272,7 +278,7 @@
 
 
 
-  return { uploadImage: uploadImage, fsApi: fsApi, getProfile: getProfile, saveProfile: saveProfile, listProfiles: listProfiles, saveScore: saveScore, listScores: listScores, deleteScore: deleteScore, sendVerification: sendVerification, reloadUser: reloadUser, setDisplayName: setDisplayName, saveAvatar: saveAvatar, loadAvatar: loadAvatar, deleteAvatar: deleteAvatar, state: state, cfg: cfg, firebaseReady: firebaseReady, cloudinaryReady: cloudinaryReady, deleteReady: function () { return !!cfg().deleteEndpoint; }, folderRoot: folderRoot, init: init, onAuth: onAuth, signIn: signIn, signUp: signUp, signInGoogle: signInGoogle, signInAnonymous: signInAnonymous, ensureAnonymousOrCurrentUser: ensureAnonymousOrCurrentUser, linkWithEmail: linkWithEmail, linkWithGoogle: linkWithGoogle, resetPassword: resetPassword, signOut: signOut,
+  return { uploadImage: uploadImage, fsApi: fsApi, getProfile: getProfile, saveProfile: saveProfile, listProfiles: listProfiles, saveScore: saveScore, listScores: listScores, deleteScore: deleteScore, sendVerification: sendVerification, reloadUser: reloadUser, setDisplayName: setDisplayName, saveAvatar: saveAvatar, loadAvatar: loadAvatar, deleteAvatar: deleteAvatar, state: state, cfg: cfg, firebaseReady: firebaseReady, cloudinaryReady: cloudinaryReady, deleteReady: function () { return !!cfg().deleteEndpoint; }, folderRoot: folderRoot, init: init, onAuth: onAuth, signIn: signIn, signUp: signUp, signInGoogle: signInGoogle, signInAnonymous: signInAnonymous, whenAuthReady: whenAuthReady, ensureAnonymousOrCurrentUser: ensureAnonymousOrCurrentUser, linkWithEmail: linkWithEmail, linkWithGoogle: linkWithGoogle, resetPassword: resetPassword, signOut: signOut,
     uploadImage: uploadImage, deleteImages: deleteImages, saveReport: saveReport, listReports: listReports, getReport: getReport, deleteReport: deleteReport,
     buildReport: buildReport, sanitizeReport: sanitizeReport, thumbUrl: thumbUrl, validImageUrl: validImageUrl, publicIdOk: publicIdOk, safeUid: safeUid, parseReportName: parseReportName, reportName: reportName, makeQueue: makeQueue, errMsg: errMsg, isPlaceholder: isPlaceholder };
 });

@@ -39,6 +39,57 @@ body::after {
   opacity: 0 !important;
 }
 
+:root[data-paper-grid="grid"] body::after {
+  background-image:
+    linear-gradient(to right, var(--grid-ink, rgba(29, 78, 216, 0.055)) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-ink, rgba(29, 78, 216, 0.055)) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+:root[data-paper-grid="dots"] body::after {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--accent) 22%, transparent) 1.2px, transparent 1.3px);
+  background-size: 22px 22px;
+}
+
+:root[data-btn-style="pill"] .btn,
+:root[data-btn-style="pill"] .u425-go,
+:root[data-btn-style="pill"] .u403-go {
+  border-radius: 999px;
+}
+
+:root[data-btn-style="sharp"] .btn,
+:root[data-btn-style="sharp"] .u425-go,
+:root[data-btn-style="sharp"] .u403-go {
+  border-radius: 6px;
+}
+
+:root[data-btn-style="tactile"] .btn {
+  box-shadow: 0 2px 0 var(--line-strong);
+}
+
+:root[data-btn-style="tactile"] .btn.pri,
+:root[data-btn-style="tactile"] .u425-go {
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 62%, #000);
+}
+
+:root[data-btn-style="tactile"] .btn:active,
+:root[data-btn-style="tactile"] .u425-go:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+:root[data-card-radius="sm"] {
+  --r: 6px;
+  --r-sm: 4px;
+  --r-lg: 10px;
+}
+
+:root[data-card-radius="lg"] {
+  --r: 18px;
+  --r-sm: 10px;
+  --r-lg: 24px;
+}
+
 body.wd-solo::after,
 body.focus::after {
   opacity: 0.45;
@@ -301,7 +352,7 @@ h1, h2, .h1, .h2 {
   border: 1px solid transparent;
   border-radius: 9px;
   background: transparent;
-  color: var(--ink2);
+  color: var(--ux-ink-2, var(--muted));
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
@@ -310,11 +361,11 @@ h1, h2, .h1, .h2 {
 
 .study-style-btn:hover {
   color: var(--ink);
-  background: var(--surface);
+  background: var(--surface2);
 }
 
 .study-style-btn[aria-pressed="true"] {
-  background: var(--surface);
+  background: var(--surface2);
   color: var(--ink);
   border-color: var(--line-strong);
   box-shadow: var(--shadow-sm);
@@ -334,8 +385,5 @@ h1, h2, .h1, .h2 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .study-style-btn { transition: none; }
-}
-    animation: none !important;
-  }
+  .study-style-btn { transition: none !important; }
 }

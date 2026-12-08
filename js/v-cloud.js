@@ -17,7 +17,7 @@
       if (user) {
         mode = 'in';   // đăng nhập xong thì lần sau hiện lại form "Đăng nhập"
         root.appendChild(h('div', { class: 'row sp', style: { gap: '8px' } }, h('span', null, 'Đã đăng nhập: ', h('b', null, user.displayName || user.email), user.displayName ? h('span', { class: 'muted small' }, ' (' + user.email + ')') : null),
-          h('button', { class: 'btn sm', type: 'button', onclick: function (ev) { App.btnBusy(ev.currentTarget, function () { return C.signOut(); }).catch(function (e) { say(e.message, true); }); } }, 'Đăng xuất')));
+          h('button', { class: 'btn sm', type: 'button', onclick: function (ev) { App.btnBusy(ev.currentTarget, function () { return window.MTAuth ? MTAuth.signOut() : C.signOut(); }).catch(function (e) { say(e.message, true); }); } }, 'Đăng xuất')));
         root.appendChild(h('div', { class: 'small muted' }, C.cloudinaryReady() ? 'Báo cáo lưu ở Firebase Storage, ảnh minh chứng ở Cloudinary — đều nằm trong khu vực riêng của tài khoản này.' : 'Cloudinary chưa cấu hình: báo cáo lưu được nhưng không tải ảnh lên được.'));
         root.appendChild(msg); return;
       }

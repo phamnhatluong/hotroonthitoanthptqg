@@ -298,20 +298,22 @@ body.focus .toasts.u435{bottom:calc(var(--sab,0px) + 84px)}
    Lucian UX/UI Prompt #425 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#425
    CTA card (pointer-following glow, ambient blobs, sweeping shine button)
    ========================================================================== */
-.u425-cd.hello{position:relative;isolation:isolate;border-radius:var(--r-lg);padding:22px 20px;background:var(--sc-hero-bg,var(--surface));border:1px solid var(--sc-hero-border,var(--line-strong));color:var(--sc-hero-ink,var(--ink));overflow:hidden}
-:root[data-theme="dark"] .u425-cd.hello{background:var(--sc-hero-bg,var(--surface));border-color:var(--sc-hero-border,var(--line-strong));color:var(--sc-hero-ink,var(--ink))}
+.u425-cd.hello,.u425-cd.hello.ux{position:relative;isolation:isolate;border-radius:var(--r-lg);padding:22px 20px;background:var(--sc-hero-bg,var(--surface));border:1px solid var(--sc-hero-border,var(--line-strong));color:var(--sc-hero-ink,var(--ink));overflow:hidden}
+:root[data-theme="dark"] .u425-cd.hello,:root[data-theme="dark"] .u425-cd.hello.ux{background:var(--sc-hero-bg,var(--surface));border-color:var(--sc-hero-border,var(--line-strong));color:var(--sc-hero-ink,var(--ink))}
 @media (min-width:640px){.u425-cd.hello{padding:26px 28px}}
 .u425-cd i.b,.u425-gl,.u425-cd::after{display:none}
-.u425-cd h1{color:inherit;margin:0 0 6px;font-size:clamp(1.5rem,1.1rem + 1.8vw,2.15rem);font-weight:700;letter-spacing:-.02em}
-.u425-cd p{color:var(--sc-hero-muted,var(--muted));max-width:62ch;margin:0}
-.u425-go{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border:1px solid var(--accent);border-radius:var(--r);background:var(--accent);color:var(--accent-ink);font-size:15px;font-weight:700;text-decoration:none;transition:background-color .18s var(--ux-ease),transform .18s var(--ux-ease)}
-.u425-go:hover{background:var(--accent-hover);color:var(--accent-ink);transform:translateY(-1px)}
+.u425-cd.hello h1,.u425-cd.hello h2{color:var(--sc-hero-ink,var(--ink));margin:0 0 6px;font-size:clamp(1.5rem,1.1rem + 1.8vw,2.15rem);font-weight:700;letter-spacing:-.02em}
+.u425-cd.hello p,.u425-cd.hello .muted,.u425-cd.hello .small.muted{color:var(--sc-hero-muted,var(--muted));max-width:62ch;margin:0}
+.u425-cd.hello .cta-row,.u425-cd.hello .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.u425-go{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border:1px solid var(--sc-hero-cta-bg,var(--accent));border-radius:var(--r);background:var(--sc-hero-cta-bg,var(--accent));color:var(--sc-hero-cta-ink,var(--accent-ink));font-size:15px;font-weight:700;text-decoration:none;transition:background-color .18s var(--ux-ease),transform .18s var(--ux-ease),filter .18s var(--ux-ease)}
+.u425-go:hover{background:var(--sc-hero-cta-bg,var(--accent-hover));color:var(--sc-hero-cta-ink,var(--accent-ink));filter:brightness(.95);transform:translateY(-1px)}
 .u425-go:active{transform:scale(.97);transition-duration:.1s}
 .u425-go .u425-arr{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s var(--ux-ease)}
 .u425-go:hover .u425-arr{transform:translateX(2px)}
-.u425-go:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.u425-cd .acts .btn:not(.u425-go){background:var(--surface2);border:1px solid var(--line-strong);color:var(--ink);border-radius:var(--r);min-height:48px;padding:0 18px;box-shadow:none}
-.u425-cd .acts .btn:not(.u425-go):hover{background:var(--surface3);border-color:var(--accent);color:var(--ink)}
+.u425-go:focus-visible{outline:2px solid var(--sc-hero-cta-bg,var(--accent));outline-offset:3px}
+.u425-cd.hello .cta-row .btn:not(.u425-go),.u425-cd.hello .acts .btn:not(.u425-go){background:var(--sc-hero-sec-bg,var(--surface2));border:1px solid var(--sc-hero-sec-border,var(--line-strong));color:var(--sc-hero-sec-ink,var(--ink));border-radius:var(--r);min-height:48px;padding:0 18px;box-shadow:none}
+.u425-cd.hello .cta-row .btn:not(.u425-go):hover,.u425-cd.hello .acts .btn:not(.u425-go):hover{background:color-mix(in srgb,var(--sc-hero-sec-ink,var(--ink)) 18%,transparent);border-color:var(--sc-hero-sec-ink,var(--accent));color:var(--sc-hero-sec-ink,var(--ink))}
+.u425-cd.hello .study-style-bar{background:var(--surface);color:var(--ink);border-color:var(--line-strong)}
 
 /* ==========================================================================
    Lucian UX/UI Prompt #440 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#440

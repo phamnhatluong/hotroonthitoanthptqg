@@ -218,3 +218,181 @@ test('Full surface harmonization, paperGrid toggle, refreshTheme listener sync, 
   assert.equal(styleMap.get('--ux-page'), undefined);
   assert.equal(localStorage.getItem('mt_palette_boot'), null);
 });
+
+test('Full slot customization (background, cards, text, buttons, borders, pattern, shapes) & dynamic WCAG contrast', () => {
+  const env = createMockEnv('light');
+  const { rootEl, styleMap, localStorage, mgr } = env;
+  env.win.App.state.user = { uid: 'uid_full', name: 'Full Slots' };
+  mgr.syncActiveUser('uid_full');
+
+  const saved = mgr.setPalette({
+    studyStyle: 'ngoc-cam',
+    primary: '#0F766E',
+    secondary: '#C2410C',
+    pageBg: '#10141C', // Extreme test: picking a dark background while still in Light mode!
+    surfaceBg: '#18202C',
+    btnInk: '#FEF08A',
+    borderColor: '#3B4761',
+    paperPattern: 'dots',
+    btnStyle: 'pill',
+    cardRadius: 'lg',
+    themeName: 'Đêm Xanh Ngọc'
+  });
+
+  assert.equal(saved.custom, true);
+  assert.equal(saved.paperPattern, 'dots');
+  assert.equal(saved.btnStyle, 'pill');
+  assert.equal(saved.cardRadius, 'lg');
+  assert.equal(rootEl.getAttribute('data-study-style'), 'ngoc-cam');
+  assert.equal(rootEl.getAttribute('data-paper-grid'), 'dots');
+  assert.equal(rootEl.getAttribute('data-btn-style'), 'pill');
+  assert.equal(rootEl.getAttribute('data-card-radius'), 'lg');
+  assert.equal(styleMap.get('--ux-page'), '#10141C');
+  assert.equal(styleMap.get('--ux-surface'), '#18202C');
+  assert.equal(styleMap.get('--line-strong'), '#3B4761');
+  assert.equal(styleMap.get('--r'), '18px');
+
+  // Dynamic luminance contrast must keep text & accent >= 4.5:1 even on dark pageBg in Light mode!
+  assert.ok(MTUserPalette.contrastRatio(styleMap.get('--ux-ink'), '#10141C') >= 7.0);
+  assert.ok(MTUserPalette.contrastRatio(styleMap.get('--ux-accent'), '#18202C') >= 4.5);
+  assert.ok(MTUserPalette.contrastRatio(styleMap.get('--ux-accent-ink'), styleMap.get('--ux-accent')) >= 4.5);
+
+  // Boot cache preserves shape & pattern
+  const boot = JSON.parse(localStorage.getItem('mt_palette_boot'));
+  assert.equal(boot.paperPattern, 'dots');
+  assert.equal(boot.btnStyle, 'pill');
+  assert.equal(boot.cardRadius, 'lg');
+});
+
+test('Share code round-trip, Most-Used ranking, Admin pinned default & FBProg preservation', () => {
+  const sampleCfg = {
+    studyStyle: 'vo-highlight',
+    primary: '#0F5E63',
+    secondary: '#B45309',
+    pageBg: '#F7F6F0',
+    surfaceBg: '#FFFEFA',
+    inkColor: '#1C1F1E',
+    btnInk: '#FFFFFF',
+    borderColor: '#C4C3B5',
+    paperPattern: 'grid',
+    btnStyle: 'tactile',
+    cardRadius: 'sm',
+    themeName: 'Vở Toán Siêu Rõ'
+  };
+
+  const code = MTUserPalette.encodeShareCode(sampleCfg);
+  assert.ok(code.startsWith('MT1-'));
+  const decodedRaw = MTUserPalette.decodeShareCode(code);
+  assert.ok(decodedRaw);
+  assert.equal(decodedRaw.name, 'Vở Toán Siêu Rõ');
+  assert.equal(decodedRaw.config.studyStyle, 'vo-highlight');
+  assert.equal(decodedRaw.config.paperPattern, 'grid');
+  assert.equal(decodedRaw.config.btnStyle, 'tactile');
+  assert.equal(decodedRaw.config.cardRadius, 'sm');
+  assert.equal(decodedRaw.config.pageBg, '#F7F6F0');
+
+  const fullUrl = 'https://hotroonthitoanthptqg.web.app/#/?theme=' + encodeURIComponent(code);
+  const decodedUrl = MTUserPalette.decodeShareCode(fullUrl);
+  assert.ok(decodedUrl);
+  assert.equal(decodedUrl.config.primary, '#0F5E63');
+
+  // Popularity ranking: 3 users vote for sampleCfg -> becomes most_used winner
+  const popStats = MTUserPalette.computeMostUsedTheme({
+    adminPolicy: { mode: 'most_used' },
+    studyPublicDocs: [
+      { uid: 'u1', name: 'An', themeCode: code },
+      { uid: 'u2', name: 'Bình', themeCode: code },
+      { uid: 'u3', name: 'Chi', themeCode: code },
+      { uid: 'u4', name: 'Dũng', themeCode: MTUserPalette.encodeShareCode({ primary: '#1D4ED8', secondary: '#0F766E' }) }
+    ]
+  });
+  assert.equal(popStats.mode, 'most_used');
+  assert.equal(popStats.winner.uses, 3);
+  assert.equal(popStats.winner.config.btnStyle, 'tactile');
+
+  // Admin pinned overrides most_used winner
+  const adminPinnedCode = MTUserPalette.encodeShareCode({ studyStyle: 'ngoc-cam', primary: '#0F766E', secondary: '#C2410C', btnStyle: 'pill' });
+  const pinStats = MTUserPalette.computeMostUsedTheme({
+    adminPolicy: { mode: 'admin_pinned', pinnedCode: adminPinnedCode, label: 'Chủ đề Tuần Lễ Thi Thử' },
+    studyPublicDocs: [
+      { uid: 'u1', themeCode: code },
+      { uid: 'u2', themeCode: code }
+    ]
+  });
+  assert.equal(pinStats.mode, 'admin_pinned');
+  assert.equal(pinStats.winner.source, 'admin_pinned');
+  assert.equal(pinStats.winner.label, 'Chủ đề Tuần Lễ Thi Thử');
+  assert.equal(pinStats.winner.config.studyStyle, 'ngoc-cam');
+
+  // applyGlobalDefault updates unconfigured users without overwriting personal customizations
+  const env = createMockEnv('light');
+  const { mgr } = env;
+  env.win.App.state.user = { uid: 'uid_newbie', name: 'Newbie' };
+  mgr.syncActiveUser('uid_newbie');
+  mgr.applyGlobalDefault(pinStats.winner);
+  assert.equal(mgr.getPalette('uid_newbie').studyStyle, 'ngoc-cam');
+  assert.equal(mgr.getPalette('uid_newbie').btnStyle, 'pill');
+
+  // User with saved personal palette keeps their own choice
+  env.win.App.state.user = { uid: 'uid_custom', name: 'Custom' };
+  mgr.syncActiveUser('uid_custom');
+  mgr.setPalette({ primary: '#BE123C', secondary: '#B45309', btnStyle: 'sharp' });
+  mgr.applyGlobalDefault(popStats.winner);
+  assert.equal(mgr.getPalette('uid_custom').primary, '#BE123C');
+  assert.equal(mgr.getPalette('uid_custom').btnStyle, 'sharp');
+
+  // FBProg preserves all new slots
+  const fbNorm = FBProg.normalizeProgressDoc({
+    uid: 'uid_fb',
+    playerState: { settings: { userPalette: sampleCfg } }
+  }, 'uid_fb', 'Học sinh', 'desktop');
+  const fbUp = fbNorm.playerState.settings.userPalette;
+  assert.equal(fbUp.studyStyle, 'vo-highlight');
+  assert.equal(fbUp.pageBg, '#F7F6F0');
+  assert.equal(fbUp.paperPattern, 'grid');
+  assert.equal(fbUp.btnStyle, 'tactile');
+  assert.equal(fbUp.cardRadius, 'sm');
+  assert.equal(fbUp.themeName, 'Vở Toán Siêu Rõ');
+});
+
+test('Light mode with boardTint or dark custom colors guarantees crisp hero and surface text contrast', () => {
+  // 1. boardTint: true emits light hero ink & CTA button contrast >= 7.0:1 across all presets
+  for (const preset of MTUserPalette.PRESETS) {
+    const t = MTUserPalette.deriveThemeTokens({
+      custom: true,
+      primary: preset.primary,
+      secondary: preset.secondary,
+      boardTint: true
+    }, 'light');
+    assert.ok(t.vars['--sc-hero-ink'], `Missing --sc-hero-ink for preset ${preset.id}`);
+    assert.ok(t.vars['--sc-hero-muted'], `Missing --sc-hero-muted for preset ${preset.id}`);
+    assert.ok(t.vars['--sc-hero-cta-ink'], `Missing --sc-hero-cta-ink for preset ${preset.id}`);
+    const heroInkRatio = MTUserPalette.contrastRatio(t.vars['--sc-hero-ink'], t.heroBgSample);
+    const ctaRatio = MTUserPalette.contrastRatio(t.vars['--sc-hero-cta-ink'], t.vars['--sc-hero-cta-bg']);
+    const secRatio = MTUserPalette.contrastRatio(t.vars['--sc-hero-sec-ink'], t.heroBgSample);
+    assert.ok(heroInkRatio >= 7.0, `Preset ${preset.id} hero ink contrast ${heroInkRatio} < 7.0`);
+    assert.ok(ctaRatio >= 7.0, `Preset ${preset.id} CTA contrast ${ctaRatio} < 7.0`);
+    assert.ok(secRatio >= 7.0, `Preset ${preset.id} secondary CTA contrast ${secRatio} < 7.0`);
+  }
+
+  // 2. User chooses dark custom pageBg in Light mode (with and without explicit surfaceBg / inkColor)
+  const darkConfigs = [
+    { custom: true, primary: '#1B5E43', secondary: '#1D4ED8', pageBg: '#0F172A' },
+    { custom: true, primary: '#1D4ED8', secondary: '#0F766E', pageBg: '#1B543D', inkColor: '#111827' },
+    { custom: true, primary: '#6D28D9', secondary: '#BE123C', pageBg: '#1E1B4B', surfaceBg: '#111827' },
+    { custom: true, primary: '#0369A1', secondary: '#1E40AF', pageBg: '#18181B', surfaceBg: '#27272A', inkColor: '#09090B' }
+  ];
+  for (const cfg of darkConfigs) {
+    const t = MTUserPalette.deriveThemeTokens(cfg, 'light');
+    const inkOnPage = MTUserPalette.contrastRatio(t.vars['--ux-ink'], t.vars['--ux-page']);
+    const inkOnSurf = MTUserPalette.contrastRatio(t.vars['--ux-ink'], t.vars['--ux-surface']);
+    const ink2OnSurf = MTUserPalette.contrastRatio(t.vars['--ux-ink-2'], t.vars['--ux-surface']);
+    const ink3OnPage = MTUserPalette.contrastRatio(t.vars['--ux-ink-3'], t.vars['--ux-page']);
+    const accOnSurf = MTUserPalette.contrastRatio(t.vars['--accent'], t.vars['--ux-surface']);
+    assert.ok(inkOnPage >= 4.5, `Light mode dark-bg --ux-ink vs --ux-page was ${inkOnPage}`);
+    assert.ok(inkOnSurf >= 4.5, `Light mode dark-bg --ux-ink vs --ux-surface was ${inkOnSurf}`);
+    assert.ok(ink2OnSurf >= 4.5, `Light mode dark-bg --ux-ink-2 vs --ux-surface was ${ink2OnSurf}`);
+    assert.ok(ink3OnPage >= 4.5, `Light mode dark-bg --ux-ink-3 vs --ux-page was ${ink3OnPage}`);
+    assert.ok(accOnSurf >= 4.5, `Light mode dark-bg --accent vs --ux-surface was ${accOnSurf}`);
+  }
+});

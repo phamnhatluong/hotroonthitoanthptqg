@@ -1,27 +1,29 @@
 ---
 name: MathTutor — Bàn Học Ôn Thi Toán THPT QG
-description: Hệ thống thiết kế thống nhất cho MathTutor (ôn thi Toán THPT Quốc gia) gộp 3 không gian bàn học có thể tùy chỉnh tự do — Phiếu Thi & Đề Minh Họa (mặc định), Vở Ô Ly & Bút Highlight, và Bảng Từ & Phấn Màu — tối ưu cho học sinh lớp 12 học phiên ngắn trên điện thoại và đọc công thức KaTeX dài không mỏi mắt.
+description: Hệ thống thiết kế thống nhất cho MathTutor (ôn thi Toán THPT Quốc gia) gộp 4 không gian bàn học dịu mắt (tinh chỉnh theo ui-ux-pro-max Productivity & Eye Comfort) — Phiếu Thi (mặc định), Vở Highlight, Bảng Phấn, và Ngọc & Cam — tối ưu cho học sinh lớp 12 học phiên dài trên điện thoại và đọc công thức KaTeX không mỏi mắt.
 colors:
-  cobalt-ink-primary: "#1E40AF"
-  cobalt-ink-hover: "#1E3A8A"
-  teal-highlight-secondary: "#0F5257"
-  chalkboard-tertiary: "#1E3F35"
-  exam-paper-canvas: "#F7F9FC"
-  sheet-surface: "#FFFFFF"
-  surface-tinted: "#EEF2F7"
-  surface-recessed: "#E2E8F0"
-  ink-primary: "#111827"
-  ink-secondary: "#4B5563"
-  ink-tertiary: "#64748B"
-  dark-canvas: "#11141B"
-  dark-surface: "#181C26"
-  dark-elevated: "#212736"
-  dark-ink: "#E8ECF4"
-  dark-accent: "#60A5FA"
+  cobalt-ink-primary: "#1D4ED8"
+  cobalt-ink-hover: "#1E40AF"
+  teal-highlight-secondary: "#0F5E63"
+  chalkboard-tertiary: "#1F4D3F"
+  productivity-teal: "#0F766E"
+  warm-action-orange: "#C2410C"
+  exam-paper-canvas: "#F3F6FA"
+  sheet-surface: "#FCFDFE"
+  surface-tinted: "#EDF2F8"
+  surface-recessed: "#E1E8F1"
+  ink-primary: "#1A2233"
+  ink-secondary: "#4A5568"
+  ink-tertiary: "#5A667A"
+  dark-canvas: "#10141C"
+  dark-surface: "#171C27"
+  dark-elevated: "#1F2633"
+  dark-ink: "#E6EAF2"
+  dark-accent: "#7AA7FF"
   semantic-good: "#15803D"
   semantic-warn: "#B45309"
   semantic-bad: "#B91C1C"
-  highlight-mark: "#FEF08A"
+  highlight-mark: "#FEF3A0"
 typography:
   display:
     fontFamily: "Source Serif 4, Newsreader, Bricolage Grotesque, Be Vietnam Pro, serif"
@@ -113,25 +115,27 @@ Khác với các trang luyện thi kiểu "cửa hàng" nhiều lớp × nhiều
 - Phẳng, sắc nét bằng đường kẻ `1px` và độ chênh sắc độ bề mặt, không dùng bóng đổ đại trà hay đốm sáng trang trí.
 - Mọi công thức Toán hiển thị bằng **KaTeX** đồng bộ cỡ chữ và font tiếng Việt (`Be Vietnam Pro` cho `\text{...}`), công thức dài tự cuộn ngang trong khối riêng không vỡ khung `375px`.
 
-## 2. Ba Không Gian Bàn Học Hợp Nhất (Người dùng tự do chuyển đổi)
-Hệ thống gộp 3 phong cách có chủ đích qua biến `--font-display`, `--bg`, `--surface`, `--accent`, `--highlight-bg` và thuộc tính `data-study-style`:
+## 2. Bốn Không Gian Bàn Học Hợp Nhất (Tinh chỉnh dịu mắt bằng `ui-ux-pro-max`)
+Hệ thống đồng bộ toàn bộ `--ux-*` của Lucian UX/UI lẫn `--bg`/`--surface`/`--accent`/`--accent2` qua `data-study-style`, giúp đọc đề dài không chói trắng hay xám đơn điệu:
 
 1. **`phieu-thi` — Phiếu Thi & Đề Minh Họa (Mặc định):**
-   - **Cảm hứng:** Tờ đề thi chuẩn Bộ GD&ĐT & bút bi xanh Thiên Long.
-   - **Màu:** Nền giấy lạnh `#F7F9FC`, mặt phiếu `#FFFFFF`, mực `#111827`, nhấn bút bi `#1E40AF` (Dark: `#11141B` / `#181C26` / `#60A5FA`).
+   - **Cảm hứng:** Tờ đề thi giấy xám xanh dịu mắt & bút bi xanh Cobalt kết hợp điểm nhấn cam ấm (`#C2410C`).
+   - **Màu:** Sáng `#F3F6FA` / `#FCFDFE`, chữ `#1A2233` (muted `#4A5568`), nhấn `#1D4ED8`; Tối `#10141C` / `#171C27` / `#E6EAF2` / `#7AA7FF`.
    - **Font:** `Source Serif 4` + `Be Vietnam Pro` + `JetBrains Mono` (chỉ cho đồng hồ và bảng số).
-   - **Đặc trưng:** Ô chọn `A/B/C/D` kiểu phiếu tô trắc nghiệm thật.
 
 2. **`vo-highlight` — Vở Ô Ly & Bút Highlight:**
-   - **Cảm hứng:** Vở nháp ô ly ban ngày & bút nhớ dòng màu vàng.
-   - **Màu:** Nền ngà dịu `#F6F6F2`, mặt giấy `#FFFFFF`, nhấn xanh cổ vịt trầm `#0F5257`, highlight `#FEF08A` (Dark: `#121617` / `#191F21` / `#5EEAD4`).
+   - **Cảm hứng:** Vở nháp giấy kem ấm & bút nhớ dòng vàng dịu (`#FEF3A0`).
+   - **Màu:** Sáng `#F7F6F0` / `#FFFEFA`, nhấn xanh cổ vịt `#0F5E63`, nhấn phụ `#A16207`; Tối `#111617` / `#182022` / `#5EEAD4`.
    - **Font:** `Newsreader` + `Be Vietnam Pro`.
-   - **Đặc trưng:** Kẻ ngang vở ô ly `28px` (tắt được) và vệt highlight vàng nhạt khi đánh dấu câu xem lại hoặc bước giải.
 
 3. **`bang-phan` — Bảng Từ & Phấn Màu:**
-   - **Cảm hứng:** Bảng từ chống lóa lớp luyện thi buổi tối (`21h–23h`).
-   - **Màu:** Sáng `#F2F4F3` / nhấn xanh rêu `#1E3F35` + phấn vàng `#B45309`; Tối `#0F1715` / `#16221F` / chữ phấn `#E6ECE8` / nhấn `#74C69D`.
+   - **Cảm hứng:** Bảng từ xanh rêu chống lóa buổi tối & phấn vàng ochre.
+   - **Màu:** Sáng `#EFF3F1` / `#FBFCFB`, nhấn `#1F4D3F` + `#B45309`; Tối `#0E1614` / `#15211E` / chữ phấn `#E6ECE8` / nhấn `#7FD1A8`.
    - **Font:** `Bricolage Grotesque` + `Be Vietnam Pro` + `JetBrains Mono`.
-   - **Đặc trưng:** Khay phấn đầu bàn hiển thị đồng hồ và tiến độ phần thi.
 
-Ngoài 3 không gian chính, học sinh vẫn có thể tùy chỉnh tự do màu chính/màu phụ chuẩn WCAG AA (`>= 4.5:1`) qua **Xưởng Giao Diện (`MTUserPalette`)**.
+4. **`ngoc-cam` — Ngọc & Cam (Đề xuất bởi `ui-ux-pro-max` Productivity Teal + Action Orange):**
+   - **Cảm hứng:** Không gian làm việc năng suất cao — nền bạc hà rất nhẹ giảm mỏi mắt, xanh ngọc tập trung (`#0F766E`) + cam hành động ấm (`#C2410C`).
+   - **Màu:** Sáng `#F1F8F7` / `#FCFEFE`, chữ `#133B38`, nhấn `#0F766E` + `#C2410C`; Tối `#0C1716` / `#122220` / `#E3F2EF` / `#2DD4BF` + `#FB923C`.
+   - **Font:** `Bricolage Grotesque` + `Be Vietnam Pro`.
+
+Ngoài 4 không gian chính, học sinh vẫn có thể tùy chỉnh tự do màu chính/màu phụ chuẩn WCAG AA (`>= 4.5:1`) qua **Xưởng Giao Diện (`MTUserPalette`)** mà không bị style ghi đè.

@@ -6,5 +6,14 @@
   Promise.all([
     window.MTAuth ? MTAuth.start() : Promise.resolve(),
     App.get('/api/status').then(function (s) { App.state.status = s; }).catch(function () {}),
-  ]).then(function () { App.render(); });
+  ]).then(function () {
+    App.render();
+    if (window.MTUserPalette) {
+      if (MTUserPalette.checkIncomingShareUrl) MTUserPalette.checkIncomingShareUrl();
+      if (MTUserPalette.syncGlobalThemeStats) MTUserPalette.syncGlobalThemeStats();
+    }
+  });
+  window.addEventListener('hashchange', function () {
+    if (window.MTUserPalette && MTUserPalette.checkIncomingShareUrl) MTUserPalette.checkIncomingShareUrl();
+  });
 })();

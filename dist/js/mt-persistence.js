@@ -28,8 +28,8 @@
       if (isLocalSolo) return null;
       try {
         await win.MTCloud.init();
-        if (!win.MTCloud.state.user && win.MTCloud.ensureAnonymousOrCurrentUser) {
-          await win.MTCloud.ensureAnonymousOrCurrentUser();
+        if (win.MTCloud.whenAuthReady) {
+          await win.MTCloud.whenAuthReady();
         }
         if (!win.MTCloud.state || !win.MTCloud.state.user) return null;
         return await win.MTCloud.fsApi();
@@ -1023,7 +1023,7 @@
       if (progService) {
         progService.updateDebounced(function (doc) {
           Object.assign(doc.playerState.settings, next);
-        }, 1200);
+        }, 1200, { syncLeaderboard: !!(patch && patch.userPalette) });
       }
       return next;
     }

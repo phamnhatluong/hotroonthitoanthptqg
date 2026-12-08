@@ -209,7 +209,7 @@
     var m = document.getElementById('tc');
     if (!m) return;
     var pageHex = (window.MTUserPalette && MTUserPalette.currentPageHex) ? MTUserPalette.currentPageHex(t) : null;
-    m.content = pageHex || (t === 'dark' ? '#0F1915' : '#F7F8F5');
+    m.content = pageHex || (t === 'dark' ? '#10141C' : '#F3F6FA');
   };
   function applyThemeInternal(pref, persist) {
     var normPref = (pref === 'light' || pref === 'dark' || pref === 'system') ? pref : 'system';
@@ -355,7 +355,7 @@
     }
     if (route.opts.admin && (!App.state.user || App.state.user.role !== 'admin')) { App.clear(main).appendChild(h('div', { class: 'alert bad' }, 'Bạn không có quyền truy cập trang này.')); return; }
     App.clear(main).appendChild(App.pageSkeleton());
-    document.title = 'MathTutor – Học Toán từ con số 0';
+    document.title = 'MathTutor — Ôn thi Toán THPT QG';
     Promise.resolve().then(function () { return route.view(params, p.query); }).then(function (node) {
       if (my !== renderToken) return; App.clear(main); if (node) main.appendChild(node);
       main.classList.remove('pg-in'); void main.offsetWidth; main.classList.add('pg-in');
