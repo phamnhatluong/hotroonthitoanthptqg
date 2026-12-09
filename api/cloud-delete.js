@@ -10,11 +10,13 @@ async function readBody(req) {
 export default async function handler(req, res) {
   try {
     const { handleCloudDelete } = await import('../lib/cloud-delete.mjs');
+    const { loadServerEnv } = await import('../lib/server-secrets.mjs');
     const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost').split(',')[0].trim();
     const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
     const headers = new Headers(); for (const [k, v] of Object.entries(req.headers)) if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : String(v));
     const request = new Request(proto + '://' + host + '/api/cloud-delete', { method: req.method, headers, body: await readBody(req) });
-    const r = await handleCloudDelete(request, process.env);
+    const env = await loadServerEnv(process.env);
+    const r = await handleCloudDelete(request, env);
     res.statusCode = r.status; r.headers.forEach((v, k) => res.setHeader(k, v));
     res.end(Buffer.from(await r.arrayBuffer()));
   } catch (e) {

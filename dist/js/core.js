@@ -486,12 +486,19 @@
     var hd = App.clear(document.getElementById('hdr'));
     hd.appendChild(logo()); hd.appendChild(App.searchBox()); hd.appendChild(h('div', { class: 'hdr-sp' })); if (window.MTUserPalette && MTUserPalette.headerButton) hd.appendChild(MTUserPalette.headerButton());
     hd.appendChild(window.LucianUI && LucianUI.themeToggle ? LucianUI.themeToggle() : themeBtn('hbtn'));
+    var musicSlot = h('div', { id: 'mt-music-slot', class: 'hdr-music-slot' });
     if (u) {
-      hd.appendChild(h('a', { class: 'hbtn', href: '#/account', 'aria-label': 'Tài khoản: ' + u.name, 'data-tip': u.name }, (window.MTAuth ? MTAuth.avatarEl(u) : h('span', { class: 'avatar' }, (u.name || '?').trim().charAt(0).toUpperCase()))));
+      hd.appendChild(h('div', { class: 'hdr-user-wrap' },
+        h('a', { class: 'hbtn', href: '#/account', 'aria-label': 'Tài khoản: ' + u.name, 'data-tip': u.name }, (window.MTAuth ? MTAuth.avatarEl(u) : h('span', { class: 'avatar' }, (u.name || '?').trim().charAt(0).toUpperCase()))),
+        musicSlot
+      ));
       hd.appendChild(h('button', { class: 'hbtn d-only', type: 'button', 'aria-label': 'Đăng xuất', 'data-tip': 'Đăng xuất', onclick: function () { App.confirmLogout(); } }, App.icon('out')));
     } else {
-      hd.appendChild(h('a', { class: 'btn sm', href: '#/register' }, 'Đăng ký'));
-      hd.appendChild(h('a', { class: 'btn sm pri', href: '#/login' }, 'Đăng nhập'));
+      hd.appendChild(h('div', { class: 'hdr-user-wrap' },
+        h('a', { class: 'btn sm', href: '#/register' }, 'Đăng ký'),
+        h('a', { class: 'btn sm pri', href: '#/login' }, 'Đăng nhập'),
+        musicSlot
+      ));
     }
 
     // Bottom nav (mobile): 4 lối học chính (Trang chủ, Học, Luyện tập, Đề thi) + Thêm

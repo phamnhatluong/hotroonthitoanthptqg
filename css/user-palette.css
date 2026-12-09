@@ -963,12 +963,18 @@
 
 .up-nav-tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
   border-radius: 12px;
   background: var(--surface2);
   border: 1px solid var(--line);
+}
+
+@media (max-width: 480px) {
+  .up-nav-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .up-nav-tab {
@@ -1238,4 +1244,145 @@
     animation: none !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+/* ---------- 7. Personal Background Wallpaper & Page Opacity Controls ---------- */
+#mt-bg-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+#mt-bg-backdrop .mt-bg-img {
+  position: absolute;
+  inset: -28px;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: blur(var(--mt-bg-blur, 2px));
+  transform: scale(1.05);
+}
+
+#mt-bg-backdrop .mt-bg-scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--ux-page, #F3F6FA) calc(var(--mt-bg-scrim, 0.22) * 100%), transparent);
+}
+
+html[data-has-bg-img="1"] body {
+  background: transparent !important;
+}
+
+html[data-has-bg-img="1"] {
+  --mt-card-bg: color-mix(in srgb, var(--ux-surface, #FFFFFF) calc(var(--mt-surface-alpha, 0.85) * 100%), transparent);
+  --mt-card-bg-2: color-mix(in srgb, var(--ux-surface-2, #EDF2EE) calc(var(--mt-surface-alpha, 0.85) * 100%), transparent);
+}
+
+html[data-has-bg-img="1"] .card,
+html[data-has-bg-img="1"] .sb,
+html[data-has-bg-img="1"] .tile,
+html[data-has-bg-img="1"] .sheet,
+html[data-has-bg-img="1"] .modal,
+html[data-has-bg-img="1"] .mt-music-panel,
+html[data-has-bg-img="1"] .bnav,
+html[data-has-bg-img="1"] .ftr,
+html[data-has-bg-img="1"] .xbar,
+html[data-has-bg-img="1"] .xfoot,
+html[data-has-bg-img="1"] .stat-card,
+html[data-has-bg-img="1"] .q-card,
+html[data-has-bg-img="1"] .p-head {
+  background: var(--mt-card-bg) !important;
+  backdrop-filter: blur(10px) saturate(1.12);
+  -webkit-backdrop-filter: blur(10px) saturate(1.12);
+}
+
+html[data-has-bg-img="1"] .hdr,
+html[data-has-bg-img="1"] .mt-music-head,
+html[data-has-bg-img="1"] .mt-music-foot {
+  background: var(--mt-card-bg-2) !important;
+  backdrop-filter: blur(12px) saturate(1.15);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+}
+
+.up-bg-panel {
+  gap: 10px;
+}
+
+.up-bg-preview {
+  position: relative;
+  min-height: 126px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface2));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+
+.up-bg-preview-img {
+  position: absolute;
+  inset: -14px;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  transform: scale(1.04);
+}
+
+.up-bg-preview-scrim {
+  position: absolute;
+  inset: 0;
+}
+
+.up-bg-preview-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 360px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.up-bg-preview-card b {
+  font-size: 0.88rem;
+}
+
+.up-bg-preview-card small {
+  font-size: 0.77rem;
+  opacity: 0.85;
+}
+
+.up-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+}
+
+.up-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.up-slider-head strong {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.up-slider-row input[type="range"] {
+  width: 100%;
 }

@@ -21,6 +21,10 @@
     {
       "source": "/music",
       "destination": "/api/music"
+    },
+    {
+      "source": "/music/",
+      "destination": "/api/music"
     }
   ],
   "functions": {

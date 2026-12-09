@@ -6,12 +6,15 @@
     "node": ">=20"
   },
   "scripts": {
+    "dev": "node scripts/dev-server.mjs",
     "build": "node scripts/build-world.mjs",
     "test:eco": "node tests/eco-core.js",
     "inspect:canvas": "node C:/Users/Admin/.gemini/config/skills/threejs-qa-release/scripts/inspect-threejs-canvas.mjs"
   },
   "dependencies": {
-    "redis": "4.7.0"
+    "nhaccuatui-api-full": "^1.1.0",
+    "redis": "4.7.0",
+    "zingmp3-api": "^1.0.10"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.2",

@@ -14,13 +14,15 @@ export default async function handler(req, res) {
   try {
     const { handleAi } = await import('../lib/ai-core.mjs');
     const { redisFromEnv } = await import('../lib/redis-kv.mjs');
+    const { loadServerEnv } = await import('../lib/server-secrets.mjs');
+    const baseEnv = await loadServerEnv(process.env);
     const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost').split(',')[0].trim();
     const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
     const q = new URL(req.url, 'https://x').searchParams;
     const path = q.has('sub') ? '/ai/admin/' + q.get('sub') : '/ai';
     const headers = new Headers(); for (const [k, v] of Object.entries(req.headers)) if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : String(v));
     const request = new Request(proto + '://' + host + path, { method: req.method, headers, body: await readBody(req) });
-    const env = { ...process.env, MT_KV: redisFromEnv(process.env) || undefined };
+    const env = { ...baseEnv, MT_KV: redisFromEnv(baseEnv) || undefined };
     const r = await handleAi(request, env);
     res.statusCode = r.status; r.headers.forEach((v, k) => res.setHeader(k, v));
     res.end(Buffer.from(await r.arrayBuffer()));

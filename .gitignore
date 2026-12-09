@@ -1,3 +1,8 @@
-# Local secrets written by `elevenlabs onboard`
+# Local secrets & generated bundle (never commit real API keys)
 /.env
+/.env.local
+/.env.*.local
+/lib/server-secrets.local.mjs
+/ZingMp3.json
+/dist
 node_modules

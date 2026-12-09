@@ -18,6 +18,7 @@
   'use strict';
 
   var STORAGE_PREFIX = 'mt_user_palette_';
+  var BG_IMG_PREFIX = 'mt_user_bg_img_';
   var LAST_UID_KEY = 'mt_user_palette_last_uid';
   var BOOT_CACHE_KEY = 'mt_palette_boot';
   var GLOBAL_DEFAULT_KEY = 'mt_global_default_theme';
@@ -26,6 +27,9 @@
   var DEFAULT_PRIMARY = '#1B5E43';
   var DEFAULT_SECONDARY = '#1D4ED8';
   var DEFAULT_STUDY_STYLE = 'phieu-thi';
+  var DEFAULT_BG_OPACITY = 0.85;
+  var DEFAULT_BG_BLUR = 2;
+  var DEFAULT_BG_SCRIM = 0.22;
 
   var PAPER_PATTERNS = ['ruled', 'grid', 'dots', 'plain'];
   var BTN_STYLES = ['soft', 'pill', 'sharp', 'tactile'];
@@ -202,7 +206,10 @@
     '--mc-accent-soft',
     '--mc-accent-border',
     '--mc-accent-ink',
-    '--mc-bar-grad'
+    '--mc-bar-grad',
+    '--mt-surface-alpha',
+    '--mt-bg-blur',
+    '--mt-bg-scrim'
   ];
 
   // =========================================================================
@@ -415,6 +422,17 @@
     return null;
   }
 
+  function clampNum(v, min, max, def, decimals) {
+    var n = Number(v);
+    if (!Number.isFinite(n)) return def;
+    var c = Math.max(min, Math.min(max, n));
+    if (decimals !== undefined) {
+      var mul = Math.pow(10, decimals);
+      c = Math.round(c * mul) / mul;
+    }
+    return c;
+  }
+
   function createDefaultPalette() {
     return {
       custom: false,
@@ -434,6 +452,9 @@
       paperPattern: 'ruled',
       btnStyle: 'soft',
       cardRadius: 'md',
+      bgOpacity: DEFAULT_BG_OPACITY,
+      bgBlur: DEFAULT_BG_BLUR,
+      bgScrim: DEFAULT_BG_SCRIM,
       themeName: '',
       boardTint: true,
       hudSync: true,
@@ -461,6 +482,9 @@
     var paperPattern = normalizePaperPattern(raw.paperPattern, raw.paperGrid);
     var btnStyle = normalizeBtnStyle(raw.btnStyle);
     var cardRadius = normalizeCardRadius(raw.cardRadius);
+    var bgOpacity = clampNum(raw.bgOpacity, 0.2, 1, DEFAULT_BG_OPACITY, 2);
+    var bgBlur = Math.round(clampNum(raw.bgBlur, 0, 20, DEFAULT_BG_BLUR, 0));
+    var bgScrim = clampNum(raw.bgScrim, 0, 0.75, DEFAULT_BG_SCRIM, 2);
     var themeName = String(raw.themeName || '').trim().slice(0, 48);
     var boardTint = raw.boardTint !== false;
     var hudSync = raw.hudSync !== false;
@@ -502,6 +526,9 @@
         paperPattern: 'ruled',
         btnStyle: 'soft',
         cardRadius: 'md',
+        bgOpacity: bgOpacity,
+        bgBlur: bgBlur,
+        bgScrim: bgScrim,
         themeName: themeName,
         boardTint: true,
         hudSync: true,
@@ -528,6 +555,9 @@
       paperPattern: paperPattern,
       btnStyle: btnStyle,
       cardRadius: cardRadius,
+      bgOpacity: bgOpacity,
+      bgBlur: bgBlur,
+      bgScrim: bgScrim,
       themeName: themeName,
       boardTint: boardTint,
       hudSync: hudSync,
@@ -1058,6 +1088,10 @@
     return STORAGE_PREFIX + sanitizeUid(uid);
   }
 
+  function bgStorageKeyForUid(uid) {
+    return BG_IMG_PREFIX + sanitizeUid(uid);
+  }
+
   function createPaletteManager(opts) {
     opts = opts || {};
     var win = opts.window || browserWin || null;
@@ -1081,6 +1115,97 @@
       }
       if (currentUid) return currentUid;
       return 'guest';
+    }
+
+    function getBackgroundImage(explicitUid) {
+      var uid = resolveActiveUid(explicitUid);
+      if (!storage) return '';
+      try {
+        var val = String(storage.getItem(bgStorageKeyForUid(uid)) || '').trim();
+        return /^data:image\/[a-z0-9.+-]+;base64,/i.test(val) ? val : '';
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function setBackgroundImage(dataUrl, explicitUid) {
+      var uid = resolveActiveUid(explicitUid);
+      var clean = String(dataUrl || '').trim();
+      if (clean && !/^data:image\/[a-z0-9.+-]+;base64,/i.test(clean)) {
+        throw new Error('Định dạng ảnh nền không hợp lệ.');
+      }
+      if (storage) {
+        try {
+          if (clean) storage.setItem(bgStorageKeyForUid(uid), clean);
+          else if (storage.removeItem) storage.removeItem(bgStorageKeyForUid(uid));
+        } catch (err) {
+          throw new Error('Ảnh quá lớn với bộ nhớ trình duyệt. Hãy chọn ảnh nhẹ hơn.');
+        }
+      }
+      if (uid === resolveActiveUid()) applyToDocument(readLocal(uid));
+      notify(readLocal(uid), uid);
+      return clean;
+    }
+
+    function clearBackgroundImage(explicitUid) {
+      return setBackgroundImage('', explicitUid);
+    }
+
+    function compressBackgroundFile(file) {
+      return new Promise(function (resolve, reject) {
+        if (!file || !/^image\//i.test(file.type || '')) {
+          reject(new Error('Vui lòng chọn tệp ảnh (.jpg, .png, .webp, .gif).'));
+          return;
+        }
+        if (file.size > 10 * 1024 * 1024) {
+          reject(new Error('Ảnh quá lớn (tối đa 10 MB).'));
+          return;
+        }
+        if (/image\/gif/i.test(file.type) && file.size <= 1.5 * 1024 * 1024 && typeof FileReader !== 'undefined') {
+          var rdGif = new FileReader();
+          rdGif.onload = function () { resolve(String(rdGif.result || '')); };
+          rdGif.onerror = function () { reject(new Error('Không đọc được ảnh GIF này.')); };
+          rdGif.readAsDataURL(file);
+          return;
+        }
+        if (!win || !win.document || typeof Image === 'undefined' || typeof URL === 'undefined') {
+          reject(new Error('Trình duyệt không hỗ trợ nén ảnh.'));
+          return;
+        }
+        var img = new Image();
+        var objUrl = URL.createObjectURL(file);
+        img.onload = function () {
+          try {
+            var maxSide = 1600;
+            var w = img.naturalWidth || img.width || 1200;
+            var hImg = img.naturalHeight || img.height || 800;
+            var scale = Math.min(1, maxSide / Math.max(w, hImg));
+            var cw = Math.max(1, Math.round(w * scale));
+            var ch = Math.max(1, Math.round(hImg * scale));
+            var cv = win.document.createElement('canvas');
+            cv.width = cw;
+            cv.height = ch;
+            var ctx = cv.getContext('2d');
+            ctx.drawImage(img, 0, 0, cw, ch);
+            URL.revokeObjectURL(objUrl);
+            var q = 0.84;
+            var out = cv.toDataURL('image/jpeg', q);
+            while (out.length > 520000 && q > 0.36) {
+              q -= 0.1;
+              out = cv.toDataURL('image/jpeg', q);
+            }
+            resolve(out);
+          } catch (e) {
+            URL.revokeObjectURL(objUrl);
+            reject(e);
+          }
+        };
+        img.onerror = function () {
+          URL.revokeObjectURL(objUrl);
+          reject(new Error('Không đọc được tệp ảnh này.'));
+        };
+        img.src = objUrl;
+      });
     }
 
     function resolveActiveUserLabel() {
@@ -1248,6 +1373,40 @@
       } else {
         rootEl.removeAttribute('data-user-palette');
       }
+
+      var bgImg = getBackgroundImage(uid);
+      if (bgImg) {
+        rootEl.setAttribute('data-has-bg-img', '1');
+        rootEl.style.setProperty('--mt-surface-alpha', String(cfg.bgOpacity));
+        rootEl.style.setProperty('--mt-bg-blur', String(cfg.bgBlur) + 'px');
+        rootEl.style.setProperty('--mt-bg-scrim', String(cfg.bgScrim));
+      } else {
+        rootEl.removeAttribute('data-has-bg-img');
+      }
+      if (win.document.body && win.document.getElementById && win.document.createElement) {
+        var bdEl = win.document.getElementById('mt-bg-backdrop');
+        if (bgImg) {
+          if (!bdEl) {
+            bdEl = win.document.createElement('div');
+            bdEl.id = 'mt-bg-backdrop';
+            bdEl.setAttribute('aria-hidden', 'true');
+            var imgLayer = win.document.createElement('div');
+            imgLayer.className = 'mt-bg-img';
+            var scrimLayer = win.document.createElement('div');
+            scrimLayer.className = 'mt-bg-scrim';
+            bdEl.appendChild(imgLayer);
+            bdEl.appendChild(scrimLayer);
+            win.document.body.insertBefore(bdEl, win.document.body.firstChild);
+          }
+          var il = bdEl.querySelector('.mt-bg-img');
+          if (il) il.style.backgroundImage = 'url("' + bgImg.replace(/"/g, '\\"') + '")';
+          bdEl.hidden = false;
+        } else if (bdEl) {
+          var ilOff = bdEl.querySelector('.mt-bg-img');
+          if (ilOff) ilOff.style.backgroundImage = '';
+          bdEl.hidden = true;
+        }
+      }
       syncBootCache(uid, cfg);
 
       // Sync <meta name="theme-color" id="tc">
@@ -1343,6 +1502,9 @@
             paperPattern: 'ruled',
             btnStyle: 'soft',
             cardRadius: 'md',
+            bgOpacity: DEFAULT_BG_OPACITY,
+            bgBlur: DEFAULT_BG_BLUR,
+            bgScrim: DEFAULT_BG_SCRIM,
             themeName: '',
             boardTint: true,
             hudSync: true,
@@ -1909,7 +2071,8 @@
     // =======================================================================
     function buildCustomizerContent(uiOpts) {
       uiOpts = uiOpts || {};
-      var activeTab = 'presets'; // 'presets' | 'customize' | 'share'
+      var allowedTabs = ['presets', 'customize', 'bg', 'share'];
+      var activeTab = allowedTabs.indexOf(uiOpts.initialTab) >= 0 ? uiOpts.initialTab : 'presets';
       var activeSlot = 'primary'; // 'primary' | 'secondary' | 'page' | 'surface' | 'ink' | 'btnInk' | 'border'
       var wrap = el('div', 'up-panel');
 
@@ -2007,12 +2170,14 @@
       navTabs.setAttribute('aria-label', 'Danh mục tùy chỉnh giao diện');
       var TAB_DEFS = [
         { id: 'presets', label: 'Mẫu & Phổ biến' },
-        { id: 'customize', label: 'Tự chỉnh chi tiết' },
-        { id: 'share', label: 'Chia sẻ & Bạn bè' }
+        { id: 'customize', label: 'Tự chỉnh màu' },
+        { id: 'bg', label: 'Ảnh nền' },
+        { id: 'share', label: 'Chia sẻ' }
       ];
       var panels = {
         presets: el('div', 'up-tab-panel'),
         customize: el('div', 'up-tab-panel'),
+        bg: el('div', 'up-tab-panel'),
         share: el('div', 'up-tab-panel')
       };
       var navBtns = TAB_DEFS.map(function (t) {
@@ -2312,6 +2477,126 @@
       p2.appendChild(workbench);
       wrap.appendChild(p2);
 
+      // ---------------- TAB 2B: Ảnh nền cá nhân & Độ mờ trang ----------------
+      var pBg = panels.bg;
+      var bgBox = el('div', 'up-bg-panel col');
+      bgBox.appendChild(el('div', 'up-sec-title', 'Tải ảnh nền cá nhân (lưu riêng theo tài khoản)'));
+
+      var bgPreview = el('div', 'up-bg-preview');
+      var bgPreviewImg = el('div', 'up-bg-preview-img');
+      var bgPreviewScrim = el('div', 'up-bg-preview-scrim');
+      var bgPreviewCard = el('div', 'up-bg-preview-card');
+      bgPreviewCard.appendChild(el('b', '', 'Xem trước độ mờ trang'));
+      bgPreviewCard.appendChild(el('small', '', 'Kéo thanh trượt bên dưới để cân bằng giữa ảnh nền và độ rõ chữ.'));
+      bgPreview.appendChild(bgPreviewImg);
+      bgPreview.appendChild(bgPreviewScrim);
+      bgPreview.appendChild(bgPreviewCard);
+      bgBox.appendChild(bgPreview);
+
+      var bgFileInp = el('input');
+      bgFileInp.type = 'file';
+      bgFileInp.accept = 'image/*';
+      bgFileInp.hidden = true;
+
+      var bgUploadBtn = el('button', 'btn sm pri', 'Tải ảnh nền từ máy');
+      bgUploadBtn.type = 'button';
+      if (win.App && win.App.icon) {
+        bgUploadBtn.insertBefore(win.App.icon('upload'), bgUploadBtn.firstChild);
+      }
+      bgUploadBtn.addEventListener('click', function () {
+        bgFileInp.click();
+      });
+
+      var bgClearBtn = el('button', 'btn sm', 'Xóa ảnh nền');
+      bgClearBtn.type = 'button';
+      bgClearBtn.addEventListener('click', function () {
+        clearBackgroundImage();
+        if (win.App && win.App.toast) win.App.toast('Đã gỡ ảnh nền cá nhân', 'ok');
+      });
+
+      bgFileInp.addEventListener('change', function () {
+        var f = bgFileInp.files && bgFileInp.files[0];
+        if (!f) return;
+        bgUploadBtn.disabled = true;
+        compressBackgroundFile(f).then(function (dataUrl) {
+          setBackgroundImage(dataUrl);
+          if (win.App && win.App.toast) win.App.toast('Đã cập nhật ảnh nền cá nhân!', 'ok');
+        }).catch(function (err) {
+          if (win.App && win.App.toast) win.App.toast((err && err.message) || 'Không tải được ảnh nền.', 'err');
+        }).finally(function () {
+          bgUploadBtn.disabled = false;
+          bgFileInp.value = '';
+        });
+      });
+
+      var bgBtnRow = el('div', 'row');
+      bgBtnRow.style.gap = '8px';
+      bgBtnRow.appendChild(bgUploadBtn);
+      bgBtnRow.appendChild(bgClearBtn);
+      bgBtnRow.appendChild(bgFileInp);
+      bgBox.appendChild(bgBtnRow);
+
+      function buildBgSlider(title, minVal, maxVal, stepVal, initialVal, formatFn, onInputVal) {
+        var row = el('div', 'up-slider-row');
+        var head = el('div', 'up-slider-head');
+        var lbl = el('span', '', title);
+        var valBadge = el('strong', '', formatFn(initialVal));
+        head.appendChild(lbl);
+        head.appendChild(valBadge);
+        var inp = el('input');
+        inp.type = 'range';
+        inp.min = String(minVal);
+        inp.max = String(maxVal);
+        inp.step = String(stepVal);
+        inp.value = String(initialVal);
+        inp.setAttribute('aria-label', title);
+        inp.addEventListener('input', function () {
+          var v = Number(inp.value);
+          valBadge.textContent = formatFn(v);
+          onInputVal(v);
+        });
+        row.appendChild(head);
+        row.appendChild(inp);
+        return { el: row, input: inp, valBadge: valBadge };
+      }
+
+      var slOpacity = buildBgSlider(
+        'Độ mờ lớp trang (kéo trái để hiện rõ nền)',
+        20, 100, 1, Math.round((initCfg.bgOpacity || DEFAULT_BG_OPACITY) * 100),
+        function (v) { return Math.round(v) + '%'; },
+        function (v) { setPalette({ bgOpacity: v / 100 }); }
+      );
+      var slBlur = buildBgSlider(
+        'Độ làm mờ ảnh nền (Blur)',
+        0, 20, 1, initCfg.bgBlur !== undefined ? initCfg.bgBlur : DEFAULT_BG_BLUR,
+        function (v) { return Math.round(v) + 'px'; },
+        function (v) { setPalette({ bgBlur: Math.round(v) }); }
+      );
+      var slScrim = buildBgSlider(
+        'Lớp phủ dịu mắt trên ảnh nền',
+        0, 75, 1, Math.round((initCfg.bgScrim !== undefined ? initCfg.bgScrim : DEFAULT_BG_SCRIM) * 100),
+        function (v) { return Math.round(v) + '%'; },
+        function (v) { setPalette({ bgScrim: v / 100 }); }
+      );
+      bgBox.appendChild(slOpacity.el);
+      bgBox.appendChild(slBlur.el);
+      bgBox.appendChild(slScrim.el);
+
+      var bgQuickRow = el('div', 'up-opt-pills');
+      [
+        ['Rõ nền (65%)', { bgOpacity: 0.65, bgBlur: 1, bgScrim: 0.12 }],
+        ['Cân bằng (82%)', { bgOpacity: 0.82, bgBlur: 2, bgScrim: 0.22 }],
+        ['Tập trung (94%)', { bgOpacity: 0.94, bgBlur: 5, bgScrim: 0.35 }]
+      ].forEach(function (pair) {
+        var qb = el('button', 'up-opt-pill', pair[0]);
+        qb.type = 'button';
+        qb.addEventListener('click', function () { setPalette(pair[1]); });
+        bgQuickRow.appendChild(qb);
+      });
+      bgBox.appendChild(bgQuickRow);
+      pBg.appendChild(bgBox);
+      wrap.appendChild(pBg);
+
       // ---------------- TAB 3: Chia sẻ & Bạn bè ----------------
       var p3 = panels.share;
       var shareOutBox = el('div', 'up-share-card col');
@@ -2603,6 +2888,23 @@
         liveTag.style.background = derived.vars['--accent2-soft'];
         liveTag.style.color = derived.activeSecondary;
 
+        var activeBgImg = getBackgroundImage();
+        bgClearBtn.disabled = !activeBgImg;
+        bgPreviewImg.style.backgroundImage = activeBgImg ? ('url("' + activeBgImg.replace(/"/g, '\\"') + '")') : '';
+        bgPreviewImg.style.filter = 'blur(' + (cfg.bgBlur !== undefined ? cfg.bgBlur : DEFAULT_BG_BLUR) + 'px)';
+        bgPreview.classList.toggle('is-empty', !activeBgImg);
+        var effOp = cfg.bgOpacity !== undefined ? cfg.bgOpacity : DEFAULT_BG_OPACITY;
+        var effScrim = cfg.bgScrim !== undefined ? cfg.bgScrim : DEFAULT_BG_SCRIM;
+        bgPreviewScrim.style.background = rgbaStr(derived.pageBg, effScrim);
+        bgPreviewCard.style.background = rgbaStr(derived.vars['--ux-surface'], effOp);
+        bgPreviewCard.style.color = derived.vars['--ux-ink'];
+        slOpacity.input.value = String(Math.round(effOp * 100));
+        slOpacity.valBadge.textContent = Math.round(effOp * 100) + '%';
+        slBlur.input.value = String(cfg.bgBlur !== undefined ? cfg.bgBlur : DEFAULT_BG_BLUR);
+        slBlur.valBadge.textContent = (cfg.bgBlur !== undefined ? cfg.bgBlur : DEFAULT_BG_BLUR) + 'px';
+        slScrim.input.value = String(Math.round(effScrim * 100));
+        slScrim.valBadge.textContent = Math.round(effScrim * 100) + '%';
+
         shareCodeOut.value = encodeShareCode(cfg);
         renderCommunityAndDefault();
         renderAdminSection();
@@ -2723,9 +3025,9 @@
       return box;
     }
 
-    function openModal() {
+    function openModal(initialTab) {
       if (!win || !win.App || !win.App.modal) return null;
-      var content = buildCustomizerContent({ wide: true });
+      var content = buildCustomizerContent({ wide: true, initialTab: initialTab });
       return win.App.modal('Giao diện & Màu sắc cá nhân', content, [
         { label: 'Xong', cls: 'pri' }
       ]);
@@ -2845,6 +3147,11 @@
       normalizePaletteConfig: normalizePaletteConfig,
       deriveThemeTokens: deriveThemeTokens,
       storageKeyForUid: storageKeyForUid,
+      bgStorageKeyForUid: bgStorageKeyForUid,
+      getBackgroundImage: getBackgroundImage,
+      setBackgroundImage: setBackgroundImage,
+      clearBackgroundImage: clearBackgroundImage,
+      compressBackgroundFile: compressBackgroundFile,
       resolveActiveUid: resolveActiveUid,
       currentPageHex: currentPageHex,
       getPalette: getPalette,

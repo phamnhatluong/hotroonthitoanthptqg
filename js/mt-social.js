@@ -205,6 +205,9 @@
         if (own) {
           actions.appendChild(h('button', { class: 'btn sm', type: 'button', onclick: function () { S.pickImage({ max: 320, ratio: 1, maxBytes: 150 * 1024 }).then(function (b) { return S.upload(A, 'social', b, 'avatar-' + Date.now() + '.jpg'); }).then(function (url) { return save({ avatarUrl: url }); }).then(function () { App.toast('Đã đổi ảnh đại diện', 'ok'); }).catch(function (e) { if (e.message !== 'cancel') App.toast(S.fe(e).message, 'err'); }); } }, App.icon('user'), 'Ảnh đại diện'));
           actions.appendChild(h('button', { class: 'btn sm', type: 'button', onclick: function () { S.pickImage({ max: 1200, ratio: 3, maxBytes: 400 * 1024 }).then(function (b) { return S.upload(A, 'social', b, 'cover-' + Date.now() + '.jpg'); }).then(function (url) { return save({ coverUrl: url }); }).then(function () { App.toast('Đã đổi ảnh bìa', 'ok'); }).catch(function (e) { if (e.message !== 'cancel') App.toast(S.fe(e).message, 'err'); }); } }, App.icon('image'), 'Ảnh bìa'));
+          if (window.MTUserPalette && MTUserPalette.openModal) {
+            actions.appendChild(h('button', { class: 'btn sm', type: 'button', onclick: function () { MTUserPalette.openModal('bg'); } }, App.icon('palette'), 'Nền & độ mờ trang'));
+          }
           actions.appendChild(h('button', { class: 'btn sm', type: 'button', onclick: function () {
             var ta = h('textarea', { rows: 4, maxlength: 500, 'aria-label': 'Giới thiệu' }); ta.value = u.bio || '';
             App.modal('Giới thiệu bản thân', h('div', { class: 'col' }, ta, h('div', { class: 'small muted' }, 'Tối đa 500 ký tự. Mọi người đã đăng nhập đều xem được.')), [{ label: 'Hủy' }, { label: 'Lưu', cls: 'pri', onclick: function (close) { save({ bio: ta.value.trim().slice(0, 500) }).then(close).catch(function (e) { App.toast(S.fe(e).message, 'err'); }); } }]);

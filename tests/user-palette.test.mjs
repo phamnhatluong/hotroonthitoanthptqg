@@ -396,3 +396,48 @@ test('Light mode with boardTint or dark custom colors guarantees crisp hero and 
     assert.ok(accOnSurf >= 4.5, `Light mode dark-bg --accent vs --ux-surface was ${accOnSurf}`);
   }
 });
+
+test('Personal background image upload storage, per-user isolation, and page opacity/blur/scrim controls', () => {
+  const env = createMockEnv('light');
+  const { win, localStorage, rootEl, styleMap, mgr } = env;
+
+  // 1. User A uploads a personal background photo and lowers opacity to 0.62
+  win.App.state.user = { uid: 'uid_bg_a', name: 'An' };
+  mgr.syncActiveUser('uid_bg_a');
+  const dummyImgA = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=';
+  mgr.setBackgroundImage(dummyImgA);
+  mgr.setPalette({ bgOpacity: 0.62, bgBlur: 4, bgScrim: 0.15 });
+
+  assert.equal(mgr.getBackgroundImage(), dummyImgA);
+  assert.equal(rootEl.getAttribute('data-has-bg-img'), '1');
+  assert.equal(styleMap.get('--mt-surface-alpha'), '0.62');
+  assert.equal(styleMap.get('--mt-bg-blur'), '4px');
+  assert.equal(styleMap.get('--mt-bg-scrim'), '0.15');
+
+  // Share code & boot cache never embed base64 image data
+  const shareCode = mgr.encodeShareCode(mgr.getPalette());
+  assert.equal(shareCode.includes('data:image'), false);
+  const boot = JSON.parse(localStorage.getItem('mt_palette_boot') || 'null');
+  if (boot) assert.equal(JSON.stringify(boot).includes('data:image'), false);
+
+  // 2. Switching to User B or Guest cleanly isolates background photo
+  win.App.state.user = { uid: 'uid_bg_b', name: 'Binh' };
+  mgr.syncActiveUser('uid_bg_b');
+  assert.equal(mgr.getBackgroundImage(), '');
+  assert.equal(rootEl.getAttribute('data-has-bg-img'), null);
+
+  // 3. Clamping extreme opacity/blur/scrim bounds
+  mgr.setPalette({ bgOpacity: 0.01, bgBlur: 99, bgScrim: 5 });
+  assert.equal(mgr.getPalette().bgOpacity, 0.2);
+  assert.equal(mgr.getPalette().bgBlur, 20);
+  assert.equal(mgr.getPalette().bgScrim, 0.75);
+
+  // 4. Returning to User A restores photo & opacity cleanly, then clearBackgroundImage removes it
+  win.App.state.user = { uid: 'uid_bg_a', name: 'An' };
+  mgr.syncActiveUser('uid_bg_a');
+  assert.equal(mgr.getBackgroundImage(), dummyImgA);
+  assert.equal(rootEl.getAttribute('data-has-bg-img'), '1');
+  mgr.clearBackgroundImage();
+  assert.equal(mgr.getBackgroundImage(), '');
+  assert.equal(rootEl.getAttribute('data-has-bg-img'), null);
+});

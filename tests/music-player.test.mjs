@@ -6,7 +6,13 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 import {
+  parseEnvText,
+  loadServerEnv,
+} from '../lib/server-secrets.mjs';
+import {
   parseMusicUrl,
+  parseAccountUrl,
+  parseNctUserPlaylistsHtml,
   signZingParams,
   parseNctXmlStream,
   parseNctSearchHtml,
@@ -197,15 +203,421 @@ test('MTMusic strict exam lock stops active music and blocks playback until exit
   assert.equal(c.isStrictLocked(), false);
   assert.equal(c.openPanel(), true);
 
-  // 4. Endpoint resolution from MT_CONFIG
+  // 4. Endpoint resolution from MT_CONFIG (uses /music, avoiding static-boot.js /api/ interception)
   assert.equal(MTMusic.resolveMusicEndpoint({ musicProxyUrl: 'https://music.example.com/api/' }), 'https://music.example.com/api');
-  assert.equal(MTMusic.resolveMusicEndpoint({ aiProxyUrl: 'https://my-vercel.app/ai' }), 'https://my-vercel.app/api/music');
-  assert.equal(MTMusic.resolveMusicEndpoint({}), '/api/music');
+  assert.equal(MTMusic.resolveMusicEndpoint({ aiProxyUrl: 'https://my-vercel.app/ai' }), 'https://my-vercel.app/music');
+  assert.equal(MTMusic.resolveMusicEndpoint({}), '/music');
 
-  // 5. Verify index.html & 404.html stay identical and wire strict mode hooks cleanly
+  // 5. Verify bubble anchors under avatar (#mt-music-slot in core.js, no pointer drag offsets) & no Pinterest GIF code
+  const musicSrc = fs.readFileSync(path.join(process.cwd(), 'js', 'mt-music.js'), 'utf8');
+  assert.equal(musicSrc.includes('fab.style.left'), false, 'Music bubble must stay fixed without drag style.left');
+  assert.equal(musicSrc.includes('fab.style.bottom'), false, 'Music bubble must stay fixed without drag style.bottom');
+  assert.ok(musicSrc.includes('mt-music-slot'), 'Music button must mount into #mt-music-slot under user avatar');
+  assert.equal(/pinterest/i.test(musicSrc), false, 'Pinterest GIF UI must be removed from mt-music.js');
+
+  const homeSrc = fs.readFileSync(path.join(process.cwd(), 'js', 'v-home.js'), 'utf8');
+  assert.equal(/pinterest|home-vibe/i.test(homeSrc), false, 'Pinterest GIF card must be removed from v-home.js');
+
+  const coreSrc = fs.readFileSync(path.join(process.cwd(), 'js', 'core.js'), 'utf8');
+  assert.ok(coreSrc.includes('hdr-user-wrap') && coreSrc.includes('mt-music-slot'), 'core.js must render #mt-music-slot inside .hdr-user-wrap below avatar');
+
   const idxHtml = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
   const errHtml = fs.readFileSync(path.join(process.cwd(), '404.html'), 'utf8');
   assert.equal(idxHtml, errHtml, 'index.html and 404.html must remain byte-identical');
   assert.ok(idxHtml.includes('js/mt-music.js'));
   assert.ok(idxHtml.includes('css/music-player.css'));
+});
+
+test('Account playlist loaders for Spotify, Zing MP3, and NhacCuaTui + server/dev-server config', async () => {
+  // 1. Verify vercel.json & package.json dev server setup
+  const vercelCfg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'vercel.json'), 'utf8'));
+  const rewrites = vercelCfg.rewrites || [];
+  assert.ok(rewrites.some((r) => r.source === '/music' && r.destination === '/api/music'));
+  assert.ok(rewrites.some((r) => r.source === '/music/' && r.destination === '/api/music'));
+
+  const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts && pkg.scripts.dev, 'node scripts/dev-server.mjs');
+  assert.ok(fs.existsSync(path.join(process.cwd(), 'scripts', 'dev-server.mjs')));
+
+  // 2. Account URL & NCT playlist HTML parsers
+  const spUser = parseAccountUrl('https://open.spotify.com/user/alice_study?si=123');
+  assert.equal(spUser.provider, 'spotify');
+  assert.equal(spUser.kind, 'user');
+  assert.equal(spUser.id, 'alice_study');
+
+  const nctUser = parseAccountUrl('https://www.nhaccuatui.com/user/minhtoan12.playlist.html');
+  assert.equal(nctUser.provider, 'nct');
+  assert.equal(nctUser.kind, 'user');
+  assert.equal(nctUser.id, 'minhtoan12');
+
+  const nctHtml = `
+    <li>
+      <img src="https://avatar.nct.vn/pl1.jpg" />
+      <a href="/playlist/on-thi-toan-12.plABC12345.html" title="Ôn Thi Toán 12">Ôn Thi Toán 12</a>
+    </li>
+  `;
+  const parsedPls = parseNctUserPlaylistsHtml(nctHtml);
+  assert.equal(parsedPls.length, 1);
+  assert.equal(parsedPls[0].id, 'plABC12345');
+  assert.equal(parsedPls[0].title, 'Ôn Thi Toán 12');
+  assert.equal(parsedPls[0].mediaType, 'playlist');
+
+  // 3. Spotify account playlists (user profile + /me/playlists via x-spotify-token)
+  const mockFetch = async (url, opts) => {
+    const u = String(url);
+    if (u.includes('api.spotify.com/v1/users/alice_study/playlists')) {
+      return new Response(JSON.stringify({
+        items: [{ id: 'plSp1', name: 'Ôn Đề Deep Focus', owner: { display_name: 'Alice' }, tracks: { total: 18 }, images: [{ url: 'https://i.scdn.co/pl.jpg' }] }],
+      }), { status: 200 });
+    }
+    if (u.includes('api.spotify.com/v1/me/playlists')) {
+      assert.ok(String(opts && opts.headers && opts.headers.authorization).includes('user_tok_98765432109876543210'));
+      return new Response(JSON.stringify({
+        items: [{ id: 'plSpMe', name: 'Nhạc Riêng Của Tôi', owner: { display_name: 'Me' }, tracks: { total: 42 }, images: [] }],
+      }), { status: 200 });
+    }
+    if (u.includes('nhaccuatui.com/user/minhtoan12')) {
+      return new Response(nctHtml, { status: 200 });
+    }
+    throw new Error('Unexpected fetch URL: ' + u);
+  };
+
+  const spUserRes = await handleMusicRequest(
+    new Request('https://app.test/music?provider=spotify&action=playlists&user=alice_study', {
+      headers: { 'x-spotify-token': 'user_tok_98765432109876543210' },
+    }),
+    {},
+    mockFetch
+  );
+  assert.equal(spUserRes.status, 200);
+  const spUserJson = await spUserRes.json();
+  assert.equal(spUserJson.items[0].id, 'plSp1');
+  assert.equal(spUserJson.items[0].trackCount, 18);
+
+  const spMeRes = await handleMusicRequest(
+    new Request('https://app.test/music?provider=spotify&action=playlists', {
+      headers: { 'x-spotify-token': 'user_tok_98765432109876543210' },
+    }),
+    {},
+    mockFetch
+  );
+  assert.equal(spMeRes.status, 200);
+  assert.equal((await spMeRes.json()).items[0].id, 'plSpMe');
+
+  // 4. Zing MP3 playlists search
+  const mockZingClient = {
+    async search(kw) {
+      return {
+        playlists: [{ encodeId: 'ZPL999', title: 'Playlist ' + kw, artistsNames: 'Zing User', thumbnailM: 'https://img.zing.vn/pl.jpg' }],
+      };
+    },
+  };
+  const zPlRes = await handleMusicRequest(
+    new Request('https://app.test/music?provider=zing&action=playlists&q=Lofi'),
+    {},
+    mockFetch,
+    { zingClient: mockZingClient }
+  );
+  assert.equal(zPlRes.status, 200);
+  const zPlJson = await zPlRes.json();
+  assert.equal(zPlJson.items[0].id, 'ZPL999');
+  assert.equal(zPlJson.items[0].mediaType, 'playlist');
+
+  // 5. NhacCuaTui user playlists + search playlists
+  const nctUserRes = await handleMusicRequest(
+    new Request('https://app.test/music?provider=nct&action=playlists&user=minhtoan12'),
+    {},
+    mockFetch
+  );
+  assert.equal(nctUserRes.status, 200);
+  assert.equal((await nctUserRes.json()).items[0].id, 'plABC12345');
+
+  const nctSearchRes = await handleMusicRequest(
+    new Request('https://app.test/music?provider=nct&action=playlists&q=Chill'),
+    {},
+    mockFetch,
+    {
+      nctClient: {
+        async searchByKeyword() {
+          return { search: { playlist: { playlist: [{ key: 'nctPl77', title: 'Chill Night', numOfItems: 12 }] } } };
+        },
+      },
+    }
+  );
+  assert.equal(nctSearchRes.status, 200);
+  const nctSearchJson = await nctSearchRes.json();
+  assert.equal(nctSearchJson.items[0].id, 'nctPl77');
+  assert.equal(nctSearchJson.items[0].trackCount, 12);
+
+  assert.equal(MTMusic.parseAccountInput('https://open.spotify.com/user/hocsinh12').kind, 'user');
+});
+
+test('server-secrets loader parses env, respects layer precedence, and keeps secrets ignored by git & build', async () => {
+  const parsed = parseEnvText(
+    '# Comment\r\nGEMINI_API_KEY="AIzaTestKey123"\r\nexport SPOTIFY_CLIENT_ID=\'sp_cid_456\'\r\nAI_OPEN=1 # inline comment\r\nEMPTY_KEY=\r\n'
+  );
+  assert.equal(parsed.GEMINI_API_KEY, 'AIzaTestKey123');
+  assert.equal(parsed.SPOTIFY_CLIENT_ID, 'sp_cid_456');
+  assert.equal(parsed.AI_OPEN, '1');
+  assert.equal(parsed.EMPTY_KEY, '');
+
+  const tmpRoot = fs.mkdtempSync(path.join(process.cwd(), '.scratch-env-'));
+  try {
+    fs.mkdirSync(path.join(tmpRoot, 'lib'), { recursive: true });
+    fs.writeFileSync(path.join(tmpRoot, '.env'), 'GEMINI_API_KEY=from_env\nSPOTIFY_CLIENT_ID=env_cid\n');
+    fs.writeFileSync(path.join(tmpRoot, '.env.local'), 'GEMINI_API_KEY=from_env_local\n');
+    fs.writeFileSync(
+      path.join(tmpRoot, 'lib', 'server-secrets.local.mjs'),
+      "export default { GEMINI_API_KEY: 'from_js', ADMIN_TOKEN: 'js_admin_tok_1234567890' };"
+    );
+
+    const merged = await loadServerEnv({ SPOTIFY_CLIENT_SECRET: 'proc_sec', GEMINI_API_KEY: 'from_process_env' }, { rootDir: tmpRoot, noCache: true });
+    assert.equal(merged.GEMINI_API_KEY, 'from_process_env', 'process.env must take highest precedence');
+    assert.equal(merged.SPOTIFY_CLIENT_ID, 'env_cid');
+    assert.equal(merged.SPOTIFY_CLIENT_SECRET, 'proc_sec');
+    assert.equal(merged.ADMIN_TOKEN, 'js_admin_tok_1234567890');
+
+    const localFirst = await loadServerEnv({}, { rootDir: tmpRoot, noCache: true });
+    assert.equal(localFirst.GEMINI_API_KEY, 'from_env_local', '.env.local must override .env and server-secrets.local.mjs');
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+
+  const gi = fs.readFileSync(path.join(process.cwd(), '.gitignore'), 'utf8');
+  assert.ok(gi.includes('.env.local'), '.gitignore must ignore .env.local');
+  assert.ok(gi.includes('server-secrets.local.mjs'), '.gitignore must ignore server-secrets.local.mjs');
+
+  const buildScript = fs.readFileSync(path.join(process.cwd(), 'scripts', 'build-world.mjs'), 'utf8');
+  assert.equal(buildScript.includes("'lib'"), false, 'dist/ static build must never copy server-side lib/');
+});
+
+test('whoant/ZingMp3API (`zingmp3-api`) is installed and integrates with fallback safety', async () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'));
+  assert.ok(pkg.dependencies && pkg.dependencies['zingmp3-api'], 'package.json must list zingmp3-api dependency');
+
+  const reqMod = createRequire(import.meta.url);
+  const zingPkg = reqMod('zingmp3-api');
+  assert.equal(typeof zingPkg.search, 'function');
+  assert.equal(typeof zingPkg.getFullInfo, 'function');
+  assert.equal(typeof zingPkg.getDetailPlaylist, 'function');
+  assert.equal(typeof zingPkg.getChartHome, 'function');
+
+  // Verify handleMusicRequest delegates search, playlist, and info/stream through a ZingMp3API client
+  const mockZingClient = {
+    async search(kw) {
+      return { songs: [{ encodeId: 'ZW123456', title: 'Nhạc ' + kw, artistsNames: 'Zing Artist', duration: 200 }] };
+    },
+    async getChartHome() {
+      return { RTChart: { items: [{ encodeId: 'ZC001', title: 'Top 1', artistsNames: 'Ca sĩ A', duration: 180 }] } };
+    },
+    async getDetailPlaylist(id) {
+      return { title: 'Tuyển tập Ôn thi ' + id, song: { items: [{ encodeId: 'ZP01', title: 'Bài 1', artistsNames: 'Piano', duration: 150 }] } };
+    },
+    async getFullInfo(id) {
+      return { encodeId: id, title: 'Chill Night', artistsNames: 'Artist', streaming: { 128: 'https://cdn.zing.vn/chill128.mp3' } };
+    },
+    async getStreaming() {
+      return { 128: 'https://cdn.zing.vn/stream-pkg.mp3' };
+    },
+  };
+
+  const statusRes = await handleMusicRequest(new Request('https://app.test/music?action=status'), {}, fetch, { zingClient: mockZingClient });
+  assert.equal((await statusRes.json()).providers.zingLibrary, 'zingmp3-api (whoant/ZingMp3API)');
+
+  const srRes = await handleMusicRequest(new Request('https://app.test/music?provider=zing&action=search&q=lofi'), {}, fetch, { zingClient: mockZingClient });
+  assert.equal(srRes.status, 200);
+  assert.equal((await srRes.json()).items[0].id, 'ZW123456');
+
+  const plRes = await handleMusicRequest(
+    new Request('https://app.test/music?action=resolve&url=' + encodeURIComponent('https://zingmp3.vn/album/On-Thi/ZWZB96C8.html')),
+    {},
+    fetch,
+    { zingClient: mockZingClient }
+  );
+  assert.equal(plRes.status, 200);
+  const plJson = await plRes.json();
+  assert.equal(plJson.mediaType, 'playlist');
+  assert.equal(plJson.items[0].id, 'ZP01');
+
+  const stRes = await handleMusicRequest(new Request('https://app.test/music?provider=zing&action=stream&id=ZWBOW9CO'), {}, fetch, { zingClient: mockZingClient });
+  assert.equal((await stRes.json()).streamUrl, 'https://cdn.zing.vn/stream-pkg.mp3');
+
+  // Clean up cookie file created by requiring zingmp3-api during test if present
+  const strayCookie = path.join(process.cwd(), 'ZingMp3.json');
+  if (fs.existsSync(strayCookie)) fs.rmSync(strayCookie, { force: true });
+});
+
+test('nhaccuatui-api-full is installed and integrates with search, chart, playlist, info, stream, and fallback', async () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'));
+  assert.ok(pkg.dependencies && pkg.dependencies['nhaccuatui-api-full'], 'package.json must list nhaccuatui-api-full dependency');
+
+  const reqMod = createRequire(import.meta.url);
+  const rawNctMod = reqMod('nhaccuatui-api-full');
+  const nctPkg = (rawNctMod && rawNctMod.default && typeof rawNctMod.default.getSong === 'function') ? rawNctMod.default : rawNctMod;
+  assert.equal(typeof nctPkg.searchByKeyword, 'function');
+  assert.equal(typeof nctPkg.getSong, 'function');
+  assert.equal(typeof nctPkg.getPlaylistDetail, 'function');
+  assert.equal(typeof nctPkg.getChart, 'function');
+  assert.equal(typeof nctPkg.getLyric, 'function');
+
+  const mockNctClient = {
+    async searchByKeyword(kw) {
+      return {
+        search: {
+          song: {
+            song: [
+              {
+                key: 'nctSong123',
+                title: 'Lo-Fi ' + kw,
+                artists: [{ name: 'Nho' }, { name: 'Chill Band' }],
+                thumbnail: 'https://avatar.nct.vn/1.jpg',
+                duration: '03:20',
+                streamUrls: [{ quality: '128', streamUrl: 'https://stream.nct.vn/lofi-128.mp3' }],
+              },
+            ],
+          },
+        },
+      };
+    },
+    async getChart() {
+      return {
+        ranking: {
+          song: [
+            {
+              songKey: 'nctTop01',
+              title: 'Top Nhạc Việt',
+              artists: [{ name: 'Ca Sĩ NCT' }],
+              duration: '04:05',
+            },
+          ],
+        },
+      };
+    },
+    async getPlaylistDetail(plId) {
+      return {
+        playlist: {
+          key: plId,
+          title: 'Tuyển Tập Ôn Thi NCT',
+          songs: [
+            {
+              key: 'nctPlSong1',
+              title: 'Piano Ôn Thi',
+              artists: [{ name: 'NCT Piano' }],
+              duration: '02:30',
+              streamUrls: [{ quality: '320', streamUrl: 'https://stream.nct.vn/piano-320.mp3' }],
+            },
+          ],
+        },
+      };
+    },
+    async getSong(id) {
+      return {
+        song: {
+          key: id,
+          title: 'Chiếc Lá Đầu Tiên',
+          artists: [{ name: 'Acoustic VN' }],
+          thumbnail: 'https://avatar.nct.vn/song.jpg',
+          duration: '03:45',
+          streamUrls: [
+            { quality: '128', streamUrl: 'https://stream.nct.vn/leaf-128.mp3' },
+            { quality: '320', streamUrl: 'https://stream.nct.vn/leaf-320.mp3' },
+          ],
+        },
+      };
+    },
+    async getLyric() {
+      return { lyric: { lyric: 'Lời bài hát thử nghiệm...' } };
+    },
+  };
+
+  const statusRes = await handleMusicRequest(new Request('https://app.test/music?action=status'), {}, fetch, { nctClient: mockNctClient });
+  assert.equal((await statusRes.json()).providers.nctLibrary, 'nhaccuatui-api-full');
+
+  const srRes = await handleMusicRequest(new Request('https://app.test/music?provider=nct&action=search&q=lofi'), {}, fetch, { nctClient: mockNctClient });
+  assert.equal(srRes.status, 200);
+  const srJson = await srRes.json();
+  assert.equal(srJson.items[0].id, 'nctSong123');
+  assert.equal(srJson.items[0].artist, 'Nho, Chill Band');
+  assert.equal(srJson.items[0].durationSec, 200);
+
+  const chRes = await handleMusicRequest(new Request('https://app.test/music?provider=nct&action=chart'), {}, fetch, { nctClient: mockNctClient });
+  assert.equal(chRes.status, 200);
+  const chJson = await chRes.json();
+  assert.equal(chJson.items[0].id, 'nctTop01');
+  assert.equal(chJson.items[0].durationSec, 245);
+
+  const plRes = await handleMusicRequest(
+    new Request('https://app.test/music?action=resolve&url=' + encodeURIComponent('https://www.nhaccuatui.com/playlist/tuyen-tap-on-thi.plKey12345.html')),
+    {},
+    fetch,
+    { nctClient: mockNctClient }
+  );
+  assert.equal(plRes.status, 200);
+  const plJson = await plRes.json();
+  assert.equal(plJson.provider, 'nct');
+  assert.equal(plJson.mediaType, 'playlist');
+  assert.equal(plJson.title, 'Tuyển Tập Ôn Thi NCT');
+  assert.equal(plJson.items[0].id, 'nctPlSong1');
+  assert.equal(plJson.items[0].streamUrl, 'https://stream.nct.vn/piano-320.mp3');
+
+  const stRes = await handleMusicRequest(new Request('https://app.test/music?provider=nct&action=stream&id=nctSong123'), {}, fetch, { nctClient: mockNctClient });
+  assert.equal(stRes.status, 200);
+  const stJson = await stRes.json();
+  assert.equal(stJson.streamUrl, 'https://stream.nct.vn/leaf-320.mp3');
+
+  const infoRes = await handleMusicRequest(new Request('https://app.test/music?provider=nct&action=info&id=nctSong123'), {}, fetch, { nctClient: mockNctClient });
+  assert.equal(infoRes.status, 200);
+  const infoJson = await infoRes.json();
+  assert.equal(infoJson.item.title, 'Chiếc Lá Đầu Tiên');
+  assert.equal(infoJson.lyric, 'Lời bài hát thử nghiệm...');
+
+  // Fallback verification when nhaccuatui-api-full fails
+  const mockFailingNctClient = {
+    async getSong() {
+      throw new Error('NCT API rate limit');
+    },
+  };
+  const mockFallbackFetch = async (url) => {
+    const u = String(url);
+    if (u.includes('/bai-hat/x.abCD1234efGH.html')) {
+      return new Response('<script>player.peConfig.xmlURL = "https://www.nhaccuatui.com/flash/xml?html5=true&key1=fb";</script>', { status: 200 });
+    }
+    if (u.includes('flash/xml')) {
+      return new Response('<tracklist><track><title><![CDATA[Fallback Song]]></title><creator><![CDATA[NCT]]></creator><location><![CDATA[https://cdn.nct.vn/fallback.mp3]]></location></track></tracklist>', { status: 200 });
+    }
+    throw new Error('Unexpected URL: ' + u);
+  };
+  const fbRes = await handleMusicRequest(
+    new Request('https://app.test/music?provider=nct&action=stream&id=abCD1234efGH'),
+    {},
+    mockFallbackFetch,
+    { nctClient: mockFailingNctClient }
+  );
+  assert.equal(fbRes.status, 200);
+  const fbJson = await fbRes.json();
+  assert.equal(fbJson.streamUrl, 'https://cdn.nct.vn/fallback.mp3');
+});
+
+test('Local dev-server routes /music and /music/ without HTTP 404', async () => {
+  const { createDevServer } = await import('../scripts/dev-server.mjs');
+  const srv = createDevServer();
+  await new Promise((resolve) => srv.listen(0, '127.0.0.1', resolve));
+  const { port } = srv.address();
+  try {
+    const r1 = await fetch(`http://127.0.0.1:${port}/music?action=status`);
+    assert.equal(r1.status, 200);
+    const j1 = await r1.json();
+    assert.equal(j1.ok, true);
+    assert.equal(j1.providers.zing, true);
+    assert.equal(j1.providers.nct, true);
+
+    const r2 = await fetch(`http://127.0.0.1:${port}/music/?action=status`);
+    assert.equal(r2.status, 200);
+
+    const rHtml = await fetch(`http://127.0.0.1:${port}/`);
+    assert.equal(rHtml.status, 200);
+    assert.ok((await rHtml.text()).includes('MathTutor'));
+  } finally {
+    await new Promise((resolve) => srv.close(resolve));
+  }
 });
