@@ -344,8 +344,12 @@
   App.render = function () {
     var my = ++renderToken; var main = document.getElementById('main');
     App.leaveHooks.splice(0).forEach(function (f) { try { f(); } catch (_) {} });
-    document.body.classList.remove('focus'); App.closeSheet && App.closeSheet(true);
+    document.body.classList.remove('focus'); document.body.classList.remove('exam-strict'); App.closeSheet && App.closeSheet(true);
     var p = App.parseHash(); var route = null; var params = {};
+    if (window.MTMusic && !/^\/attempt\//.test(p.path)) {
+      if (window.MTMusic.setExamMode) window.MTMusic.setExamMode(null);
+      else if (window.MTMusic.syncVisibility) window.MTMusic.syncVisibility();
+    }
     for (var i = 0; i < App.routes.length; i++) { var m = App.routes[i].re.exec(p.path); if (m) { route = App.routes[i]; App.routes[i].keys.forEach(function (k, j) { params[k] = decodeURIComponent(m[j + 1]); }); break; } }
     App.renderHeader();
     if (!route) { App.clear(main).appendChild(h('div', { class: 'card' }, App.empty('search', 'Không tìm thấy trang', 'Đường dẫn này không tồn tại hoặc đã được di chuyển.', h('a', { class: 'btn pri', href: '#/' }, 'Về trang chủ')))); return; }
@@ -359,6 +363,7 @@
     Promise.resolve().then(function () { return route.view(params, p.query); }).then(function (node) {
       if (my !== renderToken) return; App.clear(main); if (node) main.appendChild(node);
       main.classList.remove('pg-in'); void main.offsetWidth; main.classList.add('pg-in');
+      if (window.MTMusic && window.MTMusic.syncVisibility) window.MTMusic.syncVisibility();
       window.scrollTo(0, 0);
       var hd = main.querySelector('h1'); if (hd && hd.textContent) document.title = hd.textContent + ' – MathTutor';
     }).catch(function (e) {

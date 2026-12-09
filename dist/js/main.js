@@ -8,6 +8,7 @@
     App.get('/api/status').then(function (s) { App.state.status = s; }).catch(function () {}),
   ]).then(function () {
     App.render();
+    if (window.MTMusic && window.MTMusic.init) MTMusic.init();
     if (window.MTUserPalette) {
       if (MTUserPalette.checkIncomingShareUrl) MTUserPalette.checkIncomingShareUrl();
       if (MTUserPalette.syncGlobalThemeStats) MTUserPalette.syncGlobalThemeStats();

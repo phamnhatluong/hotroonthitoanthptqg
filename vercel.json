@@ -17,6 +17,10 @@
     {
       "source": "/cloud-delete",
       "destination": "/api/cloud-delete"
+    },
+    {
+      "source": "/music",
+      "destination": "/api/music"
     }
   ],
   "functions": {
@@ -25,6 +29,9 @@
     },
     "api/cloud-delete.js": {
       "maxDuration": 15
+    },
+    "api/music.js": {
+      "maxDuration": 25
     }
   },
   "headers": [

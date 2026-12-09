@@ -310,6 +310,7 @@
   }
   /** Màn hình quy chế → bắt đầu phiên giám sát → dựng bài thi. `build(d)` trả về DOM của bài thi. */
   App.proctorGate = function (d, build) {
+    if (window.MTMusic && window.MTMusic.setExamMode) window.MTMusic.setExamMode('strict');
     var attemptId = d.attempt.id, gateAt = Date.now(), fsOk = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen), reloaded = false;
     try { reloaded = sessionStorage.getItem('mt_pr_' + attemptId) === '1'; } catch (_) {}
     var camChk = camSupported() ? h('input', { type: 'checkbox', id: 'prcam-chk' }) : null;

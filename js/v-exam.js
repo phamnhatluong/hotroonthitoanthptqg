@@ -364,11 +364,13 @@
   App.route('/attempt/:id', function (p) {
     return App.get('/api/attempts/' + p.id).then(function (d0) {
       if (d0.attempt.status !== 'in_progress') { App.go('#/result/' + p.id); return null; }
+      if (window.MTMusic && window.MTMusic.setExamMode) window.MTMusic.setExamMode(d0.attempt.mode === 'strict' ? 'strict' : 'practice');
       // Thi nghiêm túc: quy chế + giám sát sự kiện trình duyệt (xem v-ext.js)
       if (d0.attempt.mode === 'strict' && App.proctorGate) return App.proctorGate(d0, buildAttempt);
       return buildAttempt(d0);
       function buildAttempt(d) {
       if (d.attempt.status !== 'in_progress') { App.go('#/result/' + p.id); return null; }
+      if (window.MTMusic && window.MTMusic.setExamMode) window.MTMusic.setExamMode(d.attempt.mode === 'strict' ? 'strict' : 'practice');
       var items = d.items; var cur = 0; var offset = d.attempt.serverNow - Date.now(); // lệch giờ client/server
       var answers = {}; var flags = {}; var dirty = {};
       items.forEach(function (it) { answers[it.question.id] = it.saved && it.saved.answer || null; flags[it.question.id] = !!(it.saved && it.saved.flagged); });
@@ -376,7 +378,7 @@
       var root = h('div'); var qbox = h('div'); var grid = h('div', { class: 'examgrid' }); var status = h('span', { class: 'small muted', role: 'status' }, 'Tự động lưu'); var timerEl = h('div', { class: 'timer', role: 'timer', 'aria-label': 'Thời gian còn lại' });
       var gridLbl = h('span', null, ''); var counts = h('div', { class: 'small' }); var submitted = false; var posEl = h('small', null, ''); var prog = h('i', { style: { width: '0%' } });
       var guard = function (e) { if (!submitted) { e.preventDefault(); e.returnValue = ''; } };
-      window.addEventListener('beforeunload', guard); App.onLeave(function () { window.removeEventListener('beforeunload', guard); closeList(true); });
+      window.addEventListener('beforeunload', guard); App.onLeave(function () { window.removeEventListener('beforeunload', guard); closeList(true); if (window.MTMusic && window.MTMusic.setExamMode) window.MTMusic.setExamMode(null); });
 
       var pendingSaves = {};
       function save(qid) {
