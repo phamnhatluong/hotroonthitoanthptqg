@@ -452,3 +452,134 @@ body.wd-solo .mc-stage {
     transform: none !important;
   }
 }
+
+/* 8. Universal Phone & PakePlus Android/iOS Shell Responsiveness */
+:root {
+  --vvh: 100dvh;
+}
+
+.app-main {
+  overflow-x: clip;
+}
+
+html[data-app-shell="pakeplus"],
+html[data-app-shell="pakeplus"] body,
+html[data-app-shell="pwa"],
+html[data-app-shell="pwa"] body {
+  overscroll-behavior-y: none;
+}
+
+/* Ngăn iOS WKWebView tự động phóng to màn hình khi chạm vào ô nhập liệu < 16px */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  select,
+  textarea {
+    font-size: max(16px, 1rem);
+  }
+}
+
+html[data-platform="ios"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+html[data-platform="ios"] select,
+html[data-platform="ios"] textarea {
+  font-size: max(16px, 1rem);
+}
+
+/* Safe-Area Notch / Dynamic Island / Gesture Home Bar padding across all overlays */
+.hdr {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.bnav {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.xbar {
+  padding-top: max(10px, env(safe-area-inset-top, 0px));
+}
+
+.xfoot {
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+}
+
+.modal-bg {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.modal,
+.sheet {
+  max-height: calc(var(--vvh, 100dvh) - env(safe-area-inset-top, 0px) - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tbl-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+
+/* Điện thoại màn hình rất hẹp (<= 375px: iPhone SE / mini / Android compact) */
+@media (max-width: 375px) {
+  .hdr-in {
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .hbtn {
+    width: 38px;
+    height: 38px;
+  }
+  main {
+    padding: 14px 10px calc(var(--bnav-h, 64px) + env(safe-area-inset-bottom, 0px) + 22px);
+  }
+  .acc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .p-head {
+    padding: 0 10px;
+    gap: 10px;
+  }
+  .p-info {
+    min-width: 0;
+    width: 100%;
+    padding-top: 8px;
+  }
+  .up-opt-pills {
+    gap: 4px;
+  }
+  .mt-music-panel {
+    left: 6px;
+    right: 6px;
+  }
+  .mt-music-tabs {
+    padding: 6px 8px 4px;
+  }
+}
+
+/* Điện thoại xoay ngang (Landscape <= 500px chiều cao) */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root {
+    --hdr-h: 46px;
+    --bnav-h: 50px;
+  }
+  .modal,
+  .sheet,
+  .mt-music-panel {
+    max-height: calc(var(--vvh, 100dvh) - 16px);
+  }
+}
+
+/* Khi bàn phím ảo bật lên (`body.kb`): giữ modal & panel vừa khung hình còn lại, ẩn nút nổi tránh che nút Gửi */
+body.kb .fab {
+  display: none !important;
+}
+
+body.kb .modal,
+body.kb .mt-music-panel {
+  max-height: calc(var(--vvh, 100dvh) - 16px);
+}

@@ -14,6 +14,7 @@ import {
   parseAccountUrl,
   parseNctUserPlaylistsHtml,
   decodeNuxtData,
+  isAllowedAudioProxyUrl,
   signZingParams,
   parseNctXmlStream,
   parseNctSearchHtml,
@@ -22,6 +23,7 @@ import {
 
 const require = createRequire(import.meta.url);
 const MTMusic = require('../js/mt-music.js');
+const MTMusicOffline = require('../js/mt-music-offline.js');
 
 test('parseMusicUrl resolves Spotify, Zing MP3, and NhacCuaTui links & URIs cleanly', () => {
   const sp1 = parseMusicUrl('https://open.spotify.com/playlist/37i9dQZF1DWWQRwui0ExPn?si=abc');
@@ -801,4 +803,139 @@ test('NCT Nuxt URLs, __NUXT_DATA__ playlists, zero-key Spotify playlists, Deezer
     assert.equal(dzJson.items[0].id, 'dz_999');
     assert.equal(dzJson.items[0].streamUrl, 'https://cdnt-preview.dzcdn.net/lofi.mp3');
   }
+});
+
+test('MTMusicOffline custom playlists, local uploads, remote downloads, per-user isolation, and allowlisted audio proxy', async () => {
+  // 1. Filename & format helpers
+  assert.deepEqual(MTMusicOffline.parseAudioFilename('Đen Vâu - Mang Tiền Về Cho Mẹ.mp3'), {
+    title: 'Mang Tiền Về Cho Mẹ',
+    artist: 'Đen Vâu',
+  });
+  assert.deepEqual(MTMusicOffline.parseAudioFilename('lofi_study_beat.wav'), {
+    title: 'lofi study beat',
+    artist: 'Nhạc của tôi',
+  });
+  assert.equal(MTMusicOffline.isSupportedAudioFile({ name: 'song.mp3', type: '' }), true);
+  assert.equal(MTMusicOffline.isSupportedAudioFile({ name: 'script.exe', type: 'application/octet-stream' }), false);
+
+  // 2. Store CRUD + per-user isolation + deduplication + cascading delete
+  const mockWin = { App: { state: { user: { uid: 'uid_student_1' } } } };
+  const store = MTMusicOffline.createOfflineMusicStore({
+    backend: MTMusicOffline.createMemoryBackend(),
+    window: mockWin,
+  });
+
+  const pl1 = await store.createPlaylist('Lofi Ôn Thi 12');
+  assert.equal(pl1.provider, 'offline');
+  assert.equal(pl1.mediaType, 'playlist');
+  assert.equal(pl1.trackCount, 0);
+
+  const mp3File = new Blob([new Uint8Array([1, 2, 3, 4])], { type: 'audio/mpeg' });
+  mp3File.name = 'Chillhop - Deep Focus.mp3';
+  const badFile = new Blob([new Uint8Array([9, 9])], { type: 'text/plain' });
+  badFile.name = 'notes.txt';
+  const tooBig = { name: 'huge.mp3', type: 'audio/mpeg', size: MTMusicOffline.MAX_FILE_BYTES + 1 };
+
+  const upRes = await store.addUploadedFiles([mp3File, badFile, tooBig], { playlistId: pl1.id });
+  assert.equal(upRes.added.length, 1);
+  assert.equal(upRes.skipped.length, 2);
+  assert.equal(upRes.added[0].title, 'Deep Focus');
+  assert.equal(upRes.added[0].artist, 'Chillhop');
+
+  const remoteBlob = new Blob([new Uint8Array(2048)], { type: 'audio/mpeg' });
+  const rSaved1 = await store.saveRemoteTrackBlob({
+    title: 'Nếu Có Hai Trái Tim',
+    artist: 'Dương P.M',
+    source: 'nct',
+    sourceId: 'HOEpeSvjlrrY',
+    durationSec: 222,
+  }, remoteBlob, { playlistId: pl1.id });
+  // Saving the same remote source + sourceId deduplicates instead of creating a duplicate
+  const rSaved2 = await store.saveRemoteTrackBlob({
+    title: 'Nếu Có Hai Trái Tim (Updated)',
+    artist: 'Dương P.M',
+    source: 'nct',
+    sourceId: 'HOEpeSvjlrrY',
+    durationSec: 222,
+  }, remoteBlob);
+  assert.equal(rSaved1.id, rSaved2.id);
+
+  const tracksU1 = await store.listTracks();
+  assert.equal(tracksU1.length, 2);
+  assert.equal('blob' in tracksU1[0], false, 'listTracks metadata must omit raw Blob');
+  const fetchedBlob = await store.getTrackBlob(upRes.added[0].id);
+  assert.ok(fetchedBlob && fetchedBlob.size === 4);
+
+  let plTracks = await store.getPlaylistTracks(pl1.id);
+  assert.equal(plTracks.length, 2);
+  await store.renamePlaylist(pl1.id, 'Toán 12 Focus');
+  const plsU1 = await store.listPlaylists();
+  assert.equal(plsU1[0].title, 'Toán 12 Focus');
+  assert.equal(plsU1[0].trackCount, 2);
+
+  // Removing track from playlist keeps it in offline library
+  await store.removeTrackFromPlaylist(pl1.id, rSaved1.id);
+  assert.equal((await store.getPlaylistTracks(pl1.id)).length, 1);
+  assert.equal((await store.listTracks()).length, 2);
+
+  // Deleting track removes it from library AND cascades out of playlists
+  await store.deleteTrack(upRes.added[0].id);
+  assert.equal((await store.getPlaylistTracks(pl1.id)).length, 0);
+  assert.equal((await store.listTracks()).length, 1);
+
+  const sumU1 = await store.getStorageSummary();
+  assert.equal(sumU1.trackCount, 1);
+  assert.equal(sumU1.playlistCount, 1);
+  assert.equal(sumU1.totalBytes, 2048);
+
+  // Switching active user isolates playlists & tracks completely
+  mockWin.App.state.user = { uid: 'uid_student_2' };
+  assert.equal((await store.listTracks()).length, 0);
+  assert.equal((await store.listPlaylists()).length, 0);
+
+  // 3. Strict exam lock also blocks & stops 'offline' playback
+  const c = MTMusic.createMusicController();
+  c.setTab('offline');
+  assert.equal(c.state.activeTab, 'offline');
+  assert.equal(c.startTrack({ provider: 'offline', id: rSaved1.id, title: 'Offline Track' }), true);
+  assert.equal(c.state.playing, true);
+  c.setExamMode('strict');
+  assert.equal(c.state.playing, false);
+  assert.equal(c.startTrack({ provider: 'offline', id: rSaved1.id, title: 'Offline Track' }), false);
+
+  // 4. Allowlisted audio proxy endpoint (`action=audio`)
+  assert.equal(isAllowedAudioProxyUrl('https://stream.nct.vn/track.mp3'), true);
+  assert.equal(isAllowedAudioProxyUrl('https://cdnt-preview.dzcdn.net/a.mp3'), true);
+  assert.equal(isAllowedAudioProxyUrl('http://stream.nct.vn/track.mp3'), false);
+  assert.equal(isAllowedAudioProxyUrl('https://127.0.0.1/secret.mp3'), false);
+  assert.equal(isAllowedAudioProxyUrl('https://evil.example.com/a.mp3'), false);
+
+  const audioMockFetch = async (url) => {
+    assert.equal(String(url), 'https://stream.nct.vn/Warner_Audio/song.mp3');
+    return new Response(new Uint8Array([10, 20, 30, 40]), {
+      status: 200,
+      headers: { 'content-type': 'audio/mpeg' },
+    });
+  };
+  const okProxy = await handleMusicRequest(
+    new Request('https://app.test/music?action=audio&url=' + encodeURIComponent('https://stream.nct.vn/Warner_Audio/song.mp3')),
+    {},
+    audioMockFetch
+  );
+  assert.equal(okProxy.status, 200);
+  assert.equal(okProxy.headers.get('content-type'), 'audio/mpeg');
+  assert.equal((await okProxy.arrayBuffer()).byteLength, 4);
+
+  const blockedProxy = await handleMusicRequest(
+    new Request('https://app.test/music?action=audio&url=' + encodeURIComponent('https://evil.example.com/hack.mp3')),
+    {},
+    audioMockFetch
+  );
+  assert.equal(blockedProxy.status, 403);
+
+  // 5. HTML inclusion & parity
+  const idx = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
+  const err = fs.readFileSync(path.join(process.cwd(), '404.html'), 'utf8');
+  assert.equal(idx, err);
+  assert.ok(idx.includes('js/mt-music-offline.js'));
 });

@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "node scripts/dev-server.mjs",
     "build": "node scripts/build-world.mjs",
+    "build:mobile": "node scripts/build-mobile.mjs",
     "test:eco": "node tests/eco-core.js",
     "inspect:canvas": "node C:/Users/Admin/.gemini/config/skills/threejs-qa-release/scripts/inspect-threejs-canvas.mjs"
   },

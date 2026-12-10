@@ -22,7 +22,14 @@
   var ENV = { AI_PROVIDER: 'none', AI_RATE_PER_MINUTE: '20', AI_TIMEOUT_MS: '60000', AI_MAX_OUTPUT_TOKENS: '8192', AI_DAILY_LIMIT_PER_USER: '200', AI_DAILY_LIMIT_GLOBAL: '100000' };
   try { localStorage.removeItem('mt_ai'); } catch (_) { /* xóa khóa cũ (nếu có) mà phiên bản trước từng lưu trong trình duyệt */ }
   var PROXY = null, NEEDS_CODE = false, CODE_OK = false, CODE_LABEL = '', PROBE = '';
-  function proxyUrl() { return (window.MT_CONFIG && window.MT_CONFIG.aiProxyUrl) || new URL('ai', document.baseURI).href; }
+  function proxyUrl() {
+    var cfg = window.MT_CONFIG || {};
+    if (cfg.aiProxyUrl) return cfg.aiProxyUrl;
+    if (cfg.apiBaseUrl && /^https?:\/\//i.test(cfg.apiBaseUrl)) {
+      return cfg.apiBaseUrl.replace(/\/+$/, '') + '/ai';
+    }
+    return new URL('ai', document.baseURI).href;
+  }
   function getCode() { try { return localStorage.getItem('mt_ai_code') || ''; } catch (_) { return ''; } }
   function applyAi() {
     ENV.AI_API_KEY = ''; ENV.AI_MODEL = ''; ENV.AI_BASE_URL = ''; ENV.AI_REASON = '';

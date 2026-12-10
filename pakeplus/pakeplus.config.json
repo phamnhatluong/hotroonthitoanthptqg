@@ -1,0 +1,12 @@
+{
+  "appName": "MathTutor",
+  "bundleId": "vn.mathtutor.thptqg",
+  "version": "5.5.0",
+  "icon": "pakeplus/app-icon.png",
+  "distDir": "dist",
+  "injectJs": "pakeplus/inject.js",
+  "minAndroidSdk": 24,
+  "minIosVersion": "15.6",
+  "permissions": ["camera", "microphone", "storage"],
+  "recommendedModes": ["url", "static-dist"]
+}

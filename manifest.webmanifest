@@ -1,0 +1,46 @@
+{
+  "name": "MathTutor — Ôn thi Toán THPT QG",
+  "short_name": "MathTutor",
+  "description": "Ôn thi Toán THPT QG: đề thi thử, luyện dạng bài, lời giải KaTeX từng bước, gia sư AI và nhạc nền học tập.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F3F6FA",
+  "theme_color": "#1D4ED8",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Trang chủ & Thi thử",
+      "short_name": "Thi thử",
+      "url": "./#/",
+      "icons": [{ "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Luyện tập theo chuyên đề",
+      "short_name": "Luyện tập",
+      "url": "./#/learn",
+      "icons": [{ "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Gia sư AI từng bước",
+      "short_name": "Gia sư AI",
+      "url": "./#/tutor",
+      "icons": [{ "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

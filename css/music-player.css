@@ -144,7 +144,7 @@
 
 .mt-music-tabs {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 8px 10px 4px;
 }
@@ -249,6 +249,59 @@
 .mt-pl-chip:hover {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.mt-music-off-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 10px 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface2);
+  transition: background-color 0.15s ease, outline-color 0.15s ease;
+}
+
+.mt-music-off-box.is-drag {
+  outline: 2px dashed var(--accent);
+  outline-offset: -3px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface2));
+}
+
+.mt-off-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mt-off-subtabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.mt-off-detail-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.mt-off-det-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mt-music-item-acts {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  flex: none;
 }
 
 .mt-pl-settings {

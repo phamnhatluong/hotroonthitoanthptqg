@@ -139,6 +139,10 @@
     cfg = cfg || (typeof window !== 'undefined' && window.MT_CONFIG) || {};
     var explicit = String(cfg.musicProxyUrl || '').trim();
     if (explicit) return explicit.replace(/\/+$/, '');
+    var apiBase = String(cfg.apiBaseUrl || '').trim();
+    if (/^https?:\/\//i.test(apiBase)) {
+      return apiBase.replace(/\/+$/, '') + '/music';
+    }
     var ai = String(cfg.aiProxyUrl || '').trim();
     if (/^https?:\/\//i.test(ai)) {
       return ai.replace(/\/ai\/?$/, '/music');
@@ -230,7 +234,7 @@
       startTrack: startTrack,
       stopAll: stopAll,
       setTab: function (t) {
-        if (['spotify', 'zing', 'nct', 'playlists', 'ambient'].indexOf(t) >= 0) state.activeTab = t;
+        if (['spotify', 'zing', 'nct', 'playlists', 'offline', 'ambient'].indexOf(t) >= 0) state.activeTab = t;
       },
       setVolume: function (v) {
         state.volume = Math.max(0, Math.min(1, Number(v)));
@@ -399,6 +403,17 @@
     plChips: null,
     plServerInp: null,
     plTokenInp: null,
+    offBox: null,
+    offSummary: null,
+    offActivePlId: null,
+    offView: 'playlists',
+    offPlInp: null,
+    offFileInp: null,
+    offSubTabs: {},
+    offDetailBar: null,
+    offDetailTitle: null,
+    activeBlobUrl: '',
+    offlineSavedMap: {},
     statusLine: null,
     nowTitle: null,
     nowSub: null,
@@ -493,7 +508,15 @@
     },
   });
 
+  function revokeActiveBlobUrl() {
+    if (dom.activeBlobUrl && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+      try { URL.revokeObjectURL(dom.activeBlobUrl); } catch (_) {}
+    }
+    dom.activeBlobUrl = '';
+  }
+
   function hardStopMedia() {
+    revokeActiveBlobUrl();
     if (dom.audio) {
       try { dom.audio.pause(); } catch (_) {}
       try { dom.audio.removeAttribute('src'); dom.audio.load(); } catch (_) {}
@@ -549,6 +572,7 @@
     if (p === 'nct') return 'NhacCuaTui';
     if (p === 'spotify') return 'Spotify';
     if (p === 'playlists') return 'Playlist';
+    if (p === 'offline') return 'Offline';
     return 'Tập trung';
   }
 
@@ -661,8 +685,209 @@
     renderPlayState();
   }
 
+  function offlineStore() {
+    return (typeof window !== 'undefined' && window.MTMusicOffline) ? window.MTMusicOffline : null;
+  }
+
+  async function refreshOfflineSavedMap() {
+    var st = offlineStore();
+    if (!st) return;
+    try {
+      var list = await st.listTracks();
+      var map = {};
+      list.forEach(function (t) {
+        if (t && t.source && t.sourceId) map[t.source + ':' + t.sourceId] = t;
+      });
+      dom.offlineSavedMap = map;
+    } catch (_) {}
+  }
+
+  async function downloadTrackOffline(item, btnEl) {
+    var st = offlineStore();
+    if (!st || !item) return;
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Đang lưu…'; }
+    try {
+      var streamUrl = item.streamUrl || '';
+      if (!streamUrl && item.provider && item.id) {
+        var r = await apiMusic({ provider: item.provider, action: 'stream', id: item.id });
+        streamUrl = (r && r.streamUrl) || '';
+        if (streamUrl) item.streamUrl = streamUrl;
+      }
+      if (!streamUrl) throw new Error('Bài này không có luồng MP3 công khai để tải về.');
+
+      var blob = null;
+      try {
+        var directResp = await fetch(streamUrl);
+        if (directResp.ok) blob = await directResp.blob();
+      } catch (_) {}
+
+      if (!blob || !blob.size) {
+        var base = resolveMusicEndpoint(null, loadPrefs().musicServerUrl);
+        var pxUrl = base + (base.indexOf('?') >= 0 ? '&' : '?') + 'action=audio&url=' + encodeURIComponent(streamUrl);
+        var pxResp = await fetch(pxUrl);
+        if (!pxResp.ok) {
+          var pj = await pxResp.json().catch(function () { return null; });
+          throw new Error((pj && pj.error) || ('Không tải được tệp nhạc (HTTP ' + pxResp.status + ').'));
+        }
+        blob = await pxResp.blob();
+      }
+
+      var saved = await st.saveRemoteTrackBlob({
+        title: item.title,
+        artist: item.artist,
+        source: item.provider,
+        sourceId: item.id,
+        durationSec: item.durationSec,
+        thumb: item.thumb,
+      }, blob);
+      dom.offlineSavedMap[item.provider + ':' + item.id] = saved;
+      if (btnEl) { btnEl.textContent = 'Đã lưu ✓'; btnEl.disabled = true; }
+      toast('Đã tải "' + item.title + '" vào kho Offline!', 'ok');
+    } catch (e) {
+      if (btnEl) { btnEl.disabled = false; btnEl.textContent = '↓ Offline'; }
+      toast((e && e.message) || 'Không tải được bài hát về máy.', 'err');
+    }
+  }
+
+  async function handleUploadOfflineFiles(files, targetPlaylistId) {
+    var st = offlineStore();
+    if (!st || !files || !files.length) return;
+    setStatus('Đang nhập nhạc vào kho Offline…', false);
+    try {
+      var res = await st.addUploadedFiles(files, { playlistId: targetPlaylistId || '' });
+      await refreshOfflineSavedMap();
+      var msg = res.added.length
+        ? ('Đã thêm ' + res.added.length + ' bài vào kho Offline' + (res.skipped.length ? (' (bỏ qua ' + res.skipped.length + ' tệp).') : '.'))
+        : ('Không nhập được tệp nhạc' + (res.skipped[0] ? (': ' + res.skipped[0].reason) : '.'));
+      setStatus(msg, !res.added.length);
+      toast(msg, res.added.length ? 'ok' : 'err');
+      if (ctrl.state.activeTab === 'offline') await renderOfflineTab();
+    } catch (e) {
+      setStatus((e && e.message) || 'Lỗi khi tải tệp nhạc.', true);
+    }
+  }
+
+  async function openAddToPlaylistPicker(trackItem) {
+    var st = offlineStore();
+    if (!st || !trackItem) return;
+    var pls = await st.listPlaylists();
+    if (typeof window !== 'undefined' && window.App && typeof window.App.modal === 'function') {
+      var h = window.App.h;
+      var body = h('div', { class: 'col', style: { gap: '8px' } });
+      var listDiv = h('div', { class: 'col', style: { gap: '5px', maxHeight: '220px', overflowY: 'auto' } });
+      var closeRef = null;
+      if (!pls.length) {
+        listDiv.appendChild(h('div', { class: 'small muted' }, 'Bạn chưa có playlist tự tạo nào. Nhập tên mới ở dưới để tạo và thêm bài ngay.'));
+      }
+      pls.forEach(function (pl) {
+        listDiv.appendChild(h('button', {
+          type: 'button',
+          class: 'mt-music-item',
+          onclick: function () {
+            st.addTrackToPlaylist(pl.id, trackItem.id).then(function () {
+              toast('Đã thêm "' + trackItem.title + '" vào playlist "' + pl.title + '"', 'ok');
+              if (closeRef) closeRef();
+              if (ctrl.state.activeTab === 'offline') renderOfflineTab();
+            });
+          }
+        }, h('span', { class: 'mt-music-thumb' }, '☰'), h('span', { class: 'mt-music-meta' }, h('b', null, pl.title), h('small', null, (pl.trackCount || 0) + ' bài · Offline'))));
+      });
+      var newInp = h('input', { type: 'text', placeholder: 'Hoặc nhập tên playlist mới…', maxlength: 80 });
+      var mkBtn = h('button', {
+        type: 'button',
+        class: 'btn sm pri',
+        onclick: function () {
+          var nm = newInp.value.trim();
+          if (!nm) return;
+          st.createPlaylist(nm, { trackIds: [trackItem.id] }).then(function (created) {
+            toast('Đã tạo "' + created.title + '" và thêm bài hát!', 'ok');
+            if (closeRef) closeRef();
+            if (ctrl.state.activeTab === 'offline') renderOfflineTab();
+          }).catch(function (err) { toast(err.message, 'err'); });
+        }
+      }, 'Tạo & thêm');
+      body.appendChild(listDiv);
+      body.appendChild(h('div', { class: 'row', style: { gap: '6px' } }, newInp, mkBtn));
+      closeRef = window.App.modal('Thêm vào playlist tự tạo', body, [{ label: 'Đóng' }]);
+      return;
+    }
+    var titlePrompt = typeof prompt === 'function' ? prompt('Nhập tên playlist muốn thêm vào:') : '';
+    if (titlePrompt && titlePrompt.trim()) {
+      var found = pls.find(function (x) { return x.title.toLowerCase() === titlePrompt.trim().toLowerCase(); });
+      if (found) await st.addTrackToPlaylist(found.id, trackItem.id);
+      else await st.createPlaylist(titlePrompt.trim(), { trackIds: [trackItem.id] });
+      toast('Đã thêm vào playlist!', 'ok');
+    }
+  }
+
+  async function renderOfflineTab() {
+    var st = offlineStore();
+    if (!st || !dom.offBox) return;
+    await refreshOfflineSavedMap();
+    var summary = await st.getStorageSummary();
+    if (dom.offSummary) {
+      dom.offSummary.textContent = summary.trackCount + ' bài · ' + summary.playlistCount + ' playlist · ' + summary.formattedSize;
+    }
+    if (dom.offSubTabs.playlists) dom.offSubTabs.playlists.setAttribute('aria-pressed', String(dom.offView === 'playlists'));
+    if (dom.offSubTabs.tracks) dom.offSubTabs.tracks.setAttribute('aria-pressed', String(dom.offView === 'tracks'));
+
+    if (dom.offView === 'detail' && dom.offActivePlId) {
+      var allPls = await st.listPlaylists();
+      var activePl = null;
+      for (var i = 0; i < allPls.length; i++) {
+        if (allPls[i].id === dom.offActivePlId) { activePl = allPls[i]; break; }
+      }
+      if (!activePl) {
+        dom.offView = 'playlists';
+        dom.offActivePlId = null;
+      } else {
+        if (dom.offDetailBar) dom.offDetailBar.hidden = false;
+        if (dom.offDetailTitle) dom.offDetailTitle.textContent = activePl.title + ' (' + activePl.trackCount + ' bài)';
+        var plTracks = await st.getPlaylistTracks(activePl.id);
+        renderTrackList(plTracks, {
+          emptyText: 'Playlist này chưa có bài nào. Bấm "+ Thêm nhạc" hoặc vào tab Zing/NhacCuaTui tải nhạc về rồi nhấn "+ PL".',
+        });
+        return;
+      }
+    }
+
+    if (dom.offDetailBar) dom.offDetailBar.hidden = true;
+    if (dom.offView === 'tracks') {
+      var tracks = await st.listTracks();
+      renderTrackList(tracks, {
+        emptyText: 'Kho Offline trống. Bấm "+ Tải nhạc từ máy" (MP3/M4A/WAV…) hoặc bấm "↓ Offline" ở bài nhạc bất kỳ để lưu nghe không cần mạng.',
+      });
+      return;
+    }
+
+    var pls = await st.listPlaylists();
+    renderTrackList(pls, {
+      emptyText: 'Chưa có playlist tự tạo nào. Nhập tên playlist ở trên rồi bấm "+ Tạo playlist"!',
+    });
+  }
+
   async function loadPlaylistTracks(plItem) {
     if (!plItem) return;
+    if (plItem.provider === 'offline') {
+      var st = offlineStore();
+      if (!st) return;
+      if (ctrl.state.activeTab === 'offline') {
+        dom.offActivePlId = plItem.id;
+        dom.offView = 'detail';
+        await renderOfflineTab();
+        if (dom.queue.length) await playQueueItem(0);
+        return;
+      }
+      var offSongs = await st.getPlaylistTracks(plItem.id);
+      if (!offSongs.length) {
+        setStatus('Playlist "' + plItem.title + '" chưa có bài nào — sang tab Offline để thêm nhạc từ máy.', true);
+        return;
+      }
+      setStatus('Đang phát playlist "' + plItem.title + '" (' + offSongs.length + ' bài · Offline).', false);
+      renderTrackList(offSongs);
+      await playQueueItem(0);
+      return;
+    }
     if (plItem.provider === 'spotify') {
       var spTrack = Object.assign({
         provider: 'spotify',
@@ -703,6 +928,24 @@
     dom.queueIdx = idx;
     renderTrackList(dom.queue);
 
+    if (item.provider === 'offline' || item.isOffline) {
+      var st = offlineStore();
+      if (!st) { setStatus('Trình duyệt không hỗ trợ kho Offline.', true); return; }
+      try {
+        var blob = await st.getTrackBlob(item.id);
+        if (!ctrl.assertUnlocked('play')) return;
+        if (!blob) throw new Error('Không tìm thấy dữ liệu tệp nhạc trong bộ nhớ Offline.');
+        var bUrl = URL.createObjectURL(blob);
+        await playAudioDirect(item, bUrl, true);
+        setStatus('Đang phát nhạc đã lưu Offline (không tốn mạng).', false);
+      } catch (offErr) {
+        ctrl.state.playing = false;
+        renderPlayState();
+        setStatus((offErr && offErr.message) || 'Không phát được bài Offline này.', true);
+      }
+      return;
+    }
+
     if (item.provider === 'ambient') {
       if (dom.audio) dom.audio.pause();
       if (dom.spotifyIframe) { dom.spotifyIframe.src = 'about:blank'; dom.spotifyIframe.remove(); dom.spotifyIframe = null; }
@@ -718,12 +961,12 @@
 
     if (item.provider === 'spotify') {
       if (item.embedUrl) mountSpotifyEmbed(item);
-      else if (item.streamUrl || item.previewUrl) await playAudioDirect(item, item.streamUrl || item.previewUrl);
+      else if (item.streamUrl || item.previewUrl) await playAudioDirect(item, item.streamUrl || item.previewUrl, false);
       return;
     }
 
     if (item.streamUrl) {
-      await playAudioDirect(item, item.streamUrl);
+      await playAudioDirect(item, item.streamUrl, false);
       return;
     }
 
@@ -733,8 +976,22 @@
       if (!ctrl.assertUnlocked('play')) return;
       if (!res || !res.streamUrl) throw new Error('Không tìm thấy liên kết phát trực tiếp.');
       item.streamUrl = res.streamUrl;
-      await playAudioDirect(item, res.streamUrl);
+      await playAudioDirect(item, res.streamUrl, false);
     } catch (e) {
+      var stFallback = offlineStore();
+      if (stFallback && item.provider && item.id) {
+        try {
+          var cached = await stFallback.findBySource(item.provider, item.id);
+          if (cached) {
+            var cachedBlob = await stFallback.getTrackBlob(cached.id);
+            if (cachedBlob && ctrl.assertUnlocked('play')) {
+              await playAudioDirect(cached, URL.createObjectURL(cachedBlob), true);
+              setStatus('Mất kết nối trực tuyến — đang phát bản đã lưu Offline.', false);
+              return;
+            }
+          }
+        } catch (_) {}
+      }
       ctrl.state.playing = false;
       renderPlayState();
       setStatus(e.message || 'Không phát được bài này.', true);
@@ -742,11 +999,14 @@
     }
   }
 
-  async function playAudioDirect(track, streamUrl) {
+  async function playAudioDirect(track, streamUrl, isBlobUrl) {
     if (!ctrl.assertUnlocked('play')) return;
     if (dom.ambient) dom.ambient.stop();
     if (dom.spotifyIframe) { dom.spotifyIframe.src = 'about:blank'; dom.spotifyIframe.remove(); dom.spotifyIframe = null; }
     if (dom.spotifyHost) dom.spotifyHost.hidden = true;
+
+    revokeActiveBlobUrl();
+    if (isBlobUrl) dom.activeBlobUrl = streamUrl;
 
     if (!dom.audio) return;
     dom.audio.volume = ctrl.state.volume;
@@ -837,7 +1097,19 @@
         var actBtn = document.createElement('button');
         actBtn.type = 'button';
         actBtn.className = 'mt-music-item-act';
-        if (item._savedRow) {
+        if (item.provider === 'offline') {
+          actBtn.textContent = 'Xóa';
+          actBtn.title = 'Xóa playlist tự tạo này (giữ lại bài hát trong kho Offline)';
+          actBtn.onclick = function () {
+            var stPl = offlineStore();
+            if (!stPl) return;
+            stPl.deletePlaylist(item.id).then(function () {
+              toast('Đã xóa playlist "' + item.title + '"', 'ok');
+              if (ctrl.state.activeTab === 'offline') renderOfflineTab();
+              else renderSavedPlaylistsIntoQueue();
+            });
+          };
+        } else if (item._savedRow) {
           actBtn.textContent = 'Xóa';
           actBtn.title = 'Xóa khỏi danh sách đã lưu';
           actBtn.onclick = function () {
@@ -855,20 +1127,78 @@
           };
         }
         row.appendChild(actBtn);
+      } else if (item.provider === 'offline') {
+        var stOff = offlineStore();
+        if (stOff) {
+          var actsWrap = document.createElement('div');
+          actsWrap.className = 'mt-music-item-acts';
+          var addPlBtn = document.createElement('button');
+          addPlBtn.type = 'button';
+          addPlBtn.className = 'mt-music-item-act';
+          addPlBtn.textContent = '+ PL';
+          addPlBtn.title = 'Thêm vào playlist tự tạo';
+          addPlBtn.onclick = function () { openAddToPlaylistPicker(item); };
+          actsWrap.appendChild(addPlBtn);
+
+          var delOffBtn = document.createElement('button');
+          delOffBtn.type = 'button';
+          delOffBtn.className = 'mt-music-item-act';
+          if (item._fromPlaylistId) {
+            delOffBtn.textContent = 'Bỏ';
+            delOffBtn.title = 'Gỡ bài khỏi playlist này';
+            delOffBtn.onclick = function () {
+              stOff.removeTrackFromPlaylist(item._fromPlaylistId, item.id).then(function () {
+                if (ctrl.state.activeTab === 'offline') renderOfflineTab();
+                else loadPlaylistTracks({ id: item._fromPlaylistId, provider: 'offline', title: 'Playlist' });
+              });
+            };
+          } else {
+            delOffBtn.textContent = 'Xóa';
+            delOffBtn.title = 'Xóa khỏi kho Offline';
+            delOffBtn.onclick = function () {
+              stOff.deleteTrack(item.id).then(function () {
+                toast('Đã xóa "' + item.title + '" khỏi kho Offline.', 'ok');
+                renderOfflineTab();
+              });
+            };
+          }
+          actsWrap.appendChild(delOffBtn);
+          row.appendChild(actsWrap);
+        }
+      } else if (item.provider !== 'ambient' && !item.embedUrl && offlineStore()) {
+        var savedKey = item.provider + ':' + item.id;
+        var isAlreadyOff = !!dom.offlineSavedMap[savedKey];
+        var dlBtn = document.createElement('button');
+        dlBtn.type = 'button';
+        dlBtn.className = 'mt-music-item-act';
+        dlBtn.textContent = isAlreadyOff ? 'Đã lưu ✓' : '↓ Offline';
+        dlBtn.disabled = isAlreadyOff;
+        dlBtn.title = 'Tải bài này về kho Offline trên trình duyệt';
+        dlBtn.onclick = function () { downloadTrackOffline(item, dlBtn); };
+        row.appendChild(dlBtn);
       }
 
       dom.listHost.appendChild(row);
     });
   }
 
-  function renderSavedPlaylistsIntoQueue(fetchedItems) {
+  async function renderSavedPlaylistsIntoQueue(fetchedItems) {
     var saved = getSavedPlaylists().map(function (pl) {
       return Object.assign({}, pl, { _savedRow: true });
     });
+    var customPls = [];
+    var st = offlineStore();
+    if (st) {
+      try { customPls = await st.listPlaylists(); } catch (_) {}
+    }
     var rows = [];
     if (Array.isArray(fetchedItems) && fetchedItems.length) {
       rows.push({ _section: 'Playlist từ tài khoản' });
       rows = rows.concat(fetchedItems);
+    }
+    if (customPls.length) {
+      rows.push({ _section: 'Playlist tự tạo của bạn (' + customPls.length + ' · Offline)' });
+      rows = rows.concat(customPls);
     }
     if (saved.length) {
       rows.push({ _section: 'Playlist đã lưu của bạn (' + saved.length + ')' });
@@ -877,7 +1207,7 @@
       rows = SPOTIFY_CURATED.map(function (s) { return Object.assign({}, s); });
     }
     renderTrackList(rows, {
-      emptyText: 'Chọn Spotify / Zing MP3 / NhacCuaTui rồi nhập User ID, link hồ sơ hoặc link playlist để nạp.',
+      emptyText: 'Chọn Spotify / Zing MP3 / NhacCuaTui để tìm playlist, hoặc vào tab Offline để tự tạo playlist & tải nhạc.',
     });
   }
 
@@ -1054,8 +1384,9 @@
   async function loadTabDefaults(tab) {
     setStatus('', false);
     if (dom.spotifyHost) dom.spotifyHost.hidden = !(tab === 'spotify' && ctrl.state.spotifyEmbedUrl);
-    if (dom.searchForm) dom.searchForm.hidden = (tab === 'playlists');
+    if (dom.searchForm) dom.searchForm.hidden = (tab === 'playlists' || tab === 'offline');
     if (dom.plBox) dom.plBox.hidden = (tab !== 'playlists');
+    if (dom.offBox) dom.offBox.hidden = (tab !== 'offline');
 
     if (tab === 'ambient') { renderTrackList(AMBIENT_PRESETS); return; }
     if (tab === 'spotify') {
@@ -1064,10 +1395,15 @@
       return;
     }
     if (tab === 'playlists') {
-      renderSavedPlaylistsIntoQueue();
+      await renderSavedPlaylistsIntoQueue();
+      return;
+    }
+    if (tab === 'offline') {
+      await renderOfflineTab();
       return;
     }
 
+    await refreshOfflineSavedMap();
     setStatus('Đang tải gợi ý từ ' + providerLabel(tab) + '…', false);
     try {
       var res = await apiMusic({ provider: tab, action: 'chart' });
@@ -1100,8 +1436,9 @@
     ctrl.setTab(tab);
     savePrefs({ activeTab: tab });
     Object.keys(dom.tabBtns).forEach(function (k) { dom.tabBtns[k].setAttribute('aria-pressed', String(k === tab)); });
-    if (dom.searchForm) dom.searchForm.hidden = (tab === 'playlists');
+    if (dom.searchForm) dom.searchForm.hidden = (tab === 'playlists' || tab === 'offline');
     if (dom.plBox) dom.plBox.hidden = (tab !== 'playlists');
+    if (dom.offBox) dom.offBox.hidden = (tab !== 'offline');
     if (dom.searchInp) {
       dom.searchInp.placeholder =
         tab === 'spotify'
@@ -1196,7 +1533,7 @@
     var tabsRow = document.createElement('div');
     tabsRow.className = 'mt-music-tabs';
     tabsRow.setAttribute('role', 'tablist');
-    [['spotify', 'Spotify'], ['zing', 'Zing MP3'], ['nct', 'NhacCuaTui'], ['playlists', 'Playlist'], ['ambient', 'Tập trung']].forEach(function (pair) {
+    [['spotify', 'Spotify'], ['zing', 'Zing MP3'], ['nct', 'NhacCuaTui'], ['playlists', 'Playlist'], ['offline', 'Offline'], ['ambient', 'Tập trung']].forEach(function (pair) {
       var tb = document.createElement('button');
       tb.type = 'button'; tb.className = 'mt-music-tab'; tb.textContent = pair[1];
       tb.setAttribute('aria-pressed', String(pair[0] === ctrl.state.activeTab));
@@ -1296,6 +1633,145 @@
     dom.plBox = plBox;
     panel.appendChild(plBox);
     setPlaylistProvider('spotify');
+
+    // Tab Offline & Playlist tự tạo (lưu trong IndexedDB để nghe không cần mạng)
+    var offBox = document.createElement('div');
+    offBox.className = 'mt-music-off-box';
+    offBox.hidden = true;
+
+    var offTop = document.createElement('div');
+    offTop.className = 'mt-off-top';
+    var offSum = document.createElement('small');
+    offSum.className = 'muted';
+    offSum.textContent = '0 bài · 0 playlist · 0 B';
+    dom.offSummary = offSum;
+
+    var offFileInp = document.createElement('input');
+    offFileInp.type = 'file';
+    offFileInp.accept = 'audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac,.webm,.opus';
+    offFileInp.multiple = true;
+    offFileInp.hidden = true;
+    offFileInp.onchange = function () {
+      var files = offFileInp.files;
+      if (files && files.length) {
+        var targetPl = (dom.offView === 'detail' && dom.offActivePlId) ? dom.offActivePlId : '';
+        handleUploadOfflineFiles(files, targetPl);
+      }
+      offFileInp.value = '';
+    };
+    dom.offFileInp = offFileInp;
+
+    var offUpBtn = document.createElement('button');
+    offUpBtn.type = 'button';
+    offUpBtn.className = 'btn sm pri';
+    offUpBtn.textContent = '+ Tải nhạc từ máy';
+    offUpBtn.onclick = function () { offFileInp.click(); };
+    offTop.appendChild(offSum);
+    offTop.appendChild(offUpBtn);
+    offTop.appendChild(offFileInp);
+    offBox.appendChild(offTop);
+
+    var offPlForm = document.createElement('form');
+    offPlForm.className = 'mt-pl-row';
+    var offPlInp = document.createElement('input');
+    offPlInp.type = 'text';
+    offPlInp.maxLength = 80;
+    offPlInp.placeholder = 'Tên playlist mới (VD: Lofi giải đề)…';
+    offPlInp.setAttribute('aria-label', 'Tên playlist tự tạo');
+    var offPlBtn = document.createElement('button');
+    offPlBtn.type = 'submit';
+    offPlBtn.className = 'btn sm pri';
+    offPlBtn.textContent = '+ Tạo playlist';
+    offPlForm.appendChild(offPlInp);
+    offPlForm.appendChild(offPlBtn);
+    offPlForm.onsubmit = function (ev) {
+      ev.preventDefault();
+      var st = offlineStore();
+      var nm = offPlInp.value.trim();
+      if (!st || !nm) { setStatus('Hãy nhập tên playlist muốn tạo.', true); return; }
+      st.createPlaylist(nm).then(function (created) {
+        offPlInp.value = '';
+        dom.offView = 'playlists';
+        toast('Đã tạo playlist "' + created.title + '"!', 'ok');
+        renderOfflineTab();
+      }).catch(function (err) { setStatus(err.message, true); });
+    };
+    dom.offPlInp = offPlInp;
+    offBox.appendChild(offPlForm);
+
+    var offSub = document.createElement('div');
+    offSub.className = 'mt-off-subtabs';
+    [['playlists', 'Playlist của tôi'], ['tracks', 'Kho nhạc Offline']].forEach(function (pair) {
+      var sb = document.createElement('button');
+      sb.type = 'button';
+      sb.className = 'mt-pl-prov-btn';
+      sb.textContent = pair[1];
+      sb.setAttribute('aria-pressed', String(pair[0] === dom.offView));
+      sb.onclick = function () {
+        dom.offView = pair[0];
+        dom.offActivePlId = null;
+        renderOfflineTab();
+      };
+      dom.offSubTabs[pair[0]] = sb;
+      offSub.appendChild(sb);
+    });
+    offBox.appendChild(offSub);
+
+    var offDetBar = document.createElement('div');
+    offDetBar.className = 'mt-off-detail-bar';
+    offDetBar.hidden = true;
+    var offBackBtn = document.createElement('button');
+    offBackBtn.type = 'button';
+    offBackBtn.className = 'btn sm';
+    offBackBtn.textContent = '← Danh sách';
+    offBackBtn.onclick = function () {
+      dom.offView = 'playlists';
+      dom.offActivePlId = null;
+      renderOfflineTab();
+    };
+    var offDetTitle = document.createElement('b');
+    offDetTitle.className = 'mt-off-det-title';
+    var offRenameBtn = document.createElement('button');
+    offRenameBtn.type = 'button';
+    offRenameBtn.className = 'btn sm';
+    offRenameBtn.textContent = 'Đổi tên';
+    offRenameBtn.onclick = function () {
+      var st = offlineStore();
+      if (!st || !dom.offActivePlId) return;
+      var nxt = typeof prompt === 'function' ? prompt('Đổi tên playlist:', offDetTitle.textContent.replace(/\s*\(\d+\s*bài\)$/, '')) : '';
+      if (nxt && nxt.trim()) {
+        st.renamePlaylist(dom.offActivePlId, nxt.trim()).then(function () {
+          toast('Đã đổi tên playlist!', 'ok');
+          renderOfflineTab();
+        });
+      }
+    };
+    dom.offDetailTitle = offDetTitle;
+    dom.offDetailBar = offDetBar;
+    offDetBar.appendChild(offBackBtn);
+    offDetBar.appendChild(offDetTitle);
+    offDetBar.appendChild(offRenameBtn);
+    offBox.appendChild(offDetBar);
+
+    offBox.addEventListener('dragover', function (ev) {
+      ev.preventDefault();
+      offBox.classList.add('is-drag');
+    });
+    offBox.addEventListener('dragleave', function () {
+      offBox.classList.remove('is-drag');
+    });
+    offBox.addEventListener('drop', function (ev) {
+      ev.preventDefault();
+      offBox.classList.remove('is-drag');
+      var files = ev.dataTransfer && ev.dataTransfer.files;
+      if (files && files.length) {
+        var targetPl = (dom.offView === 'detail' && dom.offActivePlId) ? dom.offActivePlId : '';
+        handleUploadOfflineFiles(files, targetPl);
+      }
+    });
+
+    dom.offBox = offBox;
+    panel.appendChild(offBox);
 
     var statusEl = document.createElement('div');
     statusEl.className = 'mt-music-status'; statusEl.hidden = true;

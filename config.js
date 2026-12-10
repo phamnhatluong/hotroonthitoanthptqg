@@ -6,5 +6,7 @@
 //   Phân tích video và camera khi thi đã chạy thẳng trong trình duyệt, KHÔNG cần dịch vụ này. Để trống là bình thường.
 // poseLibBase / poseVersion / poseModel (tùy chọn): nơi lấy thư viện MediaPipe cho camera tư thế.
 //   Mặc định: thử vendor/mediapipe/ trước, rồi CDN jsDelivr (@mediapipe/tasks-vision phiên bản ghim). Xem DEPLOY.md.
+// apiBaseUrl (tùy chọn, dùng cho app PakePlus Android/iOS đóng gói tĩnh dist/): URL gốc của Vercel, ví dụ "https://ten-ban.vercel.app".
+//   Khi đặt apiBaseUrl, cả Gia sư AI (/ai) và Nhạc (/music) đều tự trỏ về máy chủ Vercel đó.
 // musicProxyUrl (tùy chọn): địa chỉ cổng nhạc /music nếu chạy tách domain với Vercel.
-window.MT_CONFIG = { aiProxyUrl: '', alertUrl: '', musicProxyUrl: '' };
+window.MT_CONFIG = { apiBaseUrl: '', aiProxyUrl: '', alertUrl: '', musicProxyUrl: '' };
