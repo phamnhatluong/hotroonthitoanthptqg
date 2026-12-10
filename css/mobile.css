@@ -462,6 +462,8 @@ body.wd-solo .mc-stage {
   overflow-x: clip;
 }
 
+html[data-app-shell="expo"],
+html[data-app-shell="expo"] body,
 html[data-app-shell="pakeplus"],
 html[data-app-shell="pakeplus"] body,
 html[data-app-shell="pwa"],

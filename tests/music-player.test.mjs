@@ -14,6 +14,7 @@ import {
   parseAccountUrl,
   parseNctUserPlaylistsHtml,
   decodeNuxtData,
+  rankPlaylistsByQuery,
   isAllowedAudioProxyUrl,
   signZingParams,
   parseNctXmlStream,
@@ -938,4 +939,97 @@ test('MTMusicOffline custom playlists, local uploads, remote downloads, per-user
   const err = fs.readFileSync(path.join(process.cwd(), '404.html'), 'utf8');
   assert.equal(idx, err);
   assert.ok(idx.includes('js/mt-music-offline.js'));
+});
+
+test('Exact playlist-name search, mobile share text parsing, empty shell bypass & unindexed NCT hint', async () => {
+  // 1. Mobile share text parsing on backend & frontend
+  const sharedUrl = 'Nghe playlist trên NhacCuaTui https://www.nhaccuatui.com/playlist/abc123456789!';
+  const pm = parseMusicUrl(sharedUrl);
+  assert.ok(pm && pm.provider === 'nct' && pm.mediaType === 'playlist' && pm.id === 'abc123456789');
+
+  const pa = parseAccountUrl(sharedUrl);
+  assert.ok(pa && pa.provider === 'nct' && pa.kind === 'playlist' && pa.id === 'abc123456789');
+
+  const frontParsed = MTMusic.parseAccountInput(sharedUrl, 'nct');
+  assert.ok(frontParsed && frontParsed.kind === 'playlist' && frontParsed.id === 'abc123456789');
+
+  // 2. Accent-insensitive exact playlist ranking
+  const ranked = rankPlaylistsByQuery(
+    [
+      { id: '1', title: 'Tuyển Tập Ôn Thi Toán' },
+      { id: '2', title: 'On Thi Toan 12 Vip' },
+      { id: '3', title: 'Ôn thi Toán' },
+    ],
+    'on thi toan'
+  );
+  assert.equal(ranked[0].id, '3');
+  assert.equal(ranked[1].id, '2');
+
+  // 3. Empty Nuxt playlist shell does not swallow a search, and &tab=playlist returns exact match
+  const nuxtExactHtml =
+    '<script id="__NUXT_DATA__" type="application/json">' +
+    JSON.stringify([
+      { data: 1 },
+      { 'search-category-result': 2 },
+      { data: 3 },
+      { playlists: 4, songs: 9 },
+      [5, 7],
+      { key: 6, title: 10 },
+      'pl_other_1',
+      { key: 8, title: 11 },
+      'pl_exact_1',
+      [],
+      'Nhạc Chill Khác',
+      'DVFHdUt054',
+    ]) +
+    '</script>';
+  const emptyShellHtml =
+    '<script id="__NUXT_DATA__" type="application/json">' +
+    JSON.stringify([
+      { data: 1 },
+      { 'dataDetail:DVFHdUt054': 2 },
+      { name: 3, listSong: 4 },
+      '',
+      [],
+    ]) +
+    '</script>';
+
+  const seenUrls = [];
+  const foundMockFetch = async (url) => {
+    const s = String(url);
+    seenUrls.push(s);
+    if (s.includes('/playlist/DVFHdUt054') || s.includes('/album/DVFHdUt054')) {
+      return new Response(emptyShellHtml, { status: 200, headers: { 'content-type': 'text/html' } });
+    }
+    if (s.includes('/search?') && s.includes('tab=playlist')) {
+      return new Response(nuxtExactHtml, { status: 200, headers: { 'content-type': 'text/html' } });
+    }
+    return new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } });
+  };
+
+  const foundRes = await handleMusicRequest(
+    new Request('https://app.test/music?provider=nct&action=playlists&q=DVFHdUt054'),
+    {},
+    foundMockFetch
+  );
+  assert.equal(foundRes.status, 200);
+  const foundJson = await foundRes.json();
+  assert.equal(foundJson.ok, true);
+  assert.ok(seenUrls.some((u) => u.includes('tab=playlist')));
+  assert.ok(Array.isArray(foundJson.items) && foundJson.items.length >= 1);
+  assert.equal(foundJson.items[0].id, 'pl_exact_1');
+  assert.equal(foundJson.items[0].title, 'DVFHdUt054');
+
+  // 4. Unindexed / private playlist returns empty items with helpful Vietnamese note
+  const emptyMockFetch = async () =>
+    new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } });
+  const missRes = await handleMusicRequest(
+    new Request('https://app.test/music?provider=nct&action=playlists&q=DVFHdUt054'),
+    {},
+    emptyMockFetch
+  );
+  assert.equal(missRes.status, 200);
+  const missJson = await missRes.json();
+  assert.equal(missJson.items.length, 0);
+  assert.ok(missJson.note && missJson.note.includes('DVFHdUt054') && missJson.note.includes('Chia sẻ'));
 });

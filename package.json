@@ -9,6 +9,10 @@
     "dev": "node scripts/dev-server.mjs",
     "build": "node scripts/build-world.mjs",
     "build:mobile": "node scripts/build-mobile.mjs",
+    "mobile:install": "node scripts/install-mobile-deps.mjs",
+    "mobile:start": "npm --prefix mobile run start",
+    "mobile:android": "npm --prefix mobile run android",
+    "mobile:ios": "npm --prefix mobile run ios",
     "test:eco": "node tests/eco-core.js",
     "inspect:canvas": "node C:/Users/Admin/.gemini/config/skills/threejs-qa-release/scripts/inspect-threejs-canvas.mjs"
   },

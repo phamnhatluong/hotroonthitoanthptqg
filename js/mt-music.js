@@ -54,8 +54,26 @@
     { id: 'alpha', provider: 'ambient', title: 'Nhịp thư giãn nhẹ (không lời)', artist: 'Âm thanh nền · Ngoại tuyến', kind: 'alpha' },
   ];
 
-  function parseSpotifyInput(raw) {
+  function extractEmbeddedUrl(raw) {
     var s = String(raw || '').trim();
+    if (!s) return '';
+    if (/^(?:https?:\/\/|spotify:)/i.test(s)) return s;
+    var m = /(https?:\/\/[^\s"'<>]+|spotify:(?:track|playlist|album|episode|user):[A-Za-z0-9._-]+)/i.exec(s);
+    return m ? m[1].replace(/[),.;!?]+$/, '') : s;
+  }
+
+  function normSearchText(str) {
+    return String(str || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function parseSpotifyInput(raw) {
+    var s = extractEmbeddedUrl(raw);
     if (!s) return null;
     var uri = /^spotify:(track|playlist|album|episode):([A-Za-z0-9]{10,40})$/i.exec(s);
     if (uri) {
@@ -83,7 +101,7 @@
   }
 
   function parseZingInput(raw) {
-    var s = String(raw || '').trim();
+    var s = extractEmbeddedUrl(raw);
     var m = /^https?:\/\/(?:m\.)?zingmp3\.vn\/(?:bai-hat|album|playlist)\/[^?#]*\/([A-Z0-9]{6,12})\.html/i.exec(s);
     if (!m) return null;
     return {
@@ -95,7 +113,7 @@
   }
 
   function parseNctInput(raw) {
-    var s = String(raw || '').trim();
+    var s = extractEmbeddedUrl(raw);
     var m = /^https?:\/\/(?:www\.|m\.|beta\.)?nhaccuatui\.com\/(?:bai-hat|playlist|nghe)\/[^?#]*?\.([A-Za-z0-9]{8,20})\.html/i.exec(s)
       || /^https?:\/\/(?:www\.|m\.|beta\.)?nhaccuatui\.com\/(?:bai-hat|playlist)\/[^/?#]+-([A-Za-z0-9]{8,20})\.html/i.exec(s);
     if (m) {
@@ -121,7 +139,7 @@
   }
 
   function parseAccountInput(raw) {
-    var s = String(raw || '').trim();
+    var s = extractEmbeddedUrl(raw);
     if (!s) return null;
     var spU = /^https?:\/\/(?:open|play)\.spotify\.com\/(?:intl-[a-z]{2,5}\/)?user\/([A-Za-z0-9._-]{2,64})/i.exec(s)
       || /^spotify:user:([A-Za-z0-9._-]{2,64})$/i.exec(s);
@@ -1229,9 +1247,10 @@
     setStatus('Đang tải playlist từ ' + providerLabel(prov) + '…', false);
     try {
       var kind = acct && (acct.kind || acct.mediaType);
+      var cleanUrl = (acct && acct.canonicalUrl) ? acct.canonicalUrl : extractEmbeddedUrl(raw);
       var params = { provider: prov, action: 'playlists' };
       if (kind === 'user') params.user = acct.id;
-      else if (kind === 'playlist' || kind === 'album') params.url = raw;
+      else if (kind === 'playlist' || kind === 'album') params.url = cleanUrl || raw;
       else if (prov === 'spotify') params.user = raw || 'me';
       else params.q = raw;
 
@@ -1243,19 +1262,36 @@
         playQueueItem(0);
         return;
       }
-      var items = (r && r.items) || [];
+      var items = ((r && r.items) || []).slice();
+      if (!kind && raw) {
+        var qNorm = normSearchText(raw);
+        var stOff = offlineStore();
+        if (stOff && qNorm) {
+          try {
+            var localPls = await stOff.listPlaylists();
+            var matchedOff = localPls.filter(function (lp) {
+              return normSearchText(lp.title).indexOf(qNorm) >= 0;
+            });
+            if (matchedOff.length) {
+              items = matchedOff.concat(items);
+            }
+          } catch (_) {}
+        }
+      }
       if (items.length === 1 && prov === 'spotify' && (kind === 'playlist' || kind === 'album')) {
         addSavedPlaylist(items[0]);
         renderSavedPlaylistsIntoQueue(items);
         mountSpotifyEmbed(items[0]);
         return;
       }
-      if (r && r.note) {
-        setStatus(r.note, !items.length);
+      if (r && r.note && !items.length) {
+        setStatus(r.note, true);
+      } else if (r && r.note) {
+        setStatus(r.note, false);
       } else {
         setStatus(
           items.length
-            ? ('Tìm thấy ' + items.length + ' playlist trên ' + providerLabel(prov) + '.')
+            ? ('Tìm thấy ' + items.length + ' playlist phù hợp.')
             : ('Không tìm thấy playlist công khai trên ' + providerLabel(prov) + '.'),
           !items.length
         );

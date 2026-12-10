@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "MathTutor",
+    "slug": "mathtutor-thptqg",
+    "version": "5.5.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0f172a"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "vn.mathtutor.thptqg",
+      "infoPlist": {
+        "NSCameraUsageDescription": "MathTutor cần quyền camera để chụp bài tự luận nhờ AI chấm điểm và theo dõi tư thế khi thi thử.",
+        "NSMicrophoneUsageDescription": "MathTutor cần quyền micro cho các tính năng học tập tương tác.",
+        "NSPhotoLibraryUsageDescription": "MathTutor cần truy cập thư viện ảnh để chọn ảnh bài làm, ảnh đại diện và ảnh nền cá nhân.",
+        "UIBackgroundModes": [
+          "audio"
+        ]
+      }
+    },
+    "android": {
+      "package": "vn.mathtutor.thptqg",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0f172a"
+      },
+      "edgeToEdgeEnabled": true,
+      "permissions": [
+        "android.permission.INTERNET",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
+    },
+    "plugins": [
+      "expo-splash-screen"
+    ]
+  }
+}

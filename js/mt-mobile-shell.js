@@ -30,6 +30,8 @@
       proto === 'file:' ||
       host === 'tauri.localhost';
 
+    var isExpo = !!(win.MT_EXPO_APP || win.ReactNativeWebView);
+
     var isPakePlus = !!(
       win.MT_PAKEPLUS ||
       win.__TAURI__ ||
@@ -49,7 +51,7 @@
       }
     } catch (_) {}
 
-    var shell = isPakePlus ? 'pakeplus' : (isStandalone ? 'pwa' : 'web');
+    var shell = isExpo ? 'expo' : (isPakePlus ? 'pakeplus' : (isStandalone ? 'pwa' : 'web'));
     var isTouch = maxTp > 0 || isIos || isAndroid;
 
     return {
@@ -57,6 +59,7 @@
       shell: shell,
       isTouch: !!isTouch,
       isLocalWebView: !!isLocalWebView,
+      isExpo: !!isExpo,
       isPakePlus: !!isPakePlus,
       isStandalone: !!isStandalone,
     };

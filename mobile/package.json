@@ -1,0 +1,25 @@
+{
+  "name": "mathtutor-mobile",
+  "version": "5.5.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "build:android:apk": "eas build -p android --profile preview",
+    "build:android:aab": "eas build -p android --profile production",
+    "build:ios:sim": "eas build -p ios --profile ios-simulator",
+    "build:ios": "eas build -p ios --profile production"
+  },
+  "dependencies": {
+    "expo": "~58.1.2",
+    "expo-splash-screen": "~58.0.15",
+    "expo-status-bar": "~58.0.6",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-webview": "14.0.1"
+  }
+}

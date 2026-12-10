@@ -6,3 +6,10 @@
 /ZingMp3.json
 /dist
 node_modules
+/mobile/.expo
+/mobile/.env
+/mobile/.env.local
+/mobile/dist
+/mobile/android
+/mobile/ios
+/mobile/web-build
