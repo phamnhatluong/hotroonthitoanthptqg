@@ -25,6 +25,30 @@
     {
       "source": "/music/",
       "destination": "/api/music"
+    },
+    {
+      "source": "/app-download",
+      "destination": "/api/app-download"
+    },
+    {
+      "source": "/app-download/",
+      "destination": "/api/app-download"
+    },
+    {
+      "source": "/downloads/mathtutor-android.apk",
+      "destination": "/api/app-download?action=apk"
+    },
+    {
+      "source": "/downloads/MathTutor-iOS.mobileconfig",
+      "destination": "/api/app-download?action=ios-profile&mode=webclip"
+    },
+    {
+      "source": "/downloads/MathTutor-iOS-DNS.mobileconfig",
+      "destination": "/api/app-download?action=ios-profile&mode=dns-webclip"
+    },
+    {
+      "source": "/downloads/manifest.plist",
+      "destination": "/api/app-download?action=ios-manifest"
     }
   ],
   "functions": {
@@ -36,6 +60,9 @@
     },
     "api/music.js": {
       "maxDuration": 25
+    },
+    "api/app-download.js": {
+      "maxDuration": 15
     }
   },
   "headers": [
@@ -54,6 +81,54 @@
         {
           "key": "Cache-Control",
           "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)\\.apk",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/vnd.android.package-archive"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)\\.mobileconfig",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/x-apple-aspen-config"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)\\.plist",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/xml; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)\\.ipa",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/octet-stream"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
         }
       ]
     }

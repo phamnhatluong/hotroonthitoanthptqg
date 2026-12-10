@@ -1,0 +1,180 @@
+/* Giao diện Trung tâm tải App Android (.apk), Hồ sơ iOS & DNS tên miền riêng */
+.mtdl-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mtdl-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--surface2, rgba(148, 163, 184, 0.14));
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.24));
+}
+
+.mtdl-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.mtdl-tab.is-on {
+  background: var(--accent, #2563eb);
+  color: #ffffff;
+}
+
+.mtdl-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mtdl-hero-card,
+.mtdl-steps {
+  border-radius: 14px;
+  padding: 14px;
+  background: var(--surface2, rgba(148, 163, 184, 0.08));
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.24));
+}
+
+.mtdl-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.mtdl-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.mtdl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.mtdl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.mtdl-select,
+.mtdl-input {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.35));
+  background: var(--surface, #ffffff);
+  color: var(--text);
+  padding: 9px 11px;
+  font: inherit;
+  font-size: max(14px, 0.92rem);
+}
+
+.mtdl-ol {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.mtdl-dev-note {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border, rgba(148, 163, 184, 0.3));
+}
+
+.mtdl-domain-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  align-items: stretch;
+}
+
+.mtdl-domain-row .mtdl-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.mtdl-rec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.mtdl-rec-row,
+.mtdl-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: var(--surface, rgba(255, 255, 255, 0.55));
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.24));
+}
+
+.mtdl-rec-type {
+  flex: 0 0 auto;
+  min-width: 54px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  background: rgba(37, 99, 235, 0.14);
+  color: var(--accent, #2563eb);
+}
+
+.mtdl-rec-info,
+.mtdl-link-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mtdl-url-code {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  .mtdl-tabs {
+    grid-template-columns: 1fr;
+  }
+
+  .mtdl-domain-row {
+    flex-direction: column;
+  }
+
+  .mtdl-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

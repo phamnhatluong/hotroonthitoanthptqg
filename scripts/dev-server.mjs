@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { loadServerEnv } from '../lib/server-secrets.mjs';
 import { handleMusicRequest } from '../lib/music-core.mjs';
 import { handleAi } from '../lib/ai-core.mjs';
+import { handleAppDownloadRequest } from '../lib/mobile-download-core.mjs';
 import { redisFromEnv } from '../lib/redis-kv.mjs';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -32,6 +33,11 @@ const MIME_TYPES = {
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
   '.txt': 'text/plain; charset=utf-8',
+  '.apk': 'application/vnd.android.package-archive',
+  '.mobileconfig': 'application/x-apple-aspen-config',
+  '.plist': 'application/xml; charset=utf-8',
+  '.ipa': 'application/octet-stream',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 
 const BLOCKED_PREFIXES = ['/lib/', '/.git/', '/.env', '/node_modules/', '/services/', '/tests/'];
@@ -76,6 +82,28 @@ export function createDevServer({ rootDir = ROOT_DIR } = {}) {
           headers: toWebHeaders(req.headers),
         });
         const r = await handleMusicRequest(webReq, env);
+        await sendWebResponse(res, r);
+        return;
+      }
+
+      const appDownloadShortcuts = {
+        '/downloads/mathtutor-android.apk': 'action=apk',
+        '/downloads/MathTutor-iOS.mobileconfig': 'action=ios-profile&mode=webclip',
+        '/downloads/MathTutor-iOS-DNS.mobileconfig': 'action=ios-profile&mode=dns-webclip',
+        '/downloads/manifest.plist': 'action=ios-manifest',
+      };
+      if (pathname === '/app-download' || pathname === '/app-download/' || pathname === '/api/app-download' || Object.prototype.hasOwnProperty.call(appDownloadShortcuts, pathname)) {
+        const env = await loadServerEnv(process.env, { rootDir });
+        const mappedUrl = new URL(fullUrl.toString());
+        if (appDownloadShortcuts[pathname]) {
+          const extra = new URLSearchParams(appDownloadShortcuts[pathname]);
+          extra.forEach((v, k) => { if (!mappedUrl.searchParams.has(k)) mappedUrl.searchParams.set(k, v); });
+        }
+        const webReq = new Request(mappedUrl.toString(), {
+          method: req.method,
+          headers: toWebHeaders(req.headers),
+        });
+        const r = await handleAppDownloadRequest(webReq, env, { rootDir });
         await sendWebResponse(res, r);
         return;
       }

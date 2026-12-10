@@ -103,6 +103,8 @@
     camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3.5"/>',
     crop: '<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/>',
     upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/>',
+    smartphone: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>',
     sparkles: '<path d="m12 3 1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3z"/>'
   };
   App.icon = function (name, cls) { var s = document.createElement('span'); s.className = 'ico' + (cls ? ' ' + cls : ''); s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<svg viewBox="0 0 24 24" focusable="false">' + (IC[name] || '') + '</svg>'; return s; };
@@ -476,6 +478,12 @@
     if (isAdmin) { var on = p.indexOf('/admin') === 0; nav.appendChild(h('a', { href: '#/admin', class: on ? 'on' : '', 'aria-current': on ? 'page' : null, 'data-tip': 'Quản trị' }, App.icon('shield'), h('span', { class: 'lbl' }, 'Quản trị'))); }
     sb.appendChild(nav);
     var foot = h('div', { class: 'sb-foot' });
+    foot.appendChild(h('button', {
+      type: 'button',
+      class: 'sbtn',
+      'data-tip': 'Tải App Android / iOS',
+      onclick: function () { if (window.MTAppDownload && MTAppDownload.openModal) MTAppDownload.openModal(); else App.go('#/download'); }
+    }, App.icon('download'), h('span', { class: 'lbl' }, 'Tải App')));
     if (window.MTStatic) foot.appendChild(h('a', { href: '#/settings', class: p === '/settings' ? 'on' : '', 'data-tip': 'Cài đặt' }, App.icon('gear'), h('span', { class: 'lbl' }, 'Cài đặt')));
     var collapsed = document.body.classList.contains('sbc');
     foot.appendChild(h('button', { type: 'button', class: 'sbtn', 'aria-label': collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên', 'aria-expanded': String(!collapsed), 'data-tip': collapsed ? 'Mở rộng' : 'Thu gọn', onclick: function () { setSbc(!document.body.classList.contains('sbc')); App.renderHeader(); } }, App.icon('panel'), h('span', { class: 'lbl' }, 'Thu gọn')));
@@ -518,6 +526,11 @@
     if (st) f.appendChild(h('span', { class: 'tag ' + (st.ai.ready ? (st.ai.mock ? 'warn' : 'ok') : 'warn') }, st.ai.ready ? (st.ai.mock ? 'AI: chế độ thử nghiệm' : 'AI: sẵn sàng') : 'AI: chưa bật'));
     f.appendChild(document.createTextNode(' '));
     f.appendChild(h('a', { href: '#/status' }, 'Trạng thái & kiểm chứng'));
+    f.appendChild(document.createTextNode(' · '));
+    f.appendChild(h('a', {
+      href: '#/download',
+      onclick: function (e) { if (window.MTAppDownload && MTAppDownload.openModal) { e.preventDefault(); MTAppDownload.openModal(); } }
+    }, 'Tải App Android / iOS'));
 
     // Floating Theme & Palette Pill on Auth Gate (#/login, #/register, #/setup) when main header is hidden
     var gateBar = document.getElementById('gate-theme-bar');
@@ -539,6 +552,7 @@
     addSec('Cộng đồng & Thưởng', NAV_GROUPS[2].items);
     addSec('Mở rộng', NAV_MORE);
     m.appendChild(h('div', { class: 'more-sec' }, 'Tài khoản & Hệ thống')); if (window.MTUserPalette) m.appendChild(h('button', { type: 'button', onclick: function () { App.closeSheet(true); MTUserPalette.openModal(); } }, App.icon('palette'), 'Tùy chỉnh màu sắc cá nhân'));
+    m.appendChild(h('button', { type: 'button', onclick: function () { App.closeSheet(true); if (window.MTAppDownload && MTAppDownload.openModal) MTAppDownload.openModal(); else App.go('#/download'); } }, App.icon('download'), 'Tải App Android (.apk) & iOS (DNS)'));
     if (u && u.role === 'admin') m.appendChild(h('a', { href: '#/admin', onclick: function () { App.closeSheet(true); } }, App.icon('shield'), 'Quản trị'));
     if (u) m.appendChild(h('a', { href: '#/account', onclick: function () { App.closeSheet(true); } }, App.icon('user'), 'Tài khoản'));
     if (window.MTStatic) m.appendChild(h('a', { href: '#/settings', onclick: function () { App.closeSheet(true); } }, App.icon('gear'), 'Cài đặt dữ liệu'));

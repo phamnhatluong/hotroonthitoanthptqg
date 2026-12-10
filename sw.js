@@ -27,7 +27,7 @@ self.addEventListener('activate', (event) => {
 });
 
 function isBypassPath(pathname) {
-  return /^\/(?:ai|music|cloud-delete|api)(?:\/|$)/.test(pathname);
+  return /^\/(?:ai|music|cloud-delete|api|app-download|downloads)(?:\/|$)/.test(pathname);
 }
 
 self.addEventListener('fetch', (event) => {

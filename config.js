@@ -9,4 +9,17 @@
 // apiBaseUrl (tùy chọn, dùng cho app PakePlus Android/iOS đóng gói tĩnh dist/): URL gốc của Vercel, ví dụ "https://ten-ban.vercel.app".
 //   Khi đặt apiBaseUrl, cả Gia sư AI (/ai) và Nhạc (/music) đều tự trỏ về máy chủ Vercel đó.
 // musicProxyUrl (tùy chọn): địa chỉ cổng nhạc /music nếu chạy tách domain với Vercel.
-window.MT_CONFIG = { apiBaseUrl: '', aiProxyUrl: '', alertUrl: '', musicProxyUrl: '' };
+// androidApkUrl / androidApkVersion / androidApkSize (tùy chọn): link tải file .apk Android trực tiếp (hoặc để trống nếu đặt file tại downloads/mathtutor-android.apk).
+// iosIpaUrl / iosAppDomain / iosDnsPreset (tùy chọn): link .ipa OTA, tên miền riêng & DNS mặc định ('cloudflare' | 'google' | 'adguard') cho iOS.
+window.MT_CONFIG = {
+  apiBaseUrl: '',
+  aiProxyUrl: '',
+  alertUrl: '',
+  musicProxyUrl: '',
+  androidApkUrl: '',
+  androidApkVersion: '5.5.0',
+  androidApkSize: '',
+  iosIpaUrl: '',
+  iosAppDomain: '',
+  iosDnsPreset: 'cloudflare',
+};
