@@ -98,13 +98,26 @@
     var s = String(raw || '').trim();
     var m = /^https?:\/\/(?:www\.|m\.|beta\.)?nhaccuatui\.com\/(?:bai-hat|playlist|nghe)\/[^?#]*?\.([A-Za-z0-9]{8,20})\.html/i.exec(s)
       || /^https?:\/\/(?:www\.|m\.|beta\.)?nhaccuatui\.com\/(?:bai-hat|playlist)\/[^/?#]+-([A-Za-z0-9]{8,20})\.html/i.exec(s);
-    if (!m) return null;
-    return {
-      provider: 'nct',
-      mediaType: /\/playlist\//i.test(s) ? 'playlist' : 'song',
-      id: m[1],
-      canonicalUrl: s,
-    };
+    if (m) {
+      return {
+        provider: 'nct',
+        mediaType: /\/playlist\//i.test(s) ? 'playlist' : 'song',
+        id: m[1],
+        canonicalUrl: s,
+      };
+    }
+    var nuxtM = /^https?:\/\/(?:www\.|m\.|beta\.)?nhaccuatui\.com\/(playlist|album|song)\/([A-Za-z0-9]{8,24})(?:[/?#]|$)/i.exec(s);
+    if (nuxtM) {
+      var nType = nuxtM[1].toLowerCase();
+      return {
+        provider: 'nct',
+        mediaType: nType === 'song' ? 'song' : 'playlist',
+        isAlbum: nType === 'album',
+        id: nuxtM[2],
+        canonicalUrl: 'https://www.nhaccuatui.com/' + nType + '/' + nuxtM[2],
+      };
+    }
+    return null;
   }
 
   function parseAccountInput(raw) {
@@ -113,9 +126,11 @@
     var spU = /^https?:\/\/(?:open|play)\.spotify\.com\/(?:intl-[a-z]{2,5}\/)?user\/([A-Za-z0-9._-]{2,64})/i.exec(s)
       || /^spotify:user:([A-Za-z0-9._-]{2,64})$/i.exec(s);
     if (spU) return { provider: 'spotify', kind: 'user', id: spU[1] };
-    var nctU = /^https?:\/\/(?:www\.|m\.|beta\.)?nhaccuatui\.com\/user\/([A-Za-z0-9._-]{2,64}?)(?:\.playlist)?\.html/i.exec(s);
+    var nctU = /^https?:\/\/(?:www\.|m\.|beta\.)?nhaccuatui\.com\/user\/([A-Za-z0-9._-]{2,64}?)(?:\.playlist)?\.html(?:[?#].*)?$/i.exec(s)
+      || /^https?:\/\/(?:www\.|m\.|beta\.)?nhaccuatui\.com\/user\/([A-Za-z0-9._-]{2,64})(?:[/?#]|$)/i.exec(s);
     if (nctU) return { provider: 'nct', kind: 'user', id: nctU[1] };
-    return parseSpotifyInput(s) || parseZingInput(s) || parseNctInput(s);
+    var parsed = parseSpotifyInput(s) || parseZingInput(s) || parseNctInput(s);
+    return parsed ? Object.assign({ kind: parsed.mediaType }, parsed) : null;
   }
 
   function resolveMusicEndpoint(cfg, customServerUrl) {
@@ -381,6 +396,7 @@
     plProvBtns: {},
     plProv: 'spotify',
     plInp: null,
+    plChips: null,
     plServerInp: null,
     plTokenInp: null,
     statusLine: null,
@@ -876,17 +892,17 @@
     }
 
     if (!raw && !(prov === 'spotify' && prefs.spotifyToken && prefs.spotifyToken.length >= 20)) {
-      setStatus('Hãy nhập User ID / tên tài khoản hoặc dán link hồ sơ / playlist để tải.', true);
+      setStatus('Hãy nhập tên playlist, User ID hoặc dán link hồ sơ / playlist để tải.', true);
       return;
     }
 
-    setStatus('Đang tải playlist từ tài khoản ' + providerLabel(prov) + '…', false);
+    setStatus('Đang tải playlist từ ' + providerLabel(prov) + '…', false);
     try {
+      var kind = acct && (acct.kind || acct.mediaType);
       var params = { provider: prov, action: 'playlists' };
-      if (acct && acct.kind === 'user') params.user = acct.id;
-      else if (acct && acct.kind === 'playlist') params.url = raw;
+      if (kind === 'user') params.user = acct.id;
+      else if (kind === 'playlist' || kind === 'album') params.url = raw;
       else if (prov === 'spotify') params.user = raw || 'me';
-      else if (prov === 'nct') params.user = raw;
       else params.q = raw;
 
       var r = await apiMusic(params);
@@ -898,13 +914,28 @@
         return;
       }
       var items = (r && r.items) || [];
-      setStatus(items.length ? ('Tìm thấy ' + items.length + ' playlist trên ' + providerLabel(prov) + '.') : ('Không tìm thấy playlist công khai trên ' + providerLabel(prov) + '.'), !items.length);
+      if (items.length === 1 && prov === 'spotify' && (kind === 'playlist' || kind === 'album')) {
+        addSavedPlaylist(items[0]);
+        renderSavedPlaylistsIntoQueue(items);
+        mountSpotifyEmbed(items[0]);
+        return;
+      }
+      if (r && r.note) {
+        setStatus(r.note, !items.length);
+      } else {
+        setStatus(
+          items.length
+            ? ('Tìm thấy ' + items.length + ' playlist trên ' + providerLabel(prov) + '.')
+            : ('Không tìm thấy playlist công khai trên ' + providerLabel(prov) + '.'),
+          !items.length
+        );
+      }
       renderSavedPlaylistsIntoQueue(items);
     } catch (e) {
       // Browser fallback for Spotify if user supplied a Spotify Access Token directly
       if (prov === 'spotify' && prefs.spotifyToken && prefs.spotifyToken.length >= 20) {
         try {
-          var targetUser = (acct && acct.provider === 'spotify' && acct.kind === 'user' && acct.id) || (raw && raw.toLowerCase() !== 'me' ? raw : '');
+          var targetUser = (acct && acct.provider === 'spotify' && (acct.kind === 'user') && acct.id) || (raw && raw.toLowerCase() !== 'me' ? raw : '');
           var spData = await fetchSpotifyDirect(
             targetUser ? ('users/' + encodeURIComponent(targetUser) + '/playlists?limit=30') : 'me/playlists?limit=30',
             prefs.spotifyToken
@@ -1055,10 +1086,13 @@
     });
     if (dom.plInp) {
       dom.plInp.placeholder = prov === 'spotify'
-        ? 'Nhập Spotify User ID hoặc link /user/... (để trống nếu dùng Token)'
+        ? 'Dán link playlist / hồ sơ open.spotify.com/... hoặc User ID'
         : prov === 'zing'
-          ? 'Nhập tên playlist / tài khoản hoặc dán link playlist zingmp3.vn/...'
-          : 'Nhập username NhacCuaTui, link /user/... hoặc link playlist...';
+          ? 'Dán link playlist zingmp3.vn/... hoặc nhập tên playlist (VD: lofi, chill)'
+          : 'Dán link nhaccuatui.com/playlist/... hoặc nhập tên playlist (VD: lofi, piano)';
+    }
+    if (dom.plChips) {
+      dom.plChips.hidden = !(prov === 'nct' || prov === 'zing');
     }
   }
 
@@ -1211,6 +1245,22 @@
     plForm.onsubmit = function (ev) { ev.preventDefault(); fetchAccountPlaylists(); };
     dom.plInp = plInp;
     plBox.appendChild(plForm);
+
+    var plChips = document.createElement('div');
+    plChips.className = 'mt-pl-chips';
+    ['Lofi ôn thi', 'Piano không lời', 'Nhạc trẻ Chill', 'Sơn Tùng'].forEach(function (kw) {
+      var cb = document.createElement('button');
+      cb.type = 'button';
+      cb.className = 'mt-pl-chip';
+      cb.textContent = kw;
+      cb.onclick = function () {
+        if (dom.plInp) dom.plInp.value = kw;
+        fetchAccountPlaylists();
+      };
+      plChips.appendChild(cb);
+    });
+    dom.plChips = plChips;
+    plBox.appendChild(plChips);
 
     var plSettings = document.createElement('details');
     plSettings.className = 'mt-pl-settings';

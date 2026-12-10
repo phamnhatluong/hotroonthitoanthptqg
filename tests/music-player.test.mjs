@@ -13,6 +13,7 @@ import {
   parseMusicUrl,
   parseAccountUrl,
   parseNctUserPlaylistsHtml,
+  decodeNuxtData,
   signZingParams,
   parseNctXmlStream,
   parseNctSearchHtml,
@@ -636,4 +637,168 @@ test('static-boot excludes /api/music, 3D hero has waitUntilConnected + 2D wiref
   const musicCoreSrc = fs.readFileSync(path.join(process.cwd(), 'lib', 'music-core.mjs'), 'utf8');
   assert.ok(musicCoreSrc.includes("k !== 'q'"), 'music-core.mjs must exclude q/count/page from Zing v2 HMAC signature fields');
   assert.ok(musicCoreSrc.includes('deezerSearch'), 'music-core.mjs must include zero-key Deezer public search fallback');
+});
+
+test('NCT Nuxt URLs, __NUXT_DATA__ playlists, zero-key Spotify playlists, Deezer dzpl_ fallback, and numeric NCT ID hint', async () => {
+  // 1. New NCT Nuxt URLs + client parseAccountInput kind property
+  const nctPlUrl = 'https://www.nhaccuatui.com/playlist/GW2j23Ayiuzy?st=abc';
+  const nctAlbUrl = 'https://www.nhaccuatui.com/album/u9k7glpTdavZ';
+  const nctSongUrl = 'https://www.nhaccuatui.com/song/HOEpeSvjlrrY';
+
+  const pmPl = parseMusicUrl(nctPlUrl);
+  assert.equal(pmPl.provider, 'nct');
+  assert.equal(pmPl.mediaType, 'playlist');
+  assert.equal(pmPl.id, 'GW2j23Ayiuzy');
+
+  const pmAlb = parseMusicUrl(nctAlbUrl);
+  assert.equal(pmAlb.provider, 'nct');
+  assert.equal(pmAlb.mediaType, 'playlist');
+  assert.equal(pmAlb.isAlbum, true);
+  assert.equal(pmAlb.id, 'u9k7glpTdavZ');
+
+  const pmSong = parseMusicUrl(nctSongUrl);
+  assert.equal(pmSong.provider, 'nct');
+  assert.equal(pmSong.mediaType, 'song');
+  assert.equal(pmSong.id, 'HOEpeSvjlrrY');
+
+  const acctNctPl = parseAccountUrl(nctPlUrl);
+  assert.equal(acctNctPl.kind, 'playlist');
+  assert.equal(acctNctPl.id, 'GW2j23Ayiuzy');
+
+  assert.equal(MTMusic.parseAccountInput(nctPlUrl).kind, 'playlist');
+  assert.equal(MTMusic.parseAccountInput(nctAlbUrl).kind, 'playlist');
+  assert.equal(MTMusic.parseAccountInput('https://open.spotify.com/playlist/37i9dQZF1DWWQRwui0ExPn').kind, 'playlist');
+  assert.equal(MTMusic.parseAccountInput('https://zingmp3.vn/album/Study-Lofi/ZWBOW9CO.html').kind, 'playlist');
+
+  // 2. decodeNuxtData + mocked Nuxt HTML for NCT search, playlist detail, and song stream
+  const nuxtSearchPayload = [
+    ['ShallowReactive', 1],
+    { data: 2 },
+    ['ShallowReactive', 3],
+    { 'search-category-result': 4 },
+    { tab: 'all', data: 5 },
+    { songs: 6, playlists: 7, albums: 8 },
+    [],
+    [9],
+    [],
+    { key: 'GW2j23Ayiuzy', name: 'Lofi Buồn Study', artistName: 'Dương P.M', image: 'https://img.nct.vn/lofi.jpg', totalSongs: 36, linkShare: 'https://www.nhaccuatui.com/playlist/GW2j23Ayiuzy' },
+  ];
+  const nuxtPlDetailPayload = [
+    ['ShallowReactive', 1],
+    { data: 2 },
+    ['ShallowReactive', 3],
+    { 'dataDetail:GW2j23Ayiuzy': 4 },
+    { key: 'GW2j23Ayiuzy', name: 'Lofi Buồn Study', artistName: 'Dương P.M', image: 'https://img.nct.vn/lofi.jpg', totalSongs: 1, listSong: 5 },
+    [6],
+    { key: 'HOEpeSvjlrrY', name: 'Nếu Có Hai Trái Tim', artistName: 'Dương P.M', image: 'https://img.nct.vn/s1.jpg', duration: 222 },
+  ];
+  const nuxtSongPayload = [
+    ['ShallowReactive', 1],
+    { data: 2 },
+    ['ShallowReactive', 3],
+    { 'dataDetail:HOEpeSvjlrrY': 4 },
+    { key: 'HOEpeSvjlrrY', name: 'Nếu Có Hai Trái Tim', artistName: 'Dương P.M', image: 'https://img.nct.vn/s1.jpg', streamURL: 5 },
+    [6, 7],
+    { type: '320', onlyVIP: true, stream: 'https://stream.nct.vn/vip320.mp3' },
+    { type: '128', onlyVIP: false, stream: 'https://stream.nct.vn/free128.mp3' },
+  ];
+
+  const wrapNuxt = (arr) => `<script id="__NUXT_DATA__">${JSON.stringify(arr)}</script>`;
+  const decodedCheck = decodeNuxtData(wrapNuxt(nuxtPlDetailPayload));
+  assert.equal(decodedCheck.data['dataDetail:GW2j23Ayiuzy'].listSong[0].key, 'HOEpeSvjlrrY');
+
+  const mockFetch = async (url) => {
+    const u = String(url);
+    if (u.includes('nhaccuatui.com/search?key=lofi')) {
+      return new Response(wrapNuxt(nuxtSearchPayload), { status: 200 });
+    }
+    if (u.includes('nhaccuatui.com/playlist/GW2j23Ayiuzy')) {
+      return new Response(wrapNuxt(nuxtPlDetailPayload), { status: 200 });
+    }
+    if (u.includes('nhaccuatui.com/song/HOEpeSvjlrrY')) {
+      return new Response(wrapNuxt(nuxtSongPayload), { status: 200 });
+    }
+    if (u.includes('nhaccuatui.com/search?key=49542240') || u.includes('nhaccuatui.com/tim-kiem/playlist?q=49542240')) {
+      return new Response('<html></html>', { status: 200 });
+    }
+    if (u.startsWith('https://open.spotify.com/oembed')) {
+      return new Response(JSON.stringify({ title: 'Deep Focus Mix', thumbnail_url: 'https://i.scdn.co/df.jpg' }), { status: 200 });
+    }
+    if (u === 'https://api.deezer.com/playlist/12345/tracks?limit=30') {
+      return new Response(JSON.stringify({
+        data: [{ id: 999, title: 'Lo-Fi Breeze', duration: 30, preview: 'https://cdnt-preview.dzcdn.net/lofi.mp3', artist: { name: 'Chillhop' }, album: { cover_medium: 'https://cdn-images.dzcdn.net/c.jpg' } }],
+      }), { status: 200 });
+    }
+    throw new Error('Unexpected fetch: ' + u);
+  };
+
+  // NCT Nuxt playlist search (with empty nctClient fallback)
+  const failingNct = { async searchByKeyword() { throw new Error('beta 404'); }, async getPlaylistDetail() { throw new Error('beta 404'); }, async getSong() { throw new Error('beta 404'); } };
+  const nctPlSearchRes = await handleMusicRequest(
+    new Request('https://app.test/music?provider=nct&action=playlists&q=lofi'),
+    {},
+    mockFetch,
+    { nctClient: failingNct }
+  );
+  assert.equal(nctPlSearchRes.status, 200);
+  const nctPlSearchJson = await nctPlSearchRes.json();
+  assert.equal(nctPlSearchJson.items[0].id, 'GW2j23Ayiuzy');
+  assert.equal(nctPlSearchJson.items[0].trackCount, 36);
+
+  // NCT Nuxt playlist URL + direct action=playlist
+  const nctPlDetailRes = await handleMusicRequest(
+    new Request('https://app.test/music?provider=nct&action=playlist&id=GW2j23Ayiuzy'),
+    {},
+    mockFetch,
+    { nctClient: failingNct }
+  );
+  assert.equal(nctPlDetailRes.status, 200);
+  const nctPlDetailJson = await nctPlDetailRes.json();
+  assert.equal(nctPlDetailJson.items[0].id, 'HOEpeSvjlrrY');
+
+  // NCT Nuxt song stream selects non-VIP 128 stream over VIP 320
+  const nctStreamRes = await handleMusicRequest(
+    new Request('https://app.test/music?provider=nct&action=stream&id=HOEpeSvjlrrY'),
+    {},
+    mockFetch,
+    { nctClient: failingNct }
+  );
+  assert.equal(nctStreamRes.status, 200);
+  assert.equal((await nctStreamRes.json()).streamUrl, 'https://stream.nct.vn/free128.mp3');
+
+  // Numeric NCT account ID gives helpful guidance note instead of generic error
+  const nctNumRes = await handleMusicRequest(
+    new Request('https://app.test/music?provider=nct&action=playlists&q=49542240'),
+    {},
+    mockFetch,
+    { nctClient: failingNct }
+  );
+  assert.equal(nctNumRes.status, 200);
+  const nctNumJson = await nctNumRes.json();
+  assert.equal(nctNumJson.items.length, 0);
+  assert.ok(nctNumJson.note && nctNumJson.note.includes('nhaccuatui.com/playlist/'));
+
+  // Zero-key Spotify playlist URL works via oEmbed even without SPOTIFY_CLIENT_ID
+  const spUrlRes = await handleMusicRequest(
+    new Request('https://app.test/music?provider=spotify&action=playlists&url=' + encodeURIComponent('https://open.spotify.com/playlist/37i9dQZF1DWWQRwui0ExPn')),
+    {},
+    mockFetch
+  );
+  assert.equal(spUrlRes.status, 200);
+  const spUrlJson = await spUrlRes.json();
+  assert.equal(spUrlJson.items[0].title, 'Deep Focus Mix');
+  assert.ok(spUrlJson.items[0].embedUrl.includes('open.spotify.com/embed/playlist/37i9dQZF1DWWQRwui0ExPn'));
+
+  // Deezer dzpl_ playlist tracklist works for both zing and nct
+  for (const p of ['zing', 'nct']) {
+    const dzRes = await handleMusicRequest(
+      new Request(`https://app.test/music?provider=${p}&action=playlist&id=dzpl_12345`),
+      {},
+      mockFetch
+    );
+    assert.equal(dzRes.status, 200);
+    const dzJson = await dzRes.json();
+    assert.equal(dzJson.items[0].id, 'dz_999');
+    assert.equal(dzJson.items[0].streamUrl, 'https://cdnt-preview.dzcdn.net/lofi.mp3');
+  }
 });
