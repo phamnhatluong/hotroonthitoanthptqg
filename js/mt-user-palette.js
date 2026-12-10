@@ -35,6 +35,15 @@
   var BTN_STYLES = ['soft', 'pill', 'sharp', 'tactile'];
   var CARD_RADII = ['sm', 'md', 'lg'];
   var BG_MODES = ['none', 'off', 'color', 'image'];
+  var BG_MOTIONS = [
+    { id: 'none', label: 'Tĩnh' },
+    { id: 'kenburns', label: 'Zoom điện ảnh' },
+    { id: 'drift', label: 'Trôi nhẹ' },
+    { id: 'breathe', label: 'Hơi thở êm' },
+    { id: 'wave', label: 'Sóng nghiêng' },
+    { id: 'aurora', label: 'Ánh sáng trôi' }
+  ];
+  var BG_MOTION_IDS = BG_MOTIONS.map(function (m) { return m.id; });
   var LAZI_BG_SWATCHES = ['#DC2626', '#E11D48', '#1D4ED8', '#0F766E', '#059669', '#7C3AED', '#EA580C', '#EC4899', '#0F172A', '#FEF3C7'];
 
   var STUDY_STYLE_BASES = {
@@ -439,6 +448,10 @@
     return BG_MODES.indexOf(v) >= 0 ? v : 'none';
   }
 
+  function normalizeBgMotion(val) {
+    return BG_MOTION_IDS.indexOf(val) >= 0 ? val : 'none';
+  }
+
   function createDefaultPalette() {
     return {
       custom: false,
@@ -463,6 +476,7 @@
       bgOpacity: DEFAULT_BG_OPACITY,
       bgBlur: DEFAULT_BG_BLUR,
       bgScrim: DEFAULT_BG_SCRIM,
+      bgMotion: 'none',
       themeName: '',
       boardTint: true,
       hudSync: true,
@@ -495,6 +509,7 @@
     var bgOpacity = clampNum(raw.bgOpacity, 0.2, 1, DEFAULT_BG_OPACITY, 2);
     var bgBlur = Math.round(clampNum(raw.bgBlur, 0, 20, DEFAULT_BG_BLUR, 0));
     var bgScrim = clampNum(raw.bgScrim, 0, 0.75, DEFAULT_BG_SCRIM, 2);
+    var bgMotion = normalizeBgMotion(raw.bgMotion);
     var themeName = String(raw.themeName || '').trim().slice(0, 48);
     var boardTint = raw.boardTint !== false;
     var hudSync = raw.hudSync !== false;
@@ -541,6 +556,7 @@
         bgOpacity: bgOpacity,
         bgBlur: bgBlur,
         bgScrim: bgScrim,
+        bgMotion: bgMotion,
         themeName: themeName,
         boardTint: true,
         hudSync: true,
@@ -572,6 +588,7 @@
       bgOpacity: bgOpacity,
       bgBlur: bgBlur,
       bgScrim: bgScrim,
+      bgMotion: bgMotion,
       themeName: themeName,
       boardTint: boardTint,
       hudSync: hudSync,
@@ -1402,6 +1419,7 @@
       var effOp = cfg.bgOpacity;
       var effBlur = cfg.bgBlur;
       var effScrim = cfg.bgScrim;
+      var effMotion = normalizeBgMotion(profileBackdropOverride ? profileBackdropOverride.motion : cfg.bgMotion);
 
       if (profileBackdropOverride && (profileBackdropOverride.mode === 'color' || profileBackdropOverride.mode === 'image')) {
         if (profileBackdropOverride.mode === 'color' && profileBackdropOverride.color) {
@@ -1431,12 +1449,15 @@
       if (effMode === 'color' || effMode === 'image') {
         rootEl.setAttribute('data-has-bg-img', '1');
         rootEl.setAttribute('data-bg-mode', effMode);
+        if (effMotion !== 'none') rootEl.setAttribute('data-bg-motion', effMotion);
+        else rootEl.removeAttribute('data-bg-motion');
         rootEl.style.setProperty('--mt-surface-alpha', String(effOp));
         rootEl.style.setProperty('--mt-bg-blur', String(effBlur) + 'px');
         rootEl.style.setProperty('--mt-bg-scrim', effMode === 'color' ? '0' : String(effScrim));
       } else {
         rootEl.removeAttribute('data-has-bg-img');
         rootEl.removeAttribute('data-bg-mode');
+        rootEl.removeAttribute('data-bg-motion');
       }
       if (win.document.body && win.document.getElementById && win.document.createElement) {
         var bdEl = win.document.getElementById('mt-bg-backdrop');
@@ -1464,6 +1485,8 @@
               il.style.backgroundColor = effColor;
               il.style.filter = 'none';
             }
+            if (effMotion !== 'none') il.setAttribute('data-bg-motion', effMotion);
+            else il.removeAttribute('data-bg-motion');
           }
           bdEl.hidden = false;
         } else if (bdEl) {
@@ -1471,6 +1494,7 @@
           if (ilOff) {
             ilOff.style.backgroundImage = '';
             ilOff.style.backgroundColor = '';
+            ilOff.removeAttribute('data-bg-motion');
           }
           bdEl.hidden = true;
         }
@@ -1575,6 +1599,7 @@
             bgOpacity: DEFAULT_BG_OPACITY,
             bgBlur: DEFAULT_BG_BLUR,
             bgScrim: DEFAULT_BG_SCRIM,
+            bgMotion: 'none',
             themeName: '',
             boardTint: true,
             hudSync: true,
@@ -2679,6 +2704,21 @@
       bgImgBox.appendChild(bgFileInp);
       bgBox.appendChild(bgImgBox);
 
+      var bgMotionLabel = el('div', 'up-sec-title', 'Chuyển động ảnh nền');
+      var bgMotionPills = el('div', 'up-opt-pills');
+      var bgMotionBtns = BG_MOTIONS.map(function (mObj) {
+        var mb = el('button', 'up-opt-pill', mObj.label);
+        mb.type = 'button';
+        mb.dataset.bgmotion = mObj.id;
+        mb.addEventListener('click', function () {
+          setPalette({ bgMotion: mObj.id });
+        });
+        bgMotionPills.appendChild(mb);
+        return mb;
+      });
+      bgBox.appendChild(bgMotionLabel);
+      bgBox.appendChild(bgMotionPills);
+
       function buildBgSlider(title, minVal, maxVal, stepVal, initialVal, formatFn, onInputVal) {
         var row = el('div', 'up-slider-row');
         var head = el('div', 'up-slider-head');
@@ -3053,6 +3093,12 @@
         bgPreviewImg.style.backgroundImage = (curBgMode === 'image' && activeBgImg) ? ('url("' + activeBgImg.replace(/"/g, '\\"') + '")') : '';
         bgPreviewImg.style.backgroundColor = curBgMode === 'color' ? curBgHex : '';
         bgPreviewImg.style.filter = curBgMode === 'image' ? ('blur(' + (cfg.bgBlur !== undefined ? cfg.bgBlur : DEFAULT_BG_BLUR) + 'px)') : 'none';
+        var curMotion = normalizeBgMotion(cfg.bgMotion);
+        if (curBgMode !== 'none' && curMotion !== 'none') bgPreviewImg.setAttribute('data-bg-motion', curMotion);
+        else bgPreviewImg.removeAttribute('data-bg-motion');
+        bgMotionBtns.forEach(function (mb) {
+          mb.setAttribute('aria-pressed', String(mb.dataset.bgmotion === curMotion));
+        });
         bgPreview.classList.toggle('is-empty', curBgMode === 'none');
         var effOp = cfg.bgOpacity !== undefined ? cfg.bgOpacity : DEFAULT_BG_OPACITY;
         var effScrim = cfg.bgScrim !== undefined ? cfg.bgScrim : DEFAULT_BG_SCRIM;
@@ -3316,6 +3362,8 @@
       clearBackgroundImage: clearBackgroundImage,
       compressBackgroundFile: compressBackgroundFile,
       setProfileBackdrop: setProfileBackdrop,
+      BG_MOTIONS: BG_MOTIONS,
+      normalizeBgMotion: normalizeBgMotion,
       LAZI_BG_SWATCHES: LAZI_BG_SWATCHES,
       resolveActiveUid: resolveActiveUid,
       currentPageHex: currentPageHex,

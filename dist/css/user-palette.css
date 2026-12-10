@@ -1240,7 +1240,12 @@
   .up-mode-th,
   .up-hdr-dot,
   .up-preset-btn,
-  .up-preset-chk {
+  .up-preset-chk,
+  #mt-bg-backdrop .mt-bg-img,
+  #mt-bg-backdrop .mt-bg-img::after,
+  .up-bg-preview-img,
+  .up-bg-preview-img::after,
+  .av-bg-thumb {
     animation: none !important;
     transition-duration: 0.001ms !important;
   }
@@ -1452,4 +1457,165 @@ html[data-has-bg-img="1"] .mt-music-foot {
 
 .up-slider-row input[type="range"] {
   width: 100%;
+}
+
+/* ---------- 8. Background Motion Animations, Profile Avatar-Bg Bar & Visitor Banner ---------- */
+@keyframes mt-bg-kenburns {
+  0% { transform: scale(1.06) translate3d(-1.5%, -1%, 0); }
+  100% { transform: scale(1.16) translate3d(1.5%, 1.2%, 0); }
+}
+
+@keyframes mt-bg-drift {
+  0% { transform: scale(1.12) translate3d(-2%, -1%, 0); }
+  25% { transform: scale(1.13) translate3d(1.5%, -2%, 0); }
+  50% { transform: scale(1.12) translate3d(2%, 1.5%, 0); }
+  75% { transform: scale(1.13) translate3d(-1.5%, 2%, 0); }
+  100% { transform: scale(1.12) translate3d(-2%, -1%, 0); }
+}
+
+@keyframes mt-bg-breathe {
+  0%, 100% { transform: scale(1.05); }
+  50% { transform: scale(1.13); }
+}
+
+@keyframes mt-bg-wave {
+  0%, 100% { transform: scale(1.14) rotate(-1.3deg) translate3d(-1.5%, 0, 0); }
+  50% { transform: scale(1.15) rotate(1.3deg) translate3d(1.5%, -1%, 0); }
+}
+
+@keyframes mt-bg-aurora {
+  0% { opacity: 0.25; transform: translate3d(-14%, -8%, 0) scale(1.1); }
+  100% { opacity: 0.65; transform: translate3d(14%, 8%, 0) scale(1.22); }
+}
+
+html[data-bg-motion] #mt-bg-backdrop .mt-bg-img {
+  inset: -44px;
+  will-change: transform;
+}
+
+#mt-bg-backdrop .mt-bg-img::after,
+.up-bg-preview-img::after {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(58% 48% at 30% 30%, rgba(255, 255, 255, 0.26), transparent 65%),
+              radial-gradient(52% 45% at 75% 70%, rgba(255, 255, 255, 0.16), transparent 68%);
+}
+
+#mt-bg-backdrop .mt-bg-img[data-bg-motion="kenburns"],
+.up-bg-preview-img[data-bg-motion="kenburns"],
+.av-bg-thumb[data-bg-motion="kenburns"] {
+  animation: mt-bg-kenburns 24s ease-in-out infinite alternate;
+}
+
+#mt-bg-backdrop .mt-bg-img[data-bg-motion="drift"],
+.up-bg-preview-img[data-bg-motion="drift"],
+.av-bg-thumb[data-bg-motion="drift"] {
+  animation: mt-bg-drift 18s ease-in-out infinite;
+}
+
+#mt-bg-backdrop .mt-bg-img[data-bg-motion="breathe"],
+.up-bg-preview-img[data-bg-motion="breathe"],
+.av-bg-thumb[data-bg-motion="breathe"] {
+  animation: mt-bg-breathe 12s ease-in-out infinite;
+}
+
+#mt-bg-backdrop .mt-bg-img[data-bg-motion="wave"],
+.up-bg-preview-img[data-bg-motion="wave"],
+.av-bg-thumb[data-bg-motion="wave"] {
+  animation: mt-bg-wave 16s ease-in-out infinite;
+}
+
+#mt-bg-backdrop .mt-bg-img[data-bg-motion="aurora"],
+.up-bg-preview-img[data-bg-motion="aurora"],
+.av-bg-thumb[data-bg-motion="aurora"] {
+  animation: mt-bg-drift 22s ease-in-out infinite;
+}
+
+#mt-bg-backdrop .mt-bg-img[data-bg-motion="aurora"]::after,
+.up-bg-preview-img[data-bg-motion="aurora"]::after,
+html[data-bg-mode="color"][data-bg-motion] #mt-bg-backdrop .mt-bg-img::after,
+.up-bg-preview-img[data-bg-motion]::after {
+  animation: mt-bg-aurora 14s ease-in-out infinite alternate;
+}
+
+html[data-bg-mode="color"][data-bg-motion] #mt-bg-backdrop .mt-bg-img {
+  inset: 0;
+  animation: none;
+}
+
+.p-ava-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.p-ava-quick {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.p-bg-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 0.82rem;
+}
+
+.p-bg-banner-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.av-bg-sep {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.av-bg-mini-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+}
+
+.av-bg-thumb-wrap {
+  position: relative;
+  width: 68px;
+  height: 44px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  flex: none;
+}
+
+.av-bg-thumb {
+  position: absolute;
+  inset: -6px;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
 }

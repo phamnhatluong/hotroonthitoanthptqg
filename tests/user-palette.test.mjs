@@ -458,3 +458,86 @@ test('Personal background image upload storage, per-user isolation, and page opa
   assert.equal(rootEl.getAttribute('data-bg-mode'), 'color');
   assert.equal(styleMap.get('--mt-surface-alpha'), '0.78');
 });
+
+import fs from 'node:fs';
+import path from 'node:path';
+
+test('Public profile backdrop visibility, background motion effects, GIF support, and avatar-adjacent controls', () => {
+  assert.ok(Array.isArray(MTUserPalette.BG_MOTIONS) && MTUserPalette.BG_MOTIONS.length >= 6);
+  assert.equal(MTUserPalette.normalizeBgMotion('kenburns'), 'kenburns');
+  assert.equal(MTUserPalette.normalizeBgMotion('unknown_fx'), 'none');
+
+  const env = createMockEnv('light');
+  const { win, rootEl, styleMap, mgr } = env;
+  win.App.state.user = { uid: 'uid_visitor', name: 'Visitor' };
+  mgr.syncActiveUser('uid_visitor');
+
+  // 1. Global backdrop motion sets data-bg-motion on root without changing custom:false default colors
+  const res = mgr.setPalette({ bgMode: 'color', bgColor: '#DC2626', bgOpacity: 0.88, bgMotion: 'aurora' });
+  assert.equal(res.bgMotion, 'aurora');
+  assert.equal(rootEl.getAttribute('data-bg-motion'), 'aurora');
+
+  // 2. Visiting another user's profile overrides backdrop + motion temporarily, and leaving restores visitor's own backdrop
+  const dummyImg = 'https://res.cloudinary.com/demo/image/upload/v1/sample.gif';
+  mgr.setProfileBackdrop({ mode: 'image', imageUrl: dummyImg, opacity: 0.72, blur: 2, scrim: 0.15, motion: 'kenburns' });
+  assert.equal(rootEl.getAttribute('data-bg-mode'), 'image');
+  assert.equal(rootEl.getAttribute('data-bg-motion'), 'kenburns');
+  assert.equal(styleMap.get('--mt-surface-alpha'), '0.72');
+
+  mgr.setProfileBackdrop(null);
+  assert.equal(rootEl.getAttribute('data-bg-mode'), 'color');
+  assert.equal(rootEl.getAttribute('data-bg-motion'), 'aurora');
+  assert.equal(styleMap.get('--mt-surface-alpha'), '0.88');
+
+  // 3. Clearing global motion removes data-bg-motion cleanly
+  mgr.setPalette({ bgMotion: 'none' });
+  assert.equal(rootEl.getAttribute('data-bg-motion'), null);
+
+  // 4. FBProg preserves bgMode, bgColor, bgOpacity, bgBlur, bgScrim, and bgMotion
+  const fbNorm = FBProg.normalizeProgressDoc({
+    uid: 'uid_bg_sync',
+    playerState: {
+      settings: {
+        userPalette: {
+          primary: '#1B5E43',
+          secondary: '#1D4ED8',
+          bgMode: 'color',
+          bgColor: '#0F766E',
+          bgOpacity: 0.74,
+          bgBlur: 3,
+          bgScrim: 0.3,
+          bgMotion: 'drift'
+        }
+      }
+    }
+  }, 'uid_bg_sync', 'Student', 'desktop');
+  const fbUp = fbNorm.playerState.settings.userPalette;
+  assert.equal(fbUp.bgMode, 'color');
+  assert.equal(fbUp.bgColor, '#0F766E');
+  assert.equal(fbUp.bgOpacity, 0.74);
+  assert.equal(fbUp.bgBlur, 3);
+  assert.equal(fbUp.bgScrim, 0.3);
+  assert.equal(fbUp.bgMotion, 'drift');
+
+  // 5. Verify firestore.rules, cloud-account.js, mt-social.js, mt-auth.js, and CSS motion keyframes
+  const rulesSrc = fs.readFileSync(path.join(process.cwd(), 'firestore.rules'), 'utf8');
+  assert.ok(rulesSrc.includes("'profileBg'"), 'firestore.rules must permit profileBg on publicUsers');
+  assert.ok(rulesSrc.includes("'kenburns', 'drift', 'breathe', 'wave', 'aurora'"), 'firestore.rules must validate allowed motion types');
+
+  const cloudSrc = fs.readFileSync(path.join(process.cwd(), 'js', 'cloud-account.js'), 'utf8');
+  assert.ok(cloudSrc.includes('saveProfileBg') && cloudSrc.includes('loadProfileBg'), 'cloud-account.js must expose saveProfileBg/loadProfileBg');
+
+  const socialSrc = fs.readFileSync(path.join(process.cwd(), 'js', 'mt-social.js'), 'utf8');
+  assert.ok(socialSrc.includes('openProfileBgModal'), 'mt-social.js must export S.openProfileBgModal');
+  assert.ok(socialSrc.includes('p-ava-wrap') && socialSrc.includes('p-ava-quick'), 'mt-social.js must render background button right next to avatar');
+  assert.ok(socialSrc.includes('p-bg-banner'), 'mt-social.js must show visitor banner when viewing another user background');
+  assert.ok(socialSrc.includes('preserveGif'), 'mt-social.js must preserve animated GIF uploads');
+
+  const authSrc = fs.readFileSync(path.join(process.cwd(), 'js', 'mt-auth.js'), 'utf8');
+  assert.ok(authSrc.includes('Đổi nền & chuyển động') && authSrc.includes('av-bg-mini-row'), 'mt-auth.js avatarCard must include adjacent background & motion controls');
+
+  const cssSrc = fs.readFileSync(path.join(process.cwd(), 'css', 'user-palette.css'), 'utf8');
+  for (const kf of ['mt-bg-kenburns', 'mt-bg-drift', 'mt-bg-breathe', 'mt-bg-wave', 'mt-bg-aurora', 'prefers-reduced-motion']) {
+    assert.ok(cssSrc.includes(kf), `user-palette.css must define ${kf}`);
+  }
+});

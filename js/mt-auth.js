@@ -61,13 +61,83 @@
       resizeToJpeg(f, 192).then(function (d) { return setAvatar({ t: 'img', d: d }); }).then(function () { paint(); App.toast('Đã cập nhật ảnh đại diện', 'ok'); }).catch(function (e) { App.toast(e.message, 'err'); });
       file.value = '';
     });
+    var openBgEditor = function (afterSave) {
+      if (window.MTSocial && typeof MTSocial.openProfileBgModal === 'function') {
+        MTSocial.openProfileBgModal({
+          uid: u && u.uid,
+          name: (u && u.name) || 'Trang cá nhân',
+          onSaved: function (cfgObj) { if (afterSave) afterSave(cfgObj); }
+        });
+      } else if (window.MTUserPalette && typeof MTUserPalette.openModal === 'function') {
+        MTUserPalette.openModal('bg');
+      }
+    };
+
+    var bgThumbWrap = h('div', { class: 'av-bg-thumb-wrap' });
+    var bgThumb = h('div', { class: 'av-bg-thumb' });
+    bgThumbWrap.appendChild(bgThumb);
+    var bgSummary = h('div', { class: 'small muted' }, 'Đang kiểm tra nền trang cá nhân…');
+
+    function motionTitle(id) {
+      var list = (window.MTUserPalette && MTUserPalette.BG_MOTIONS) || [
+        { id: 'none', label: 'Tĩnh' }, { id: 'kenburns', label: 'Zoom điện ảnh' },
+        { id: 'drift', label: 'Trôi nhẹ' }, { id: 'breathe', label: 'Hơi thở êm' },
+        { id: 'wave', label: 'Sóng nghiêng' }, { id: 'aurora', label: 'Ánh sáng trôi' }
+      ];
+      for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i].label;
+      return 'Tĩnh';
+    }
+
+    function paintBgPreview(cfgObj) {
+      if (!cfgObj && window.MTSocial && MTSocial.readLocalProfileBg && u && u.uid) {
+        cfgObj = MTSocial.readLocalProfileBg(u.uid);
+      }
+      bgThumb.style.backgroundImage = '';
+      bgThumb.style.backgroundColor = '';
+      bgThumb.removeAttribute('data-bg-motion');
+      if (!cfgObj || (cfgObj.mode !== 'color' && cfgObj.mode !== 'image')) {
+        bgSummary.textContent = 'Chưa đặt nền công khai — bấm để chọn màu Lazi, ảnh/GIF & chuyển động.';
+        return;
+      }
+      if (cfgObj.mode === 'image' && cfgObj.imageUrl) {
+        bgThumb.style.backgroundImage = 'url("' + String(cfgObj.imageUrl).replace(/"/g, '\\"') + '")';
+      } else if (cfgObj.mode === 'color' && cfgObj.color) {
+        bgThumb.style.backgroundColor = cfgObj.color;
+      }
+      if (cfgObj.motion && cfgObj.motion !== 'none') {
+        bgThumb.setAttribute('data-bg-motion', cfgObj.motion);
+      }
+      bgSummary.textContent = (cfgObj.mode === 'image' ? 'Ảnh/GIF công khai' : ('Màu ' + (cfgObj.color || '#DC2626')))
+        + ' · Chuyển động: ' + motionTitle(cfgObj.motion || 'none');
+    }
+
     var grid = h('div', { class: 'av-grid' });
     PRESETS.forEach(function (p) { grid.appendChild(h('button', { type: 'button', class: 'av-opt', style: { background: p[1] }, 'aria-label': 'Chọn biểu tượng ' + p[0], onclick: function () { setAvatar({ t: 'emo', e: p[0], c: p[1] }).then(function () { paint(); App.toast('Đã đổi ảnh đại diện', 'ok'); }); } }, p[0])); });
-    box.appendChild(h('h2', { style: { margin: 0 } }, 'Ảnh đại diện'));
+    box.appendChild(h('h2', { style: { margin: 0 } }, 'Ảnh đại diện & Nền trang cá nhân'));
     box.appendChild(h('div', { class: 'row', style: { alignItems: 'center', gap: '16px', flexWrap: 'wrap' } }, prev, h('div', { class: 'col', style: { gap: '8px' } },
-      h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, h('button', { class: 'btn pri', type: 'button', onclick: function () { file.click(); } }, 'Tải ảnh lên'), h('button', { class: 'btn', type: 'button', onclick: function () { setAvatar(null).then(function () { paint(); App.toast('Đã xóa ảnh đại diện', 'ok'); }); } }, 'Dùng chữ cái tên')),
+      h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
+        h('button', { class: 'btn pri', type: 'button', onclick: function () { file.click(); } }, 'Tải ảnh lên'),
+        h('button', { class: 'btn', type: 'button', onclick: function () { openBgEditor(paintBgPreview); } }, 'Đổi nền & chuyển động'),
+        h('button', { class: 'btn', type: 'button', onclick: function () { setAvatar(null).then(function () { paint(); App.toast('Đã xóa ảnh đại diện', 'ok'); }); } }, 'Dùng chữ cái tên')),
       h('div', { class: 'small muted' }, 'Ảnh được cắt vuông, thu nhỏ 192×192 và lưu trên thiết bị này' + (window.MTCloud && MTCloud.firebaseReady() ? ' (đồng bộ lên tài khoản nếu Storage cho phép).' : '.')))));
-    box.appendChild(h('div', { class: 'small muted' }, 'Hoặc chọn một biểu tượng:')); box.appendChild(grid); box.appendChild(file); paint();
+    box.appendChild(h('div', { class: 'small muted' }, 'Hoặc chọn một biểu tượng:')); box.appendChild(grid);
+    box.appendChild(h('div', { class: 'av-bg-sep' },
+      h('div', { class: 'row sp', style: { gap: '8px', flexWrap: 'wrap' } },
+        h('b', null, 'Nền & Chuyển động trang cá nhân (mọi người vào trang bạn đều thấy)'),
+        h('a', { class: 'small', href: '#/u/me' }, 'Xem trang cá nhân →')
+      ),
+      h('div', { class: 'av-bg-mini-row' },
+        bgThumbWrap,
+        h('div', { class: 'col', style: { flex: '1', minWidth: '180px', gap: '4px' } }, bgSummary),
+        h('button', { class: 'btn sm pri', type: 'button', onclick: function () { openBgEditor(paintBgPreview); } }, 'Tùy chỉnh nền & chuyển động')
+      )
+    ));
+    box.appendChild(file); paint(); paintBgPreview(null);
+    if (u && u.uid && window.MTCloud && MTCloud.loadProfileBg && MTCloud.firebaseReady()) {
+      MTCloud.loadProfileBg(u.uid).then(function (remoteBg) {
+        if (remoteBg && box.isConnected) paintBgPreview(remoteBg);
+      }).catch(function () {});
+    }
     return box;
   };
 

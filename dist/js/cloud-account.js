@@ -154,7 +154,8 @@
     if (!cloudinaryReady()) return Promise.reject(new Error('Chưa cấu hình Cloudinary (xem README-CLOUD.md).'));
     var c = cfg().cloudinary;
     function once() {
-      var fd = new FormData(); fd.append('file', blob, 'image.jpg'); fd.append('upload_preset', c.uploadPreset); fd.append('public_id', pid); fd.append('tags', tags);
+      var extName = (blob && blob.type === 'image/gif') ? 'image.gif' : 'image.jpg';
+      var fd = new FormData(); fd.append('file', blob, extName); fd.append('upload_preset', c.uploadPreset); fd.append('public_id', pid); fd.append('tags', tags);
       return fetch('https://api.cloudinary.com/v1_1/' + encodeURIComponent(c.cloudName) + '/image/upload', { method: 'POST', body: fd }).then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.secure_url) throw new Error('Cloudinary: ' + (j.error && j.error.message || r.status)); return { url: j.secure_url, public_id: j.public_id || pid }; });
       });
@@ -249,6 +250,64 @@
   /** Xóa liên kết ảnh đại diện (ảnh trên Cloudinary không bị xóa vì preset không ký). */
   function deleteAvatar() { return needUser().then(function (u) { return setPublicAvatar(u.uid, '', null); }); }
 
+  function sanitizeProfileBg(cfg) {
+    if (!cfg || typeof cfg !== 'object') return null;
+    var mode = cfg.mode === 'image' ? 'image' : (cfg.mode === 'color' ? 'color' : '');
+    if (!mode) return null;
+    var motions = ['none', 'kenburns', 'drift', 'breathe', 'wave', 'aurora'];
+    var motion = motions.indexOf(cfg.motion) >= 0 ? cfg.motion : 'none';
+    var num = function (v, lo, hi, fb) { var n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fb; };
+    var op = Math.round(num(cfg.opacity, 0.2, 1, 0.9) * 100) / 100;
+    var bl = Math.round(num(cfg.blur, 0, 20, mode === 'image' ? 1 : 0));
+    var sc = Math.round(num(cfg.scrim, 0, 0.75, mode === 'image' ? 0.18 : 0) * 100) / 100;
+    if (mode === 'color') {
+      var clr = /^#[0-9a-f]{6}$/i.test(String(cfg.color || '').trim()) ? String(cfg.color).trim().toUpperCase() : '#DC2626';
+      return { mode: 'color', color: clr, opacity: op, blur: 0, scrim: 0, motion: motion };
+    }
+    var u = String(cfg.imageUrl || '').trim();
+    if (!validImageUrl(u) || u.length > 900) return null;
+    return { mode: 'image', imageUrl: u, opacity: op, blur: bl, scrim: sc, motion: motion };
+  }
+
+  /** Lưu nền trang cá nhân công khai (Màu / Ảnh tĩnh / GIF + chuyển động) lên publicUsers/<uid>.profileBg. */
+  function saveProfileBg(cfg, extra) {
+    return needUser().then(function (u) {
+      var upPromise = Promise.resolve(cfg);
+      if (cfg && cfg.mode === 'image' && /^data:image\//i.test(String(cfg.imageUrl || ''))) {
+        if (String(cfg.imageUrl).length > 5000000) throw new Error('Ảnh nền quá lớn (tối đa ~3.5 MB).');
+        upPromise = cdUpload(
+          dataUrlToBlob(cfg.imageUrl),
+          folderRoot() + '/' + u.uid + '/profile-bg/' + Date.now().toString(36) + rnd(5),
+          'mathtutor,uid_' + u.uid + ',profilebg'
+        ).then(function (r) {
+          return Object.assign({}, cfg, { imageUrl: r.url });
+        });
+      }
+      return upPromise.then(function (resolvedCfg) {
+        var clean = sanitizeProfileBg(resolvedCfg);
+        if (resolvedCfg && !clean) throw new Error('Cấu hình nền trang cá nhân không hợp lệ.');
+        return needFs().then(function () {
+          var F = S.FS, d = { uid: u.uid, profileBg: clean, updatedAt: Date.now() }; extra = extra || {};
+          if (extra.name) d.name = String(extra.name).slice(0, 80);
+          if (extra.className) d.className = String(extra.className).slice(0, 40);
+          if (extra.school) d.school = String(extra.school).slice(0, 100);
+          return F.setDoc(F.doc(S.db, 'publicUsers', u.uid), d, { merge: true }).then(function () { return clean; });
+        });
+      });
+    });
+  }
+
+  /** Đọc cấu hình nền trang cá nhân công khai từ publicUsers/<uid>. */
+  function loadProfileBg(uid) {
+    return needFs().then(function () {
+      var targetUid = uid || (state.user && state.user.uid);
+      if (!targetUid) return null;
+      return S.FS.getDoc(S.FS.doc(S.db, 'publicUsers', targetUid));
+    }).then(function (d) {
+      return (d && d.exists && d.exists()) ? sanitizeProfileBg(d.data().profileBg) : null;
+    });
+  }
+
 
   // ------------------------------------------------------------------ Điểm thi lên Firestore (bộ sưu tập examScores)
   function fsErr(e) {
@@ -278,7 +337,7 @@
 
 
 
-  return { uploadImage: uploadImage, fsApi: fsApi, getProfile: getProfile, saveProfile: saveProfile, listProfiles: listProfiles, saveScore: saveScore, listScores: listScores, deleteScore: deleteScore, sendVerification: sendVerification, reloadUser: reloadUser, setDisplayName: setDisplayName, saveAvatar: saveAvatar, loadAvatar: loadAvatar, deleteAvatar: deleteAvatar, state: state, cfg: cfg, firebaseReady: firebaseReady, cloudinaryReady: cloudinaryReady, deleteReady: function () { return !!cfg().deleteEndpoint; }, folderRoot: folderRoot, init: init, onAuth: onAuth, signIn: signIn, signUp: signUp, signInGoogle: signInGoogle, signInAnonymous: signInAnonymous, whenAuthReady: whenAuthReady, ensureAnonymousOrCurrentUser: ensureAnonymousOrCurrentUser, linkWithEmail: linkWithEmail, linkWithGoogle: linkWithGoogle, resetPassword: resetPassword, signOut: signOut,
+  return { uploadImage: uploadImage, fsApi: fsApi, getProfile: getProfile, saveProfile: saveProfile, listProfiles: listProfiles, saveScore: saveScore, listScores: listScores, deleteScore: deleteScore, sendVerification: sendVerification, reloadUser: reloadUser, setDisplayName: setDisplayName, saveAvatar: saveAvatar, loadAvatar: loadAvatar, deleteAvatar: deleteAvatar, saveProfileBg: saveProfileBg, loadProfileBg: loadProfileBg, sanitizeProfileBg: sanitizeProfileBg, state: state, cfg: cfg, firebaseReady: firebaseReady, cloudinaryReady: cloudinaryReady, deleteReady: function () { return !!cfg().deleteEndpoint; }, folderRoot: folderRoot, init: init, onAuth: onAuth, signIn: signIn, signUp: signUp, signInGoogle: signInGoogle, signInAnonymous: signInAnonymous, whenAuthReady: whenAuthReady, ensureAnonymousOrCurrentUser: ensureAnonymousOrCurrentUser, linkWithEmail: linkWithEmail, linkWithGoogle: linkWithGoogle, resetPassword: resetPassword, signOut: signOut,
     uploadImage: uploadImage, deleteImages: deleteImages, saveReport: saveReport, listReports: listReports, getReport: getReport, deleteReport: deleteReport,
     buildReport: buildReport, sanitizeReport: sanitizeReport, thumbUrl: thumbUrl, validImageUrl: validImageUrl, publicIdOk: publicIdOk, safeUid: safeUid, parseReportName: parseReportName, reportName: reportName, makeQueue: makeQueue, errMsg: errMsg, isPlaceholder: isPlaceholder };
 });

@@ -103,6 +103,12 @@
             paperPattern: 'ruled',
             btnStyle: 'soft',
             cardRadius: 'md',
+            bgMode: 'none',
+            bgColor: null,
+            bgOpacity: 0.85,
+            bgBlur: 2,
+            bgScrim: 0.22,
+            bgMotion: 'none',
             themeName: '',
             boardTint: true,
             hudSync: true,
@@ -235,6 +241,15 @@
           var paperPattern = patIds.indexOf(up.paperPattern) >= 0 ? up.paperPattern : (up.paperGrid === false ? 'plain' : 'ruled');
           var btnStyle = ['soft', 'pill', 'sharp', 'tactile'].indexOf(up.btnStyle) >= 0 ? up.btnStyle : 'soft';
           var cardRadius = ['sm', 'md', 'lg'].indexOf(up.cardRadius) >= 0 ? up.cardRadius : 'md';
+          var bgMode = ['none', 'off', 'color', 'image'].indexOf(up.bgMode) >= 0 ? up.bgMode : 'none';
+          var bgColor = optHex(up.bgColor);
+          var bgOpRaw = Number(up.bgOpacity);
+          var bgOpacity = Number.isFinite(bgOpRaw) ? Math.round(Math.max(0.2, Math.min(1, bgOpRaw)) * 100) / 100 : 0.85;
+          var bgBlurRaw = Number(up.bgBlur);
+          var bgBlur = Number.isFinite(bgBlurRaw) ? Math.round(Math.max(0, Math.min(20, bgBlurRaw))) : 2;
+          var bgScrimRaw = Number(up.bgScrim);
+          var bgScrim = Number.isFinite(bgScrimRaw) ? Math.round(Math.max(0, Math.min(0.75, bgScrimRaw)) * 100) / 100 : 0.22;
+          var bgMotion = ['none', 'kenburns', 'drift', 'breathe', 'wave', 'aurora'].indexOf(up.bgMotion) >= 0 ? up.bgMotion : 'none';
           var themeName = String(up.themeName || '').trim().slice(0, 48);
           var bTint = up.boardTint !== false;
           var hSync = up.hudSync !== false;
@@ -260,6 +275,12 @@
             paperPattern: isCust ? paperPattern : 'ruled',
             btnStyle: isCust ? btnStyle : 'soft',
             cardRadius: isCust ? cardRadius : 'md',
+            bgMode: bgMode,
+            bgColor: bgColor,
+            bgOpacity: bgOpacity,
+            bgBlur: bgBlur,
+            bgScrim: bgScrim,
+            bgMotion: bgMotion,
             themeName: themeName,
             boardTint: isCust ? bTint : true,
             hudSync: isCust ? hSync : true,

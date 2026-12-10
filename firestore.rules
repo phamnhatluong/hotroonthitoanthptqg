@@ -49,14 +49,25 @@ service cloud.firestore {
     match /publicUsers/{uid} {
       allow read: if signedIn();
       allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'className', 'school', 'avatarUrl', 'coverUrl', 'bio', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'className', 'school', 'avatarUrl', 'coverUrl', 'bio', 'profileBg', 'updatedAt'])
         && request.resource.data.uid == uid
         && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 80))
         && (!('className' in request.resource.data) || (request.resource.data.className is string && request.resource.data.className.size() <= 40))
         && (!('school' in request.resource.data) || (request.resource.data.school is string && request.resource.data.school.size() <= 100))
         && (!('avatarUrl' in request.resource.data) || (request.resource.data.avatarUrl is string && request.resource.data.avatarUrl.size() <= 600))
         && (!('coverUrl' in request.resource.data) || (request.resource.data.coverUrl is string && request.resource.data.coverUrl.size() <= 600))
-        && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 500));
+        && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 500))
+        && (!('profileBg' in request.resource.data)
+          || request.resource.data.profileBg == null
+          || (request.resource.data.profileBg is map
+            && request.resource.data.profileBg.keys().hasOnly(['mode', 'color', 'imageUrl', 'opacity', 'blur', 'scrim', 'motion'])
+            && request.resource.data.profileBg.mode in ['color', 'image']
+            && (!('color' in request.resource.data.profileBg) || (request.resource.data.profileBg.color is string && request.resource.data.profileBg.color.size() <= 16))
+            && (!('imageUrl' in request.resource.data.profileBg) || (request.resource.data.profileBg.imageUrl is string && request.resource.data.profileBg.imageUrl.size() <= 900))
+            && (!('opacity' in request.resource.data.profileBg) || (request.resource.data.profileBg.opacity is number && request.resource.data.profileBg.opacity >= 0.2 && request.resource.data.profileBg.opacity <= 1))
+            && (!('blur' in request.resource.data.profileBg) || (request.resource.data.profileBg.blur is number && request.resource.data.profileBg.blur >= 0 && request.resource.data.profileBg.blur <= 20))
+            && (!('scrim' in request.resource.data.profileBg) || (request.resource.data.profileBg.scrim is number && request.resource.data.profileBg.scrim >= 0 && request.resource.data.profileBg.scrim <= 0.75))
+            && (!('motion' in request.resource.data.profileBg) || request.resource.data.profileBg.motion in ['none', 'kenburns', 'drift', 'breathe', 'wave', 'aurora'])));
       allow delete: if isAdmin();
     }
     // Danh sách cấm đăng bài/nhắn tin: người dùng đọc trạng thái của chính mình; chỉ quản trị quản lý.
