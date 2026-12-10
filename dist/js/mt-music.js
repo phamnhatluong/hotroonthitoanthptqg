@@ -571,6 +571,9 @@
       headers['x-spotify-token'] = String(prefs.spotifyToken).trim();
     }
     var resp = await fetch(url, { method: 'GET', headers: headers });
+    if (resp.status === 404 && base.indexOf('/api/music') >= 0) {
+      resp = await fetch('/music?' + qs.toString(), { method: 'GET', headers: headers });
+    }
     var data = await resp.json().catch(function () { return null; });
     if (!resp.ok) {
       var errMsg = (data && data.error) || (
@@ -578,6 +581,9 @@
           ? 'Không tìm thấy cổng /music (HTTP 404). Hãy chạy bằng "npm run dev", triển khai lên Vercel có thư mục api/, hoặc dán URL máy chủ ở mục Playlist -> Cài đặt máy chủ.'
           : ('Máy chủ nhạc phản hồi HTTP ' + resp.status)
       );
+      if (resp.status === 404 && data && data.error === 'Không tìm thấy') {
+        errMsg = 'Không tìm thấy cổng /music (HTTP 404). Hãy chạy bằng "npm run dev" hoặc triển khai Vercel có api/music.js.';
+      }
       var e = new Error(errMsg);
       e.data = data;
       e.status = resp.status;
@@ -696,7 +702,7 @@
 
     if (item.provider === 'spotify') {
       if (item.embedUrl) mountSpotifyEmbed(item);
-      else if (item.previewUrl) await playAudioDirect(item, item.previewUrl);
+      else if (item.streamUrl || item.previewUrl) await playAudioDirect(item, item.streamUrl || item.previewUrl);
       return;
     }
 
@@ -976,9 +982,9 @@
     setStatus('Đang tìm "' + raw + '" trên ' + providerLabel(tab) + '…', false);
     try {
       var sr = await apiMusic({ provider: tab, action: 'search', q: raw });
-      setStatus('', false);
       renderTrackList((sr && sr.items) || []);
       if (!sr || !sr.items || !sr.items.length) setStatus('Không tìm thấy bài phù hợp trên ' + providerLabel(tab) + '.', false);
+      else setStatus((sr && sr.note) || '', false);
     } catch (e2) {
       var prefs = loadPrefs();
       if (tab === 'spotify' && prefs.spotifyToken && prefs.spotifyToken.length >= 20) {

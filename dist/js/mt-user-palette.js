@@ -34,6 +34,8 @@
   var PAPER_PATTERNS = ['ruled', 'grid', 'dots', 'plain'];
   var BTN_STYLES = ['soft', 'pill', 'sharp', 'tactile'];
   var CARD_RADII = ['sm', 'md', 'lg'];
+  var BG_MODES = ['none', 'off', 'color', 'image'];
+  var LAZI_BG_SWATCHES = ['#DC2626', '#E11D48', '#1D4ED8', '#0F766E', '#059669', '#7C3AED', '#EA580C', '#EC4899', '#0F172A', '#FEF3C7'];
 
   var STUDY_STYLE_BASES = {
     'phieu-thi': { pageL: '#F3F6FA', surfL: '#FCFDFE', pageD: '#10141C', surfD: '#171C27' },
@@ -433,6 +435,10 @@
     return c;
   }
 
+  function normalizeBgMode(v) {
+    return BG_MODES.indexOf(v) >= 0 ? v : 'none';
+  }
+
   function createDefaultPalette() {
     return {
       custom: false,
@@ -452,6 +458,8 @@
       paperPattern: 'ruled',
       btnStyle: 'soft',
       cardRadius: 'md',
+      bgMode: 'none',
+      bgColor: null,
       bgOpacity: DEFAULT_BG_OPACITY,
       bgBlur: DEFAULT_BG_BLUR,
       bgScrim: DEFAULT_BG_SCRIM,
@@ -482,6 +490,8 @@
     var paperPattern = normalizePaperPattern(raw.paperPattern, raw.paperGrid);
     var btnStyle = normalizeBtnStyle(raw.btnStyle);
     var cardRadius = normalizeCardRadius(raw.cardRadius);
+    var bgMode = normalizeBgMode(raw.bgMode);
+    var bgColor = sanitizeOptionalHex(raw.bgColor);
     var bgOpacity = clampNum(raw.bgOpacity, 0.2, 1, DEFAULT_BG_OPACITY, 2);
     var bgBlur = Math.round(clampNum(raw.bgBlur, 0, 20, DEFAULT_BG_BLUR, 0));
     var bgScrim = clampNum(raw.bgScrim, 0, 0.75, DEFAULT_BG_SCRIM, 2);
@@ -526,6 +536,8 @@
         paperPattern: 'ruled',
         btnStyle: 'soft',
         cardRadius: 'md',
+        bgMode: bgMode,
+        bgColor: bgColor,
         bgOpacity: bgOpacity,
         bgBlur: bgBlur,
         bgScrim: bgScrim,
@@ -555,6 +567,8 @@
       paperPattern: paperPattern,
       btnStyle: btnStyle,
       cardRadius: cardRadius,
+      bgMode: bgMode,
+      bgColor: bgColor,
       bgOpacity: bgOpacity,
       bgBlur: bgBlur,
       bgScrim: bgScrim,
@@ -1099,6 +1113,13 @@
     var nowFn = opts.now || function () { return Date.now(); };
     var listeners = [];
     var currentUid = null;
+    var profileBackdropOverride = null;
+
+    function setProfileBackdrop(overrideOrNull) {
+      profileBackdropOverride = (overrideOrNull && typeof overrideOrNull === 'object') ? Object.assign({}, overrideOrNull) : null;
+      applyToDocument();
+      return profileBackdropOverride;
+    }
 
     function resolveActiveUid(explicitUid) {
       if (explicitUid !== undefined && explicitUid !== null && String(explicitUid).trim() !== '') {
@@ -1375,17 +1396,51 @@
       }
 
       var bgImg = getBackgroundImage(uid);
-      if (bgImg) {
+      var effMode = 'none';
+      var effImg = '';
+      var effColor = '';
+      var effOp = cfg.bgOpacity;
+      var effBlur = cfg.bgBlur;
+      var effScrim = cfg.bgScrim;
+
+      if (profileBackdropOverride && (profileBackdropOverride.mode === 'color' || profileBackdropOverride.mode === 'image')) {
+        if (profileBackdropOverride.mode === 'color' && profileBackdropOverride.color) {
+          effMode = 'color';
+          effColor = sanitizeHex(profileBackdropOverride.color, '#DC2626');
+        } else if (profileBackdropOverride.mode === 'image' && profileBackdropOverride.imageUrl) {
+          effMode = 'image';
+          effImg = String(profileBackdropOverride.imageUrl);
+        }
+        effOp = clampNum(profileBackdropOverride.opacity, 0.2, 1, cfg.bgOpacity, 2);
+        effBlur = Math.round(clampNum(profileBackdropOverride.blur, 0, 20, cfg.bgBlur, 0));
+        effScrim = clampNum(profileBackdropOverride.scrim, 0, 0.75, cfg.bgScrim, 2);
+      } else {
+        var wantedMode = cfg.bgMode || 'none';
+        if (wantedMode === 'color' && cfg.bgColor) {
+          effMode = 'color';
+          effColor = cfg.bgColor;
+        } else if (wantedMode === 'image' && bgImg) {
+          effMode = 'image';
+          effImg = bgImg;
+        } else if (wantedMode === 'none' && bgImg) {
+          effMode = 'image';
+          effImg = bgImg;
+        }
+      }
+
+      if (effMode === 'color' || effMode === 'image') {
         rootEl.setAttribute('data-has-bg-img', '1');
-        rootEl.style.setProperty('--mt-surface-alpha', String(cfg.bgOpacity));
-        rootEl.style.setProperty('--mt-bg-blur', String(cfg.bgBlur) + 'px');
-        rootEl.style.setProperty('--mt-bg-scrim', String(cfg.bgScrim));
+        rootEl.setAttribute('data-bg-mode', effMode);
+        rootEl.style.setProperty('--mt-surface-alpha', String(effOp));
+        rootEl.style.setProperty('--mt-bg-blur', String(effBlur) + 'px');
+        rootEl.style.setProperty('--mt-bg-scrim', effMode === 'color' ? '0' : String(effScrim));
       } else {
         rootEl.removeAttribute('data-has-bg-img');
+        rootEl.removeAttribute('data-bg-mode');
       }
       if (win.document.body && win.document.getElementById && win.document.createElement) {
         var bdEl = win.document.getElementById('mt-bg-backdrop');
-        if (bgImg) {
+        if (effMode === 'color' || effMode === 'image') {
           if (!bdEl) {
             bdEl = win.document.createElement('div');
             bdEl.id = 'mt-bg-backdrop';
@@ -1399,11 +1454,24 @@
             win.document.body.insertBefore(bdEl, win.document.body.firstChild);
           }
           var il = bdEl.querySelector('.mt-bg-img');
-          if (il) il.style.backgroundImage = 'url("' + bgImg.replace(/"/g, '\\"') + '")';
+          if (il) {
+            if (effMode === 'image') {
+              il.style.backgroundImage = 'url("' + effImg.replace(/"/g, '\\"') + '")';
+              il.style.backgroundColor = '';
+              il.style.filter = '';
+            } else {
+              il.style.backgroundImage = '';
+              il.style.backgroundColor = effColor;
+              il.style.filter = 'none';
+            }
+          }
           bdEl.hidden = false;
         } else if (bdEl) {
           var ilOff = bdEl.querySelector('.mt-bg-img');
-          if (ilOff) ilOff.style.backgroundImage = '';
+          if (ilOff) {
+            ilOff.style.backgroundImage = '';
+            ilOff.style.backgroundColor = '';
+          }
           bdEl.hidden = true;
         }
       }
@@ -1502,6 +1570,8 @@
             paperPattern: 'ruled',
             btnStyle: 'soft',
             cardRadius: 'md',
+            bgMode: 'none',
+            bgColor: null,
             bgOpacity: DEFAULT_BG_OPACITY,
             bgBlur: DEFAULT_BG_BLUR,
             bgScrim: DEFAULT_BG_SCRIM,
@@ -2477,22 +2547,95 @@
       p2.appendChild(workbench);
       wrap.appendChild(p2);
 
-      // ---------------- TAB 2B: Ảnh nền cá nhân & Độ mờ trang ----------------
+      // ---------------- TAB 2B: Nền phía sau (Màu tùy chọn kiểu Lazi hoặc Ảnh tải lên) & Độ mờ trang ----------------
       var pBg = panels.bg;
       var bgBox = el('div', 'up-bg-panel col');
-      bgBox.appendChild(el('div', 'up-sec-title', 'Tải ảnh nền cá nhân (lưu riêng theo tài khoản)'));
+      bgBox.appendChild(el('div', 'up-sec-title', 'Chế độ nền phía sau trang (kiểu Lazi — riêng theo tài khoản)'));
+
+      var bgModePills = el('div', 'up-opt-pills');
+      var bgModeBtns = [
+        ['none', 'Mặc định'],
+        ['color', 'Màu nền (kiểu Lazi)'],
+        ['image', 'Ảnh nền tải lên']
+      ].map(function (pair) {
+        var b = el('button', 'up-opt-pill', pair[1]);
+        b.type = 'button';
+        b.dataset.bgmode = pair[0];
+        b.addEventListener('click', function () {
+          if (pair[0] === 'none') {
+            setPalette({ bgMode: 'off', bgColor: null });
+          } else if (pair[0] === 'color') {
+            var curC = getPalette();
+            setPalette({ bgMode: 'color', bgColor: curC.bgColor || '#DC2626' });
+          } else {
+            setPalette({ bgMode: 'image' });
+          }
+        });
+        bgModePills.appendChild(b);
+        return b;
+      });
+      bgBox.appendChild(bgModePills);
 
       var bgPreview = el('div', 'up-bg-preview');
       var bgPreviewImg = el('div', 'up-bg-preview-img');
       var bgPreviewScrim = el('div', 'up-bg-preview-scrim');
       var bgPreviewCard = el('div', 'up-bg-preview-card');
-      bgPreviewCard.appendChild(el('b', '', 'Xem trước độ mờ trang'));
-      bgPreviewCard.appendChild(el('small', '', 'Kéo thanh trượt bên dưới để cân bằng giữa ảnh nền và độ rõ chữ.'));
+      bgPreviewCard.appendChild(el('b', '', 'Xem trước nền & độ mờ trang'));
+      bgPreviewCard.appendChild(el('small', '', 'Chọn màu đậm kiểu Lazi hoặc tải ảnh lên rồi kéo độ mờ để cân bằng độ rõ chữ.'));
       bgPreview.appendChild(bgPreviewImg);
       bgPreview.appendChild(bgPreviewScrim);
       bgPreview.appendChild(bgPreviewCard);
       bgBox.appendChild(bgPreview);
 
+      // Color Picker section (Lazi style)
+      var bgColorBox = el('div', 'up-bg-color-box col');
+      var bgColorRow = el('div', 'up-bg-color-row row');
+      var bgColorNative = el('input');
+      bgColorNative.type = 'color';
+      bgColorNative.value = initCfg.bgColor || '#DC2626';
+      bgColorNative.setAttribute('aria-label', 'Chọn màu nền phía sau');
+      var bgColorHex = el('input');
+      bgColorHex.type = 'text';
+      bgColorHex.maxLength = 7;
+      bgColorHex.placeholder = '#DC2626';
+      bgColorHex.value = initCfg.bgColor || '#DC2626';
+      bgColorHex.setAttribute('aria-label', 'Mã màu HEX nền phía sau');
+      bgColorNative.addEventListener('input', function () {
+        var hx = sanitizeHex(bgColorNative.value, '#DC2626');
+        bgColorHex.value = hx;
+        setPalette({ bgMode: 'color', bgColor: hx });
+      });
+      bgColorHex.addEventListener('change', function () {
+        var hx = sanitizeOptionalHex(bgColorHex.value);
+        if (hx) {
+          bgColorNative.value = hx;
+          setPalette({ bgMode: 'color', bgColor: hx });
+        }
+      });
+      bgColorRow.appendChild(bgColorNative);
+      bgColorRow.appendChild(bgColorHex);
+
+      var bgSwatchRow = el('div', 'up-bg-swatches');
+      var bgSwatchBtns = LAZI_BG_SWATCHES.map(function (hex) {
+        var sb = el('button', 'up-bg-swatch');
+        sb.type = 'button';
+        sb.style.background = hex;
+        sb.dataset.hex = hex;
+        sb.title = 'Đổi nền màu ' + hex;
+        sb.setAttribute('aria-label', 'Chọn màu nền ' + hex);
+        sb.addEventListener('click', function () {
+          setPalette({ bgMode: 'color', bgColor: hex });
+        });
+        bgSwatchRow.appendChild(sb);
+        return sb;
+      });
+      bgColorBox.appendChild(bgColorRow);
+      bgColorBox.appendChild(bgSwatchRow);
+      bgBox.appendChild(bgColorBox);
+
+      // Image Upload section
+      var bgImgBox = el('div', 'row');
+      bgImgBox.style.gap = '8px';
       var bgFileInp = el('input');
       bgFileInp.type = 'file';
       bgFileInp.accept = 'image/*';
@@ -2511,6 +2654,7 @@
       bgClearBtn.type = 'button';
       bgClearBtn.addEventListener('click', function () {
         clearBackgroundImage();
+        setPalette({ bgMode: 'off' });
         if (win.App && win.App.toast) win.App.toast('Đã gỡ ảnh nền cá nhân', 'ok');
       });
 
@@ -2520,6 +2664,7 @@
         bgUploadBtn.disabled = true;
         compressBackgroundFile(f).then(function (dataUrl) {
           setBackgroundImage(dataUrl);
+          setPalette({ bgMode: 'image' });
           if (win.App && win.App.toast) win.App.toast('Đã cập nhật ảnh nền cá nhân!', 'ok');
         }).catch(function (err) {
           if (win.App && win.App.toast) win.App.toast((err && err.message) || 'Không tải được ảnh nền.', 'err');
@@ -2529,12 +2674,10 @@
         });
       });
 
-      var bgBtnRow = el('div', 'row');
-      bgBtnRow.style.gap = '8px';
-      bgBtnRow.appendChild(bgUploadBtn);
-      bgBtnRow.appendChild(bgClearBtn);
-      bgBtnRow.appendChild(bgFileInp);
-      bgBox.appendChild(bgBtnRow);
+      bgImgBox.appendChild(bgUploadBtn);
+      bgImgBox.appendChild(bgClearBtn);
+      bgImgBox.appendChild(bgFileInp);
+      bgBox.appendChild(bgImgBox);
 
       function buildBgSlider(title, minVal, maxVal, stepVal, initialVal, formatFn, onInputVal) {
         var row = el('div', 'up-slider-row');
@@ -2889,13 +3032,33 @@
         liveTag.style.color = derived.activeSecondary;
 
         var activeBgImg = getBackgroundImage();
+        var curBgMode = (cfg.bgMode === 'color' && cfg.bgColor)
+          ? 'color'
+          : ((cfg.bgMode === 'image' && activeBgImg) || (cfg.bgMode === 'none' && activeBgImg))
+            ? 'image'
+            : (cfg.bgMode === 'image' ? 'image' : 'none');
+        bgModeBtns.forEach(function (b) {
+          b.setAttribute('aria-pressed', String(b.dataset.bgmode === curBgMode));
+        });
+        bgColorBox.hidden = curBgMode !== 'color';
+        bgImgBox.hidden = curBgMode === 'color';
         bgClearBtn.disabled = !activeBgImg;
-        bgPreviewImg.style.backgroundImage = activeBgImg ? ('url("' + activeBgImg.replace(/"/g, '\\"') + '")') : '';
-        bgPreviewImg.style.filter = 'blur(' + (cfg.bgBlur !== undefined ? cfg.bgBlur : DEFAULT_BG_BLUR) + 'px)';
-        bgPreview.classList.toggle('is-empty', !activeBgImg);
+        var curBgHex = cfg.bgColor || '#DC2626';
+        bgColorNative.value = curBgHex;
+        bgColorHex.value = curBgHex;
+        bgSwatchBtns.forEach(function (sb) {
+          sb.setAttribute('aria-pressed', String(sb.dataset.hex === curBgHex && curBgMode === 'color'));
+        });
+
+        bgPreviewImg.style.backgroundImage = (curBgMode === 'image' && activeBgImg) ? ('url("' + activeBgImg.replace(/"/g, '\\"') + '")') : '';
+        bgPreviewImg.style.backgroundColor = curBgMode === 'color' ? curBgHex : '';
+        bgPreviewImg.style.filter = curBgMode === 'image' ? ('blur(' + (cfg.bgBlur !== undefined ? cfg.bgBlur : DEFAULT_BG_BLUR) + 'px)') : 'none';
+        bgPreview.classList.toggle('is-empty', curBgMode === 'none');
         var effOp = cfg.bgOpacity !== undefined ? cfg.bgOpacity : DEFAULT_BG_OPACITY;
         var effScrim = cfg.bgScrim !== undefined ? cfg.bgScrim : DEFAULT_BG_SCRIM;
-        bgPreviewScrim.style.background = rgbaStr(derived.pageBg, effScrim);
+        bgPreviewScrim.style.background = curBgMode === 'color' ? 'transparent' : rgbaStr(derived.pageBg, effScrim);
+        slBlur.el.hidden = curBgMode !== 'image';
+        slScrim.el.hidden = curBgMode !== 'image';
         bgPreviewCard.style.background = rgbaStr(derived.vars['--ux-surface'], effOp);
         bgPreviewCard.style.color = derived.vars['--ux-ink'];
         slOpacity.input.value = String(Math.round(effOp * 100));
@@ -3152,6 +3315,8 @@
       setBackgroundImage: setBackgroundImage,
       clearBackgroundImage: clearBackgroundImage,
       compressBackgroundFile: compressBackgroundFile,
+      setProfileBackdrop: setProfileBackdrop,
+      LAZI_BG_SWATCHES: LAZI_BG_SWATCHES,
       resolveActiveUid: resolveActiveUid,
       currentPageHex: currentPageHex,
       getPalette: getPalette,

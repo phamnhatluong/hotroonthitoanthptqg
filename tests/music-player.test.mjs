@@ -621,3 +621,19 @@ test('Local dev-server routes /music and /music/ without HTTP 404', async () => 
     await new Promise((resolve) => srv.close(resolve));
   }
 });
+
+test('static-boot excludes /api/music, 3D hero has waitUntilConnected + 2D wireframe fallback, and Zing search omits q from signature', () => {
+  const staticBootSrc = fs.readFileSync(path.join(process.cwd(), 'js', 'static-boot.js'), 'utf8');
+  assert.ok(
+    staticBootSrc.includes('music|ai|cloud-delete'),
+    'static-boot.js must not intercept /api/music, /api/ai, or /api/cloud-delete'
+  );
+
+  const hero3dSrc = fs.readFileSync(path.join(process.cwd(), 'js', 'mt-hero-3d.js'), 'utf8');
+  assert.ok(hero3dSrc.includes('waitUntilConnected'), 'mt-hero-3d.js must wait until detached container mounts in DOM');
+  assert.ok(hero3dSrc.includes('render2DFrame'), 'mt-hero-3d.js must provide animated 2D Canvas 3D wireframe fallback');
+
+  const musicCoreSrc = fs.readFileSync(path.join(process.cwd(), 'lib', 'music-core.mjs'), 'utf8');
+  assert.ok(musicCoreSrc.includes("k !== 'q'"), 'music-core.mjs must exclude q/count/page from Zing v2 HMAC signature fields');
+  assert.ok(musicCoreSrc.includes('deezerSearch'), 'music-core.mjs must include zero-key Deezer public search fallback');
+});

@@ -83,7 +83,7 @@
   // ---------- Chặn fetch('/api/...') ----------
   window.fetch = function (input, init) {
     var url = typeof input === 'string' ? input : (input && input.url);
-    if (typeof url === 'string' && url.indexOf('/api/') === 0) {
+    if (typeof url === 'string' && url.indexOf('/api/') === 0 && !/^\/api\/(?:music|ai|cloud-delete)(?:$|[/?])/.test(url)) {
       var method = ((init && init.method) || 'GET').toUpperCase();
       return loadBackend().then(function (b) {
         var body; try { body = init && init.body ? JSON.parse(init.body) : undefined; } catch (_) { body = undefined; }

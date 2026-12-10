@@ -190,24 +190,153 @@
   setInterval(syncSocialChrome, 10000);
 
   // ---------------- trang cá nhân ----------------
+  function profileBgKey(uid) { return 'mt_profile_bg_' + uid; }
+  function readProfileBg(uid, userDoc) {
+    if (userDoc && userDoc.profileBg && typeof userDoc.profileBg === 'object' && (userDoc.profileBg.mode === 'color' || userDoc.profileBg.mode === 'image')) {
+      return userDoc.profileBg;
+    }
+    try {
+      var raw = JSON.parse(localStorage.getItem(profileBgKey(uid)) || 'null');
+      return (raw && typeof raw === 'object' && (raw.mode === 'color' || raw.mode === 'image')) ? raw : null;
+    } catch (_) { return null; }
+  }
+  function writeLocalProfileBg(uid, obj) {
+    try {
+      if (obj) localStorage.setItem(profileBgKey(uid), JSON.stringify(obj));
+      else localStorage.removeItem(profileBgKey(uid));
+    } catch (_) {}
+  }
+
   App.route('/u/:id', function (p) {
     S.cleanup(); var M = S.me(), uid = p.id === 'me' ? M.uid : p.id, own = uid === M.uid;
     return S.api().then(function (A) {
       return S.ensurePublic(A).then(function () { return A.F.getDoc(A.F.doc(A.db, 'publicUsers', uid)); }).then(function (d) {
         var u = d.exists() ? d.data() : null;
         if (!u) return App.empty('user', 'Chưa có hồ sơ', 'Người này chưa mở Diễn đàn/Trò chuyện nên chưa có trang cá nhân.', h('a', { class: 'btn', href: '#/forum' }, 'Về diễn đàn'));
+
+        var savedProfBg = readProfileBg(uid, u);
+        if (window.MTUserPalette && MTUserPalette.setProfileBackdrop) {
+          if (savedProfBg) MTUserPalette.setProfileBackdrop(savedProfBg);
+          else MTUserPalette.setProfileBackdrop(null);
+          App.onLeave(function () {
+            if (window.MTUserPalette && MTUserPalette.setProfileBackdrop) MTUserPalette.setProfileBackdrop(null);
+          });
+        }
+
         var root = h('div', { class: 'profile' });
         var cover = h('div', { class: 'p-cover', style: S.isUrl(u.coverUrl) ? { backgroundImage: 'url("' + u.coverUrl + '")' } : {} });
         var avaBox = h('div', { class: 'p-ava' }, S.ava(u, 112));
         var actions = h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } });
         var bioEl = h('p', { class: 'p-bio' }, u.bio || (own ? 'Hãy thêm vài dòng giới thiệu về bạn.' : ''));
         function save(patch) { return A.F.setDoc(A.F.doc(A.db, 'publicUsers', uid), Object.assign({ uid: uid, name: M.name, className: M.className, school: M.school, updatedAt: Date.now() }, patch), { merge: true }).then(function () { Object.assign(S.mine, patch); App.render(); }); }
+        function openProfileBgModal() {
+          var curBg = readProfileBg(uid, u) || { mode: 'color', color: '#DC2626', opacity: 0.92, blur: 0, scrim: 0.15, imageUrl: '' };
+          var mode = curBg.mode === 'image' ? 'image' : 'color';
+          var pickedColor = curBg.color || '#DC2626';
+          var pickedImg = curBg.imageUrl || '';
+          var opacityVal = Number.isFinite(Number(curBg.opacity)) ? Number(curBg.opacity) : 0.92;
+          var applyGlobal = false;
+
+          var prev = h('div', { class: 'up-bg-preview', style: { minHeight: '96px' } });
+          var prevImg = h('div', { class: 'up-bg-preview-img' });
+          var prevCard = h('div', { class: 'up-bg-preview-card' }, h('b', null, u.name || 'Trang cá nhân'), h('small', null, 'Nền phía sau hiển thị giống Lazi cho trang cá nhân của bạn.'));
+          prev.appendChild(prevImg); prev.appendChild(prevCard);
+
+          var colorWrap = h('div', { class: 'up-bg-color-box col' });
+          var clrPick = h('input', { type: 'color', value: pickedColor, 'aria-label': 'Chọn màu nền trang cá nhân' });
+          var clrHex = h('input', { type: 'text', maxlength: 7, value: pickedColor, 'aria-label': 'Mã màu HEX' });
+          var swRow = h('div', { class: 'up-bg-swatches' });
+          var swList = (window.MTUserPalette && MTUserPalette.LAZI_BG_SWATCHES) || ['#DC2626', '#E11D48', '#1D4ED8', '#0F766E', '#059669', '#7C3AED', '#EA580C', '#0F172A'];
+          function paintModalPreview() {
+            prevImg.style.backgroundImage = (mode === 'image' && pickedImg) ? ('url("' + pickedImg.replace(/"/g, '\\"') + '")') : '';
+            prevImg.style.backgroundColor = mode === 'color' ? pickedColor : '';
+            prevCard.style.opacity = String(opacityVal);
+            colorWrap.hidden = mode !== 'color';
+            imgWrap.hidden = mode !== 'image';
+            btnCol.setAttribute('aria-pressed', String(mode === 'color'));
+            btnImg.setAttribute('aria-pressed', String(mode === 'image'));
+          }
+          clrPick.addEventListener('input', function () { pickedColor = clrPick.value.toUpperCase(); clrHex.value = pickedColor; paintModalPreview(); });
+          clrHex.addEventListener('change', function () { if (/^#?[0-9a-f]{6}$/i.test(clrHex.value.trim())) { pickedColor = '#' + clrHex.value.trim().replace(/^#/, '').toUpperCase(); clrPick.value = pickedColor; paintModalPreview(); } });
+          swList.forEach(function (hx) {
+            swRow.appendChild(h('button', { type: 'button', class: 'up-bg-swatch', style: { background: hx }, 'aria-label': 'Chọn màu ' + hx, onclick: function () { pickedColor = hx; clrPick.value = hx; clrHex.value = hx; paintModalPreview(); } }));
+          });
+          colorWrap.appendChild(h('div', { class: 'up-bg-color-row row' }, clrPick, clrHex));
+          colorWrap.appendChild(swRow);
+
+          var imgWrap = h('div', { class: 'col', style: { gap: '8px' } });
+          var imgStatus = h('div', { class: 'small muted' }, pickedImg ? 'Đã có ảnh nền trang cá nhân.' : 'Chưa chọn ảnh.');
+          var upBtn = h('button', { type: 'button', class: 'btn sm pri', onclick: function () {
+            S.pickImage({ max: 1600, maxBytes: 480 * 1024 }).then(function (blob) {
+              imgStatus.textContent = 'Đang tải ảnh lên…';
+              if (window.MTCloud && MTCloud.firebaseReady && MTCloud.firebaseReady()) {
+                return S.upload(A, 'social', blob, 'profile-bg-' + Date.now() + '.jpg');
+              }
+              return new Promise(function (resolve) {
+                var rd = new FileReader();
+                rd.onload = function () { resolve(String(rd.result || '')); };
+                rd.readAsDataURL(blob);
+              });
+            }).then(function (url) {
+              pickedImg = url;
+              mode = 'image';
+              imgStatus.textContent = 'Đã sẵn sàng ảnh nền mới!';
+              paintModalPreview();
+            }).catch(function (e) {
+              if (e && e.message !== 'cancel') App.toast((e && e.message) || 'Không tải được ảnh', 'err');
+            });
+          } }, App.icon('upload'), 'Chọn ảnh từ máy');
+          imgWrap.appendChild(h('div', { class: 'row', style: { gap: '8px' } }, upBtn));
+          imgWrap.appendChild(imgStatus);
+
+          var opLbl = h('strong', null, Math.round(opacityVal * 100) + '%');
+          var opInp = h('input', { type: 'range', min: '25', max: '100', value: String(Math.round(opacityVal * 100)) });
+          opInp.addEventListener('input', function () { opacityVal = Number(opInp.value) / 100; opLbl.textContent = Math.round(opacityVal * 100) + '%'; paintModalPreview(); });
+
+          var globChk = h('input', { type: 'checkbox' });
+          globChk.addEventListener('change', function () { applyGlobal = globChk.checked; });
+
+          var btnCol = h('button', { type: 'button', class: 'up-opt-pill', onclick: function () { mode = 'color'; paintModalPreview(); } }, 'Màu nền (kiểu Lazi)');
+          var btnImg = h('button', { type: 'button', class: 'up-opt-pill', onclick: function () { mode = 'image'; paintModalPreview(); } }, 'Ảnh nền tải lên');
+
+          var modalBody = h('div', { class: 'col', style: { gap: '10px' } },
+            h('div', { class: 'up-opt-pills' }, btnCol, btnImg),
+            prev,
+            colorWrap,
+            imgWrap,
+            h('div', { class: 'up-slider-row' }, h('div', { class: 'up-slider-head' }, h('span', null, 'Độ mờ khung trang'), opLbl), opInp),
+            h('label', { class: 'row small', style: { gap: '8px', cursor: 'pointer' } }, globChk, 'Áp dụng luôn nền này cho toàn bộ trang web')
+          );
+          paintModalPreview();
+
+          App.modal('Đổi nền trang cá nhân (kiểu Lazi)', modalBody, [
+            { label: 'Xóa nền', onclick: function (close) {
+              writeLocalProfileBg(uid, null);
+              if (window.MTUserPalette && MTUserPalette.setProfileBackdrop) MTUserPalette.setProfileBackdrop(null);
+              save({ profileBg: null }).then(function () { close(); App.toast('Đã gỡ nền trang cá nhân', 'ok'); }).catch(function () { close(); });
+            } },
+            { label: 'Hủy' },
+            { label: 'Lưu nền', cls: 'pri', onclick: function (close) {
+              if (mode === 'image' && !pickedImg) { App.toast('Hãy tải ảnh lên trước khi lưu.', 'err'); return; }
+              var cfgObj = mode === 'color'
+                ? { mode: 'color', color: pickedColor, opacity: opacityVal, blur: 0, scrim: 0 }
+                : { mode: 'image', imageUrl: pickedImg, opacity: opacityVal, blur: 1, scrim: 0.18 };
+              writeLocalProfileBg(uid, cfgObj);
+              if (applyGlobal && window.MTUserPalette) {
+                if (mode === 'color') MTUserPalette.setPalette({ bgMode: 'color', bgColor: pickedColor, bgOpacity: opacityVal });
+                else if (/^data:image\//i.test(pickedImg)) { MTUserPalette.setBackgroundImage(pickedImg); MTUserPalette.setPalette({ bgMode: 'image', bgOpacity: opacityVal }); }
+              }
+              save({ profileBg: cfgObj }).then(function () {
+                close();
+                App.toast('Đã lưu nền trang cá nhân!', 'ok');
+              }).catch(function () { close(); });
+            } }
+          ]);
+        }
         if (own) {
           actions.appendChild(h('button', { class: 'btn sm', type: 'button', onclick: function () { S.pickImage({ max: 320, ratio: 1, maxBytes: 150 * 1024 }).then(function (b) { return S.upload(A, 'social', b, 'avatar-' + Date.now() + '.jpg'); }).then(function (url) { return save({ avatarUrl: url }); }).then(function () { App.toast('Đã đổi ảnh đại diện', 'ok'); }).catch(function (e) { if (e.message !== 'cancel') App.toast(S.fe(e).message, 'err'); }); } }, App.icon('user'), 'Ảnh đại diện'));
           actions.appendChild(h('button', { class: 'btn sm', type: 'button', onclick: function () { S.pickImage({ max: 1200, ratio: 3, maxBytes: 400 * 1024 }).then(function (b) { return S.upload(A, 'social', b, 'cover-' + Date.now() + '.jpg'); }).then(function (url) { return save({ coverUrl: url }); }).then(function () { App.toast('Đã đổi ảnh bìa', 'ok'); }).catch(function (e) { if (e.message !== 'cancel') App.toast(S.fe(e).message, 'err'); }); } }, App.icon('image'), 'Ảnh bìa'));
-          if (window.MTUserPalette && MTUserPalette.openModal) {
-            actions.appendChild(h('button', { class: 'btn sm', type: 'button', onclick: function () { MTUserPalette.openModal('bg'); } }, App.icon('palette'), 'Nền & độ mờ trang'));
-          }
+          actions.appendChild(h('button', { class: 'btn sm pri', type: 'button', onclick: openProfileBgModal }, App.icon('palette'), 'Đổi nền trang'));
           actions.appendChild(h('button', { class: 'btn sm', type: 'button', onclick: function () {
             var ta = h('textarea', { rows: 4, maxlength: 500, 'aria-label': 'Giới thiệu' }); ta.value = u.bio || '';
             App.modal('Giới thiệu bản thân', h('div', { class: 'col' }, ta, h('div', { class: 'small muted' }, 'Tối đa 500 ký tự. Mọi người đã đăng nhập đều xem được.')), [{ label: 'Hủy' }, { label: 'Lưu', cls: 'pri', onclick: function (close) { save({ bio: ta.value.trim().slice(0, 500) }).then(close).catch(function (e) { App.toast(S.fe(e).message, 'err'); }); } }]);

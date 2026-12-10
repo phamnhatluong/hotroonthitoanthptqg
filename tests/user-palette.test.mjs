@@ -440,4 +440,21 @@ test('Personal background image upload storage, per-user isolation, and page opa
   mgr.clearBackgroundImage();
   assert.equal(mgr.getBackgroundImage(), '');
   assert.equal(rootEl.getAttribute('data-has-bg-img'), null);
+
+  // 5. Lazi-style custom solid color backdrop & temporary profile backdrop override
+  mgr.setPalette({ bgMode: 'color', bgColor: '#FF0000', bgOpacity: 0.78 });
+  assert.equal(mgr.getPalette().bgMode, 'color');
+  assert.equal(mgr.getPalette().bgColor, '#FF0000');
+  assert.equal(rootEl.getAttribute('data-has-bg-img'), '1');
+  assert.equal(rootEl.getAttribute('data-bg-mode'), 'color');
+  assert.equal(styleMap.get('--mt-surface-alpha'), '0.78');
+  assert.equal(styleMap.get('--mt-bg-scrim'), '0');
+
+  // Temporary profile override changes rendered backdrop without mutating user's saved palette
+  mgr.setProfileBackdrop({ mode: 'image', imageUrl: dummyImgA, opacity: 0.9, blur: 1, scrim: 0.12 });
+  assert.equal(rootEl.getAttribute('data-bg-mode'), 'image');
+  assert.equal(styleMap.get('--mt-surface-alpha'), '0.9');
+  mgr.setProfileBackdrop(null);
+  assert.equal(rootEl.getAttribute('data-bg-mode'), 'color');
+  assert.equal(styleMap.get('--mt-surface-alpha'), '0.78');
 });

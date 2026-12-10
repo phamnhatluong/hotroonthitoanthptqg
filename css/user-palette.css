@@ -1271,8 +1271,75 @@
   background: color-mix(in srgb, var(--ux-page, #F3F6FA) calc(var(--mt-bg-scrim, 0.22) * 100%), transparent);
 }
 
-html[data-has-bg-img="1"] body {
+html[data-has-bg-img="1"] body,
+html[data-has-bg-img="1"] .app,
+html[data-has-bg-img="1"] .app-main {
   background: transparent !important;
+}
+
+html[data-bg-mode="color"] #mt-bg-backdrop .mt-bg-img {
+  inset: 0;
+  filter: none;
+  transform: none;
+}
+
+html[data-bg-mode="color"] #mt-bg-backdrop .mt-bg-scrim {
+  display: none;
+}
+
+.up-bg-color-box {
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+}
+
+.up-bg-color-row {
+  gap: 8px;
+  align-items: center;
+}
+
+.up-bg-color-row input[type="color"] {
+  width: 44px;
+  height: 36px;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.up-bg-color-row input[type="text"] {
+  width: 112px;
+  min-height: 36px;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+}
+
+.up-bg-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.up-bg-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.up-bg-swatch:hover {
+  transform: scale(1.12);
+}
+
+.up-bg-swatch[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
 }
 
 html[data-has-bg-img="1"] {
