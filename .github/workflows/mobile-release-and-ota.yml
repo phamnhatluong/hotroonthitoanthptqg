@@ -1,0 +1,80 @@
+name: Mobile Auto-OTA & Build APK/IPA
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'mobile/**'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Tác vụ muốn chạy trên Expo EAS'
+        required: true
+        default: 'build-apk'
+        type: choice
+        options:
+          - ota-update
+          - build-apk
+          - build-ipa
+          - build-both
+      app_url:
+        description: 'URL web MathTutor (EXPO_PUBLIC_APP_URL, để trống sẽ lấy từ Secret EXPO_PUBLIC_APP_URL)'
+        required: false
+        type: string
+
+jobs:
+  expo-eas:
+    name: Expo EAS OTA / Build
+    runs-on: ubuntu-latest
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EXPO_PUBLIC_APP_URL: ${{ inputs.app_url || secrets.EXPO_PUBLIC_APP_URL }}
+    steps:
+      - name: Kiểm tra EXPO_TOKEN
+        id: check
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "### Chưa cài Secret EXPO_TOKEN trên GitHub" >> "$GITHUB_STEP_SUMMARY"
+            echo "Vào **GitHub Repo -> Settings -> Secrets and variables -> Actions** thêm \`EXPO_TOKEN\` (lấy tại https://expo.dev/settings/access-tokens) và \`EXPO_PUBLIC_APP_URL\` để kích hoạt tự động OTA & Build APK/IPA." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout mã nguồn
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/checkout@v4
+
+      - name: Cài đặt Node.js 22
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Cài đặt EAS CLI & dependencies của mobile/
+        if: steps.check.outputs.ready == 'true'
+        working-directory: mobile
+        run: |
+          npm install -g eas-cli
+          npm install --no-audit --no-fund
+
+      - name: Tự động đẩy bản cập nhật OTA (khi push sửa mobile/ hoặc chọn ota-update)
+        if: steps.check.outputs.ready == 'true' && (github.event_name == 'push' || inputs.action == 'ota-update')
+        working-directory: mobile
+        run: |
+          npx expo install expo-updates
+          eas update --branch production --message "Auto OTA: ${{ github.sha }}" --non-interactive || true
+          eas update --branch preview --message "Auto OTA: ${{ github.sha }}" --non-interactive || true
+
+      - name: Xuất file Android (.apk) trên EAS Cloud
+        if: steps.check.outputs.ready == 'true' && (inputs.action == 'build-apk' || inputs.action == 'build-both')
+        working-directory: mobile
+        run: |
+          eas build --platform android --profile preview --non-interactive --no-wait
+
+      - name: Xuất file iOS (.ipa) trên EAS Cloud
+        if: steps.check.outputs.ready == 'true' && (inputs.action == 'build-ipa' || inputs.action == 'build-both')
+        working-directory: mobile
+        run: |
+          eas build --platform ios --profile production --non-interactive --no-wait

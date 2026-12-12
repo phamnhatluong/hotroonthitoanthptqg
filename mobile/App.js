@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   BackHandler,
   Linking,
   Platform,
@@ -70,6 +71,18 @@ export default function App() {
       return false;
     });
 
+    return () => sub.remove();
+  }, [appConfig.ok, loadError]);
+
+  useEffect(() => {
+    if (!appConfig.ok) return undefined;
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active' && loadedRef.current && webViewRef.current && !loadError) {
+        webViewRef.current.injectJavaScript(
+          'window.__MT_CHECK_LIVE_UPDATE__ && window.__MT_CHECK_LIVE_UPDATE__(); true;'
+        );
+      }
+    });
     return () => sub.remove();
   }, [appConfig.ok, loadError]);
 
@@ -169,6 +182,8 @@ export default function App() {
           allowsBackForwardNavigationGestures
           setSupportMultipleWindows={false}
           mixedContentMode="compatibility"
+          cacheEnabled
+          cacheMode="LOAD_DEFAULT"
           bounces={false}
           overScrollMode="never"
           pullToRefreshEnabled={false}

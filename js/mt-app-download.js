@@ -94,6 +94,7 @@
       hasExplicitApk: /^https?:\/\//i.test(explicitApk),
       iosWebClipUrl: prefix ? (prefix + '/downloads/MathTutor-iOS.mobileconfig') : '/downloads/MathTutor-iOS.mobileconfig',
       iosDnsWebClipUrl: prefix ? (prefix + '/downloads/MathTutor-iOS-DNS.mobileconfig') : '/downloads/MathTutor-iOS-DNS.mobileconfig',
+      iosDnsOnlyUrl: prefix ? (prefix + '/downloads/MathTutor-DNS-Only.mobileconfig') : '/downloads/MathTutor-DNS-Only.mobileconfig',
       iosManifestUrl: manifestUrl,
       iosIpaUrl: /^https?:\/\//i.test(explicitIpa) ? explicitIpa : '',
       itmsUrl: (/^https:\/\//i.test(explicitIpa) && manifestUrl) ? buildItmsUrl(manifestUrl) : '',
@@ -123,8 +124,9 @@
 
   function buildClientIosMobileConfig(opts) {
     opts = opts || {};
-    var cleanUrl = String(opts.appUrl || '').trim();
-    if (!/^https?:\/\//i.test(cleanUrl)) {
+    var includeWebClip = opts.includeWebClip !== false;
+    var cleanUrl = includeWebClip ? String(opts.appUrl || '').trim() : '';
+    if (includeWebClip && !/^https?:\/\//i.test(cleanUrl)) {
       throw new Error('URL web MathTutor phải bắt đầu bằng https:// hoặc http://');
     }
     var appName = String(opts.appName || 'MathTutor').trim() || 'MathTutor';
@@ -137,25 +139,28 @@
     var dnsUrl = (presetKey === 'custom' && /^https:\/\//i.test(customDoh)) ? customDoh : preset.serverUrl;
     var dnsAddrs = (presetKey === 'custom' && /^https:\/\//i.test(customDoh)) ? [] : preset.serverAddresses;
     var dnsLabel = (presetKey === 'custom' && /^https:\/\//i.test(customDoh)) ? 'DoH Tùy chỉnh' : preset.label;
-    var modeTag = includeDns ? 'dns-webclip' : 'webclip';
+    var modeTag = (includeWebClip && includeDns) ? 'dns-webclip' : (includeDns ? 'dns-only' : 'webclip');
 
-    var payloads = [
-      '    <dict>\n' +
-      '      <key>FullScreen</key>\n      <true/>\n' +
-      (iconB64 ? '      <key>Icon</key>\n      <data>' + iconB64 + '</data>\n' : '') +
-      '      <key>IgnoreManifestScope</key>\n      <false/>\n' +
-      '      <key>IsRemovable</key>\n      <true/>\n' +
-      '      <key>Label</key>\n      <string>' + escapeXml(appName) + '</string>\n' +
-      '      <key>PayloadDescription</key>\n      <string>' + escapeXml('Cài đặt phím tắt ứng dụng web toàn màn hình ' + appName) + '</string>\n' +
-      '      <key>PayloadDisplayName</key>\n      <string>' + escapeXml(appName + ' Web App') + '</string>\n' +
-      '      <key>PayloadIdentifier</key>\n      <string>' + escapeXml(bundleId + '.webclip') + '</string>\n' +
-      '      <key>PayloadType</key>\n      <string>com.apple.webClip.managed</string>\n' +
-      '      <key>PayloadUUID</key>\n      <string>' + pseudoUuid('webclip:' + cleanUrl) + '</string>\n' +
-      '      <key>PayloadVersion</key>\n      <integer>1</integer>\n' +
-      '      <key>Precomposed</key>\n      <true/>\n' +
-      '      <key>URL</key>\n      <string>' + escapeXml(cleanUrl) + '</string>\n' +
-      '    </dict>'
-    ];
+    var payloads = [];
+    if (includeWebClip) {
+      payloads.push(
+        '    <dict>\n' +
+        '      <key>FullScreen</key>\n      <true/>\n' +
+        (iconB64 ? '      <key>Icon</key>\n      <data>' + iconB64 + '</data>\n' : '') +
+        '      <key>IgnoreManifestScope</key>\n      <false/>\n' +
+        '      <key>IsRemovable</key>\n      <true/>\n' +
+        '      <key>Label</key>\n      <string>' + escapeXml(appName) + '</string>\n' +
+        '      <key>PayloadDescription</key>\n      <string>' + escapeXml('Cài đặt phím tắt ứng dụng web toàn màn hình ' + appName) + '</string>\n' +
+        '      <key>PayloadDisplayName</key>\n      <string>' + escapeXml(appName + ' Web App') + '</string>\n' +
+        '      <key>PayloadIdentifier</key>\n      <string>' + escapeXml(bundleId + '.webclip') + '</string>\n' +
+        '      <key>PayloadType</key>\n      <string>com.apple.webClip.managed</string>\n' +
+        '      <key>PayloadUUID</key>\n      <string>' + pseudoUuid('webclip:' + cleanUrl) + '</string>\n' +
+        '      <key>PayloadVersion</key>\n      <integer>1</integer>\n' +
+        '      <key>Precomposed</key>\n      <true/>\n' +
+        '      <key>URL</key>\n      <string>' + escapeXml(cleanUrl) + '</string>\n' +
+        '    </dict>'
+      );
+    }
 
     if (includeDns) {
       var addrXml = dnsAddrs.length
@@ -324,35 +329,39 @@
         .catch(function () { return ''; });
     }
 
-    function triggerIosProfile(includeDns) {
+    function triggerIosProfile(includeDns, includeWebClip) {
+      if (includeWebClip === undefined) includeWebClip = true;
+      var fname = !includeWebClip
+        ? ('MathTutor-DNS-' + (state.dnsPreset || 'cloudflare') + '.mobileconfig')
+        : (includeDns ? 'MathTutor-iOS-DNS.mobileconfig' : 'MathTutor-iOS.mobileconfig');
       if (state.backendOnline) {
         var qs = [];
         qs.push('dns=' + encodeURIComponent(state.dnsPreset || 'cloudflare'));
         if (state.dnsPreset === 'custom' && state.customDoh) {
           qs.push('doh=' + encodeURIComponent(state.customDoh));
         }
-        var target = (includeDns ? endpoints.iosDnsWebClipUrl : endpoints.iosWebClipUrl) + '?' + qs.join('&');
-        openDownloadUrl(target, includeDns ? 'MathTutor-iOS-DNS.mobileconfig' : 'MathTutor-iOS.mobileconfig');
+        var baseTarget = !includeWebClip
+          ? endpoints.iosDnsOnlyUrl
+          : (includeDns ? endpoints.iosDnsWebClipUrl : endpoints.iosWebClipUrl);
+        openDownloadUrl(baseTarget + '?' + qs.join('&'), fname);
         if (window.App && App.toast) App.toast('Đang tải hồ sơ iOS (.mobileconfig). Sau khi Cho phép, vào Cài đặt -> Đã tải về hồ sơ.', 'ok');
         return;
       }
 
-      fetchIconB64Fallback().then(function (iconB64) {
+      var iconP = includeWebClip ? fetchIconB64Fallback() : Promise.resolve('');
+      iconP.then(function (iconB64) {
         try {
-          var appUrl = (location && /^https?:$/i.test(location.protocol)) ? (location.origin + '/') : 'https://hotroonthitoanthptqg.vercel.app/';
+          var appUrl = (location && /^https?:$/i.test(location.protocol)) ? (location.origin + '/') : 'https://mathtutor-thptnd.vercel.app/';
           var xml = buildClientIosMobileConfig({
             appUrl: appUrl,
             appName: 'MathTutor',
             iconBase64: iconB64,
+            includeWebClip: includeWebClip,
             includeDns: includeDns,
             dnsPreset: state.dnsPreset,
             customDohUrl: state.customDoh,
           });
-          downloadBlobText(
-            includeDns ? 'MathTutor-iOS-DNS.mobileconfig' : 'MathTutor-iOS.mobileconfig',
-            'application/x-apple-aspen-config',
-            xml
-          );
+          downloadBlobText(fname, 'application/x-apple-aspen-config', xml);
           if (window.App && App.toast) App.toast('Đã tạo tệp hồ sơ iOS (.mobileconfig). Mở trong Cài đặt để cài đặt.', 'ok');
         } catch (err) {
           if (window.App && App.toast) App.toast(err.message || 'Không tạo được hồ sơ iOS.', 'err');
@@ -496,13 +505,18 @@
           h('button', {
             type: 'button',
             class: 'btn pri',
-            onclick: function () { triggerIosProfile(true); }
+            onclick: function () { triggerIosProfile(true, true); }
           }, ic('shield'), 'Tải App Web + DNS iOS (.mobileconfig)'),
           h('button', {
             type: 'button',
             class: 'btn',
-            onclick: function () { triggerIosProfile(false); }
+            onclick: function () { triggerIosProfile(false, true); }
           }, ic('download'), 'Chỉ tải App Web iOS (.mobileconfig)'),
+          h('button', {
+            type: 'button',
+            class: 'btn',
+            onclick: function () { triggerIosProfile(true, false); }
+          }, ic('shield'), 'Chỉ tải DNS mã hóa iOS (.mobileconfig)'),
           ipaReady
             ? h('a', { class: 'btn', href: ipaReady }, ic('smartphone'), 'Cài bản Native (.ipa)')
             : null

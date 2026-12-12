@@ -5,11 +5,21 @@
   },
   "build": {
     "development": {
+      "node": "22.16.0",
       "developmentClient": true,
-      "distribution": "internal"
+      "distribution": "internal",
+      "channel": "development",
+      "env": {
+        "EXPO_PUBLIC_APP_URL": "https://mathtutor-thptnd.vercel.app"
+      }
     },
     "preview": {
+      "node": "22.16.0",
       "distribution": "internal",
+      "channel": "preview",
+      "env": {
+        "EXPO_PUBLIC_APP_URL": "https://mathtutor-thptnd.vercel.app"
+      },
       "android": {
         "buildType": "apk"
       },
@@ -18,12 +28,22 @@
       }
     },
     "ios-simulator": {
+      "node": "22.16.0",
       "distribution": "internal",
+      "channel": "preview",
+      "env": {
+        "EXPO_PUBLIC_APP_URL": "https://mathtutor-thptnd.vercel.app"
+      },
       "ios": {
         "simulator": true
       }
     },
     "production": {
+      "node": "22.16.0",
+      "channel": "production",
+      "env": {
+        "EXPO_PUBLIC_APP_URL": "https://mathtutor-thptnd.vercel.app"
+      },
       "android": {
         "buildType": "app-bundle"
       },

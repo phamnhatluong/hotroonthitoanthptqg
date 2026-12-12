@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Tạo sẵn tệp cấu hình Apple `.mobileconfig` tĩnh vào thư mục `downloads/` để nhúng app web & DNS mã hóa về iOS.
+// Tạo sẵn bộ tệp cấu hình Apple `.mobileconfig` (Web App & DNS mã hóa iOS) vào thư mục `downloads/`.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { buildIosMobileConfigXml, sanitizePublicUrl } from '../lib/mobile-download-core.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const rawUrl = process.argv[2] || process.env.MT_APP_URL || '';
+const rawUrl = process.argv[2] || process.env.MT_APP_URL || 'https://mathtutor-thptnd.vercel.app';
 const appUrl = sanitizePublicUrl(rawUrl, { allowHttpLocal: true });
 
 if (!appUrl) {
@@ -29,23 +29,32 @@ for (const rel of ['img/icon-180.png', 'img/icon-192.png', 'pakeplus/app-icon.pn
 const outDir = path.join(ROOT, 'downloads');
 fs.mkdirSync(outDir, { recursive: true });
 
-const webClipXml = buildIosMobileConfigXml({
-  appUrl,
-  appName: 'MathTutor',
-  iconBase64,
-  includeDns: false,
-});
-const dnsWebClipXml = buildIosMobileConfigXml({
-  appUrl,
-  appName: 'MathTutor',
-  iconBase64,
-  includeDns: true,
-  dnsPreset,
-});
+const files = [
+  {
+    name: 'MathTutor-iOS.mobileconfig',
+    xml: buildIosMobileConfigXml({ appUrl, appName: 'MathTutor', iconBase64, includeWebClip: true, includeDns: false }),
+  },
+  {
+    name: 'MathTutor-iOS-DNS.mobileconfig',
+    xml: buildIosMobileConfigXml({ appUrl, appName: 'MathTutor', iconBase64, includeWebClip: true, includeDns: true, dnsPreset }),
+  },
+  {
+    name: 'MathTutor-DNS-Cloudflare.mobileconfig',
+    xml: buildIosMobileConfigXml({ appName: 'MathTutor', includeWebClip: false, includeDns: true, dnsPreset: 'cloudflare' }),
+  },
+  {
+    name: 'MathTutor-DNS-Google.mobileconfig',
+    xml: buildIosMobileConfigXml({ appName: 'MathTutor', includeWebClip: false, includeDns: true, dnsPreset: 'google' }),
+  },
+  {
+    name: 'MathTutor-DNS-AdGuard.mobileconfig',
+    xml: buildIosMobileConfigXml({ appName: 'MathTutor', includeWebClip: false, includeDns: true, dnsPreset: 'adguard' }),
+  },
+];
 
-const out1 = path.join(outDir, 'MathTutor-iOS.mobileconfig');
-const out2 = path.join(outDir, 'MathTutor-iOS-DNS.mobileconfig');
-fs.writeFileSync(out1, webClipXml, 'utf8');
-fs.writeFileSync(out2, dnsWebClipXml, 'utf8');
-
-console.log(`Đã tạo:\n- ${out1}\n- ${out2} (DNS: ${dnsPreset}, URL: ${appUrl})`);
+for (const f of files) {
+  const abs = path.join(outDir, f.name);
+  fs.writeFileSync(abs, f.xml, 'utf8');
+  console.log(`Đã tạo: ${abs}`);
+}
+console.log(`Hoàn tất tạo ${files.length} hồ sơ iOS (URL mặc định: ${appUrl}, DNS mặc định: ${dnsPreset}).`);

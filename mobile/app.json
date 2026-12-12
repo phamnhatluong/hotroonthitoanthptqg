@@ -39,6 +39,17 @@
     },
     "plugins": [
       "expo-splash-screen"
-    ]
+    ],
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/6e8c2403-5982-491f-8f7a-9e2d76646f8f"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "6e8c2403-5982-491f-8f7a-9e2d76646f8f"
+      }
+    }
   }
 }

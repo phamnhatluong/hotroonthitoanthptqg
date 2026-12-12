@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { handleAppDownloadRequest, resolveBuildId } from '../lib/mobile-download-core.mjs';
 
 const require = createRequire(import.meta.url);
 const MTMobileShell = require('../js/mt-mobile-shell.js');
@@ -93,4 +94,70 @@ test('mobile/App.js locks URL to EXPO_PUBLIC_APP_URL with native BackHandler, pe
 
   const mobCss = fs.readFileSync(path.join(ROOT, 'css', 'mobile.css'), 'utf8');
   assert.ok(mobCss.includes('html[data-app-shell="expo"]'));
+});
+
+test('Live commit auto-update: /app-download?action=version, Network-First SW, AppState sync, and exam-safe reload deferral', async () => {
+  // 1. Backend buildId reflects VERCEL_GIT_COMMIT_SHA on deploy
+  assert.equal(resolveBuildId({ VERCEL_GIT_COMMIT_SHA: '9f8e7d6c5b4a' }, ROOT), '9f8e7d6c5b4a');
+  const verRes = await handleAppDownloadRequest(
+    new Request('https://hotroonthitoanthptqg.vercel.app/app-download?action=version'),
+    { VERCEL_GIT_COMMIT_SHA: 'commit_abc_111' },
+    { rootDir: ROOT }
+  );
+  assert.equal(verRes.status, 200);
+  const verJson = await verRes.json();
+  assert.equal(verJson.ok, true);
+  assert.equal(verJson.buildId, 'commit_abc_111');
+
+  // 2. Idle user auto-reloads immediately when a new commit is deployed
+  let currentRemoteSha = 'sha_v1';
+  let reloadCount = 0;
+  const deletedCaches = [];
+  const mockWin = {
+    location: { hash: '#/home', protocol: 'https:', hostname: 'hotroonthitoanthptqg.vercel.app' },
+    caches: {
+      keys: async () => ['mathtutor-shell-v1', 'mathtutor-shell-v2', 'other-cache'],
+      delete: async (k) => { deletedCaches.push(k); return true; },
+    },
+  };
+  const watcher = MTMobileShell.createLiveUpdateWatcher(mockWin, {
+    versionUrl: 'https://hotroonthitoanthptqg.vercel.app/app-download?action=version',
+    fetchImpl: async () => new Response(JSON.stringify({ ok: true, buildId: currentRemoteSha }), { status: 200 }),
+    onReload: () => { reloadCount++; },
+  });
+
+  await watcher.checkNow();
+  assert.equal(watcher.state.initialBuildId, 'sha_v1');
+  assert.equal(reloadCount, 0);
+
+  // Same commit -> no reload
+  await watcher.checkNow();
+  assert.equal(reloadCount, 0);
+
+  // New commit WHILE user is in an active exam (#/attempt/99) -> defer reload!
+  mockWin.location.hash = '#/attempt/99';
+  currentRemoteSha = 'sha_v2_new_commit';
+  await watcher.checkNow();
+  assert.equal(watcher.state.pendingReload, true);
+  assert.equal(reloadCount, 0, 'Must never interrupt an active exam');
+
+  // As soon as student finishes/leaves the exam -> auto-reloads and clears shell caches!
+  mockWin.location.hash = '#/result/99';
+  watcher.onHashChange();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(reloadCount, 1);
+  assert.deepEqual(deletedCaches, ['mathtutor-shell-v1', 'mathtutor-shell-v2']);
+
+  // 3. Service Worker Network-First + AppState resume hook + GitHub Actions workflow
+  const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  assert.ok(swSrc.includes('mathtutor-shell-v2'));
+  assert.ok(swSrc.includes('MT_CLEAR_RUNTIME_CACHE'));
+  assert.ok(swSrc.includes("cache: 'no-cache'"));
+
+  const appSrc = fs.readFileSync(path.join(MOBILE, 'App.js'), 'utf8');
+  assert.ok(appSrc.includes('AppState.addEventListener'));
+  assert.ok(appSrc.includes('__MT_CHECK_LIVE_UPDATE__'));
+
+  assert.ok(fs.existsSync(path.join(ROOT, '.github', 'workflows', 'mobile-release-and-ota.yml')));
+  assert.ok(fs.existsSync(path.join(ROOT, 'HUONG-DAN-XUAT-APK-IPA-AUTO-UPDATE.md')));
 });

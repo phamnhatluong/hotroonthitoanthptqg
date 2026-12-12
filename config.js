@@ -20,6 +20,6 @@ window.MT_CONFIG = {
   androidApkVersion: '5.5.0',
   androidApkSize: '',
   iosIpaUrl: '',
-  iosAppDomain: '',
+  iosAppDomain: 'mathtutor-thptnd.vercel.app',
   iosDnsPreset: 'cloudflare',
 };

@@ -1,0 +1,10 @@
+node_modules
+.env
+.env.*
+.expo
+dist
+android
+ios
+web-build
+*.apk
+*.ipa

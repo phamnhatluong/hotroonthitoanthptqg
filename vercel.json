@@ -47,6 +47,10 @@
       "destination": "/api/app-download?action=ios-profile&mode=dns-webclip"
     },
     {
+      "source": "/downloads/MathTutor-DNS-Only.mobileconfig",
+      "destination": "/api/app-download?action=ios-profile&mode=dns-only"
+    },
+    {
       "source": "/downloads/manifest.plist",
       "destination": "/api/app-download?action=ios-manifest"
     }
@@ -76,11 +80,20 @@
       ]
     },
     {
-      "source": "/(config\\.js|cloud-config\\.js|index\\.html)",
+      "source": "/(config\\.js|cloud-config\\.js|index\\.html|404\\.html|sw\\.js)",
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "no-cache"
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/(js|css)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
         }
       ]
     },

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>PayloadContent</key>
+  <array>
+    <dict>
+      <key>DNSSettings</key>
+      <dict>
+        <key>DNSProtocol</key>
+        <string>HTTPS</string>
+        <key>ServerAddresses</key>
+        <array>
+          <string>1.1.1.1</string>
+          <string>1.0.0.1</string>
+          <string>2606:4700:4700::1111</string>
+          <string>2606:4700:4700::1001</string>
+        </array>
+        <key>ServerURL</key>
+        <string>https://cloudflare-dns.com/dns-query</string>
+      </dict>
+      <key>PayloadDescription</key>
+      <string>Cấu hình DNS mã hóa (Cloudflare 1.1.1.1 (Nhanh &amp; Ổn định)) hỗ trợ truy cập nhanh MathTutor trên iOS</string>
+      <key>PayloadDisplayName</key>
+      <string>DNS mã hóa (Cloudflare 1.1.1.1 (Nhanh &amp; Ổn định))</string>
+      <key>PayloadIdentifier</key>
+      <string>vn.mathtutor.thptqg.dnssettings</string>
+      <key>PayloadType</key>
+      <string>com.apple.dnsSettings.managed</string>
+      <key>PayloadUUID</key>
+      <string>692EBEE9-E969-44C3-8EB3-DD146B34251A</string>
+      <key>PayloadVersion</key>
+      <integer>1</integer>
+    </dict>
+  </array>
+  <key>PayloadDescription</key>
+  <string>Cấu hình DNS mã hóa (Cloudflare 1.1.1.1 (Nhanh &amp; Ổn định)) cho iPhone / iPad giúp truy cập MathTutor nhanh và ổn định.</string>
+  <key>PayloadDisplayName</key>
+  <string>MathTutor DNS (Cloudflare 1.1.1.1 (Nhanh &amp; Ổn định))</string>
+  <key>PayloadIdentifier</key>
+  <string>vn.mathtutor.thptqg.profile.dns-only</string>
+  <key>PayloadOrganization</key>
+  <string>MathTutor THPTQG</string>
+  <key>PayloadRemovalDisallowed</key>
+  <false/>
+  <key>PayloadType</key>
+  <string>Configuration</string>
+  <key>PayloadUUID</key>
+  <string>43AEB496-33A9-46F6-86B4-B781272B827A</string>
+  <key>PayloadVersion</key>
+  <integer>1</integer>
+</dict>
+</plist>

@@ -90,6 +90,7 @@ export function createDevServer({ rootDir = ROOT_DIR } = {}) {
         '/downloads/mathtutor-android.apk': 'action=apk',
         '/downloads/MathTutor-iOS.mobileconfig': 'action=ios-profile&mode=webclip',
         '/downloads/MathTutor-iOS-DNS.mobileconfig': 'action=ios-profile&mode=dns-webclip',
+        '/downloads/MathTutor-DNS-Only.mobileconfig': 'action=ios-profile&mode=dns-only',
         '/downloads/manifest.plist': 'action=ios-manifest',
       };
       if (pathname === '/app-download' || pathname === '/app-download/' || pathname === '/api/app-download' || Object.prototype.hasOwnProperty.call(appDownloadShortcuts, pathname)) {

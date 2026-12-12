@@ -117,6 +117,117 @@
     return false;
   }
 
+  function isExamActive(win) {
+    if (!win || !win.location) return false;
+    var hash = String(win.location.hash || '');
+    return /^#\/attempt\//.test(hash);
+  }
+
+  function createLiveUpdateWatcher(win, opts) {
+    opts = opts || {};
+    var fetchFn = opts.fetchImpl || (win && win.fetch ? win.fetch.bind(win) : null);
+    var versionUrl = opts.versionUrl || (function () {
+      var base = resolveApiBase(win && win.MT_CONFIG, win && win.location);
+      return base ? (base + '/app-download?action=version') : '/app-download?action=version';
+    })();
+    var reloadFn = opts.onReload || function () {
+      if (win && win.location && typeof win.location.reload === 'function') {
+        win.location.reload();
+      }
+    };
+
+    var state = {
+      initialBuildId: '',
+      latestBuildId: '',
+      pendingReload: false,
+      reloading: false,
+      checking: false,
+      notifiedPending: false,
+    };
+
+    function applyUpdateNow() {
+      if (state.reloading) return Promise.resolve(false);
+      state.reloading = true;
+      state.pendingReload = false;
+
+      var clearP = Promise.resolve();
+      if (win && win.caches && typeof win.caches.keys === 'function') {
+        clearP = win.caches.keys()
+          .then(function (keys) {
+            return Promise.all(
+              keys.filter(function (k) { return k.indexOf('mathtutor-shell-') === 0; })
+                .map(function (k) { return win.caches.delete(k); })
+            );
+          })
+          .catch(function () {});
+      }
+      if (win && win.navigator && win.navigator.serviceWorker && win.navigator.serviceWorker.controller) {
+        try {
+          win.navigator.serviceWorker.controller.postMessage({ type: 'MT_CLEAR_RUNTIME_CACHE' });
+        } catch (_) {}
+      }
+
+      return clearP.then(function () {
+        if (win && win.App && typeof win.App.toast === 'function') {
+          try { win.App.toast('Đã có bản cập nhật mới — đang làm mới ứng dụng…', 'ok'); } catch (_) {}
+        }
+        reloadFn(state.latestBuildId);
+        return true;
+      });
+    }
+
+    function checkNow() {
+      if (!fetchFn || state.checking || state.reloading) return Promise.resolve(state);
+      if (state.pendingReload && !isExamActive(win)) {
+        return applyUpdateNow().then(function () { return state; });
+      }
+      state.checking = true;
+      var sep = versionUrl.indexOf('?') >= 0 ? '&' : '?';
+      return fetchFn(versionUrl + sep + '_t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return (r && r.ok) ? r.json() : null; })
+        .then(function (data) {
+          state.checking = false;
+          var bid = data && data.ok && data.buildId ? String(data.buildId).trim() : '';
+          if (!bid) return state;
+          state.latestBuildId = bid;
+          if (!state.initialBuildId) {
+            state.initialBuildId = bid;
+            return state;
+          }
+          if (bid !== state.initialBuildId) {
+            if (isExamActive(win)) {
+              state.pendingReload = true;
+              if (!state.notifiedPending && win && win.App && typeof win.App.toast === 'function') {
+                state.notifiedPending = true;
+                try {
+                  win.App.toast('Đã có phiên bản mới! Hệ thống sẽ tự động cập nhật ngay sau khi bạn nộp bài.', 'ok');
+                } catch (_) {}
+              }
+            } else {
+              return applyUpdateNow().then(function () { return state; });
+            }
+          }
+          return state;
+        })
+        .catch(function () {
+          state.checking = false;
+          return state;
+        });
+    }
+
+    function onHashChange() {
+      if (state.pendingReload && !isExamActive(win)) {
+        applyUpdateNow();
+      }
+    }
+
+    return {
+      state: state,
+      checkNow: checkNow,
+      onHashChange: onHashChange,
+    };
+  }
+
   function init(win) {
     win = win || browserWin;
     if (!win || !win.document || win.__MT_MOBILE_SHELL_INITED__) return null;
@@ -177,7 +288,7 @@
       if (e.key === 'Escape') dismissTopOverlay(doc);
     });
 
-    // Safe Service Worker registration only over HTTPS or localhost web origin
+    // Safe Service Worker registration + Live commit auto-update watcher
     var loc = win.location || {};
     var canRegisterSw = (
       (loc.protocol === 'https:' || loc.hostname === 'localhost' || loc.hostname === '127.0.0.1') &&
@@ -187,10 +298,31 @@
     );
     if (canRegisterSw) {
       var doReg = function () {
-        win.navigator.serviceWorker.register('./sw.js').catch(function () {});
+        win.navigator.serviceWorker.register('./sw.js')
+          .then(function (reg) { if (reg && typeof reg.update === 'function') reg.update().catch(function () {}); })
+          .catch(function () {});
       };
       if (doc.readyState === 'complete') doReg();
       else win.addEventListener('load', doReg, { once: true });
+    }
+
+    var canWatchUpdates =
+      (/^https?:$/i.test(String(loc.protocol || '')) && loc.hostname !== 'tauri.localhost') ||
+      !!resolveApiBase(win.MT_CONFIG, loc);
+    if (canWatchUpdates) {
+      var watcher = createLiveUpdateWatcher(win);
+      win.__MT_CHECK_LIVE_UPDATE__ = watcher.checkNow;
+      setTimeout(function () { watcher.checkNow(); }, 1500);
+      doc.addEventListener('visibilitychange', function () {
+        if (doc.visibilityState === 'visible') watcher.checkNow();
+      });
+      win.addEventListener('focus', function () { watcher.checkNow(); });
+      win.addEventListener('hashchange', watcher.onHashChange);
+      setInterval(function () {
+        if (!doc.visibilityState || doc.visibilityState === 'visible') {
+          watcher.checkNow();
+        }
+      }, 90000);
     }
 
     return env;
@@ -205,6 +337,8 @@
     resolveApiBase: resolveApiBase,
     buildEndpointUrl: buildEndpointUrl,
     dismissTopOverlay: dismissTopOverlay,
+    isExamActive: isExamActive,
+    createLiveUpdateWatcher: createLiveUpdateWatcher,
     init: init,
   };
 });
